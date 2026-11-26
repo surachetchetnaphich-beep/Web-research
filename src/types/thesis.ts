@@ -1,0 +1,102 @@
+export type UserRole = "ADVISOR" | "CO_ADVISOR" | "STUDENT";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  studentCode?: string | null;
+  department?: string | null;
+  thesisId?: string | null;
+}
+
+export interface CoAdvisorBrief {
+  id: string;
+  name: string;
+  email: string;
+  department?: string | null;
+}
+
+export interface StudentBrief {
+  id: string;
+  name: string;
+  email: string;
+  studentCode?: string | null;
+  department?: string | null;
+}
+
+export interface MeetingNoteItem {
+  id: string;
+  thesisId: string;
+  meetingDate: string;
+  summary: string;
+  nextAction?: string | null;
+  snapshotAvg: number;
+  createdAt: string;
+  author: {
+    id: string;
+    name: string;
+    role: string;
+  };
+}
+
+export interface CommentItem {
+  id: string;
+  thesisId: string;
+  content: string;
+  category: string;
+  createdAt: string;
+  author: {
+    id: string;
+    name: string;
+    role: string;
+  };
+}
+
+export interface ThesisItem {
+  id: string;
+  studentId: string;
+  coAdvisorId?: string | null;
+  titleTh: string;
+  titleEn?: string | null;
+  researchArea: string;
+  ideaSummary: string;
+  methodology: string;
+  studentNotes: string;
+  chapter1: number;
+  chapter2: number;
+  chapter3: number;
+  chapter4: number;
+  chapter5: number;
+  averageProgress: number;
+  nextAction: string;
+  status: string;
+  lastAdvisorUpdate: string;
+  updatedAt: string;
+  student: StudentBrief;
+  coAdvisor?: CoAdvisorBrief | null;
+  _count?: {
+    comments: number;
+    meetingNotes: number;
+  };
+  meetingNotes?: MeetingNoteItem[];
+  comments?: CommentItem[];
+}
+
+export interface ManagedUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  studentCode?: string | null;
+  department?: string | null;
+  createdAt: string;
+  thesis?: {
+    id: string;
+    titleTh: string;
+  } | null;
+  _count?: {
+    coAdvisedTheses: number;
+    comments: number;
+  };
+}

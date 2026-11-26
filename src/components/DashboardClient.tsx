@@ -1,0 +1,664 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardList,
+  Filter,
+  FlaskConical,
+  LayoutGrid,
+  Lightbulb,
+  MessageSquare,
+  Search,
+  SlidersHorizontal,
+  Table2,
+  TrendingUp,
+  UserCheck,
+  Users,
+} from "lucide-react";
+import type { AuthUser, ThesisItem } from "@/types/thesis";
+import {
+  CHAPTER_LABELS,
+  formatThaiDateTime,
+  getProgressColor,
+  getStatusMeta,
+} from "@/lib/thesis-utils";
+import {
+  ChapterProgressBars,
+  OverallProgressBadge,
+} from "@/components/ProgressBars";
+
+interface DashboardClientProps {
+  user: AuthUser;
+  initialTheses: ThesisItem[];
+}
+
+export default function DashboardClient({
+  user,
+  initialTheses,
+}: DashboardClientProps) {
+  const [search, setSearch] = useState("");
+  const [areaFilter, setAreaFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [onlyMyAssigned, setOnlyMyAssigned] = useState(false);
+  const [sortBy, setSortBy] = useState<
+    "code" | "progress_desc" | "progress_asc" | "updated"
+  >("code");
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+
+  const researchAreas = useMemo(() => {
+    const set = new Set(initialTheses.map((t) => t.researchArea));
+    return Array.from(set).sort();
+  }, [initialTheses]);
+
+  const myAssignedCount = useMemo(
+    () => initialTheses.filter((t) => t.coAdvisorId === user.id).length,
+    [initialTheses, user.id]
+  );
+
+  const filteredTheses = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = initialTheses.filter((t) => {
+      if (user.role === "CO_ADVISOR" && onlyMyAssigned) {
+        if (t.coAdvisorId !== user.id) return false;
+      }
+      if (areaFilter !== "ALL" && t.researchArea !== areaFilter) return false;
+      if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
+      if (q) {
+        const haystack = [
+          t.student.name,
+          t.student.studentCode || "",
+          t.titleTh,
+          t.titleEn || "",
+          t.researchArea,
+          t.ideaSummary,
+          t.methodology,
+          t.nextAction,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "progress_desc") return b.averageProgress - a.averageProgress;
+      if (sortBy === "progress_asc") return a.averageProgress - b.averageProgress;
+      if (sortBy === "updated") {
+        return (
+          new Date(b.lastAdvisorUpdate).getTime() -
+          new Date(a.lastAdvisorUpdate).getTime()
+        );
+      }
+      return (a.student.studentCode || a.student.name).localeCompare(
+        b.student.studentCode || b.student.name
+      );
+    });
+  }, [
+    initialTheses,
+    search,
+    areaFilter,
+    statusFilter,
+    onlyMyAssigned,
+    sortBy,
+    user.id,
+    user.role,
+  ]);
+
+  // KPI calculations across active dataset
+  const stats = useMemo(() => {
+    const total = initialTheses.length;
+    const avgGroup =
+      total > 0
+        ? Math.round(
+            initialTheses.reduce((acc, t) => acc + t.averageProgress, 0) / total
+          )
+        : 0;
+    const onTrackCount = initialTheses.filter(
+      (t) => t.status === "ON_TRACK" || t.status === "COMPLETED"
+    ).length;
+    const attentionCount = initialTheses.filter(
+      (t) => t.status === "NEEDS_ATTENTION" || t.status === "AT_RISK"
+    ).length;
+    const latestUpdate = initialTheses.reduce<string | null>((latest, t) => {
+      if (!latest) return t.lastAdvisorUpdate;
+      return new Date(t.lastAdvisorUpdate) > new Date(latest)
+        ? t.lastAdvisorUpdate
+        : latest;
+    }, null);
+
+    return { total, avgGroup, onTrackCount, attentionCount, latestUpdate };
+  }, [initialTheses]);
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+            <Users className="h-3.5 w-3.5" />
+            Shared Research Progress Board
+          </span>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            ภาพรวมความคืบหน้าวิทยานิพนธ์กลุ่มวิจัย
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            ติดตามความก้าวหน้าบทที่ 1–5 แลกเปลี่ยนแนวคิดและระเบียบวิธีวิจัย พร้อมดูสิ่งที่ต้องเตรียมในครั้งถัดไป
+          </p>
+        </div>
+
+        {/* Role-specific Primary Action */}
+        <div className="flex flex-wrap items-center gap-2">
+          {user.role === "ADVISOR" && (
+            <Link
+              href="/advisor"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              อัปเดตความคืบหน้า & จัดการกลุ่ม
+            </Link>
+          )}
+          {user.role === "STUDENT" && (
+            <Link
+              href="/my-thesis"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+            >
+              <BookOpen className="h-4 w-4" />
+              แก้ไขโปรไฟล์และบันทึกของฉัน
+            </Link>
+          )}
+          {user.role === "CO_ADVISOR" && (
+            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+              <button
+                type="button"
+                onClick={() => setOnlyMyAssigned(false)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  !onlyMyAssigned
+                    ? "bg-teal-600 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                นักศึกษาทั้งหมด ({initialTheses.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlyMyAssigned(true)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  onlyMyAssigned
+                    ? "bg-teal-600 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                เฉพาะที่ฉันดูแล ({myAssignedCount})
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">
+              นักศึกษาในกลุ่มวิจัย
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <Users className="h-4 w-4" />
+            </div>
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+            {stats.total} <span className="text-sm font-medium text-slate-500">คน</span>
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            ครอบคลุม {researchAreas.length} แขนงการวิจัย
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">
+              ความคืบหน้าเฉลี่ยทั้งกลุ่ม
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+              <TrendingUp className="h-4 w-4" />
+            </div>
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">
+            {stats.avgGroup}%
+          </p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full rounded-full ${getProgressColor(stats.avgGroup)}`}
+              style={{ width: `${stats.avgGroup}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">
+              สถานะความก้าวหน้า
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+              <AlertTriangle className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="mt-2 flex items-baseline gap-3">
+            <span className="inline-flex items-center gap-1 text-lg font-bold text-emerald-700 tabular-nums">
+              <CheckCircle2 className="h-4 w-4" /> {stats.onTrackCount}
+            </span>
+            <span className="text-xs text-slate-400">|</span>
+            <span className="inline-flex items-center gap-1 text-lg font-bold text-amber-600 tabular-nums">
+              {stats.attentionCount}
+              <span className="text-xs font-medium text-slate-500">
+                ต้องติดตาม
+              </span>
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            ตามแผน {stats.onTrackCount} คน · เร่งติดตาม {stats.attentionCount} คน
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">
+              อัปเดตล่าสุดในระบบ
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+              <CalendarClock className="h-4 w-4" />
+            </div>
+          </div>
+          <p className="mt-2 text-base font-bold text-slate-900">
+            {stats.latestUpdate ? formatThaiDateTime(stats.latestUpdate) : "-"}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            บันทึกเวลาอัตโนมัติเมื่ออาจารย์อัปเดต
+          </p>
+        </div>
+      </div>
+
+      {/* Filter & View Bar */}
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-sm">
+        <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ค้นหาชื่อนักศึกษา, หัวข้อวิจัย, ไอเดีย, หรือระเบียบวิธีวิจัย..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+              <Filter className="h-3.5 w-3.5" />
+            </div>
+
+            <select
+              value={areaFilter}
+              onChange={(e) => setAreaFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="ALL">ทุกสาขาวิจัย</option>
+              {researchAreas.map((area) => (
+                <option key={area} value={area}>
+                  {area}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="ALL">ทุกสถานะ</option>
+              <option value="ON_TRACK">ตามแผนที่กำหนด</option>
+              <option value="NEEDS_ATTENTION">ต้องติดตามใกล้ชิด</option>
+              <option value="AT_RISK">ล่าช้ากว่าแผน</option>
+              <option value="COMPLETED">พร้อมสอบ / เสร็จสมบูรณ์</option>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="code">เรียงตามรหัสนักศึกษา</option>
+              <option value="progress_desc">ความคืบหน้า (มาก → น้อย)</option>
+              <option value="progress_asc">ความคืบหน้า (น้อย → มาก)</option>
+              <option value="updated">อัปเดตล่าสุด</option>
+            </select>
+
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/70 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("cards")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  viewMode === "cards"
+                    ? "bg-white text-indigo-700 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                การ์ด
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  viewMode === "table"
+                    ? "bg-white text-indigo-700 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Table2 className="h-3.5 w-3.5" />
+                ตาราง
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Empty State */}
+      {filteredTheses.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <p className="text-base font-semibold text-slate-700">
+            ไม่พบข้อมูลนักศึกษาตามเงื่อนไขที่ค้นหา
+          </p>
+          <p className="mt-1 text-sm text-slate-500">
+            ลองล้างตัวกรองหรือค้นหาด้วยคำสำคัญอื่น
+          </p>
+        </div>
+      ) : viewMode === "cards" ? (
+        /* Card Grid View */
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          {filteredTheses.map((thesis) => {
+            const statusMeta = getStatusMeta(thesis.status);
+            const isOwn = thesis.studentId === user.id;
+            const isMyCoAdvisee = thesis.coAdvisorId === user.id;
+
+            return (
+              <article
+                key={thesis.id}
+                className={`group rounded-2xl border bg-white p-5 shadow-sm transition-all hover:shadow-md flex flex-col justify-between ${
+                  isOwn
+                    ? "border-indigo-300 ring-1 ring-indigo-100"
+                    : "border-slate-200/80 hover:border-indigo-200"
+                }`}
+              >
+                <div className="space-y-4">
+                  {/* Top Row: Student Info + Overall % */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base font-bold text-slate-900">
+                          {thesis.student.name}
+                        </h2>
+                        {thesis.student.studentCode && (
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 tabular-nums">
+                            {thesis.student.studentCode}
+                          </span>
+                        )}
+                        {isOwn && (
+                          <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                            วิทยานิพนธ์ของฉัน
+                          </span>
+                        )}
+                        {isMyCoAdvisee && (
+                          <span className="rounded-full bg-teal-600 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                            อยู่ในความดูแล
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-medium text-indigo-700">
+                          {thesis.researchArea}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium ${statusMeta.badgeClass}`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`}
+                          />
+                          {statusMeta.label}
+                        </span>
+                        {thesis.coAdvisor && (
+                          <span className="inline-flex items-center gap-1 text-slate-500">
+                            <UserCheck className="h-3.5 w-3.5 text-teal-600" />
+                            ร่วม: {thesis.coAdvisor.name}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0">
+                      <OverallProgressBadge value={thesis.averageProgress} />
+                    </div>
+                  </div>
+
+                  {/* Thesis Title */}
+                  <div className="border-l-4 border-indigo-500 pl-3">
+                    <Link
+                      href={`/students/${thesis.id}`}
+                      className="text-sm sm:text-base font-semibold text-slate-900 hover:text-indigo-700 transition-colors leading-snug block"
+                    >
+                      {thesis.titleTh}
+                    </Link>
+                    {thesis.titleEn && (
+                      <p className="mt-0.5 text-xs text-slate-500 line-clamp-1">
+                        {thesis.titleEn}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Idea & Methodology */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-slate-50/90 border border-slate-100 p-3">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 mb-1">
+                        <Lightbulb className="h-3.5 w-3.5" />
+                        สรุปไอเดียวิจัย (Idea)
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                        {thesis.ideaSummary}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-slate-50/90 border border-slate-100 p-3">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-700 mb-1">
+                        <FlaskConical className="h-3.5 w-3.5" />
+                        ระเบียบวิธีวิจัย (Methodology)
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                        {thesis.methodology}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Chapter 1-5 Progress Bars */}
+                  <div>
+                    <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+                      <span className="font-semibold text-slate-700">
+                        ความคืบหน้ารายบท (บทที่ 1–5)
+                      </span>
+                      <span className="tabular-nums">
+                        เฉลี่ยรวม{" "}
+                        <strong className="text-slate-900">
+                          {thesis.averageProgress}%
+                        </strong>
+                      </span>
+                    </div>
+                    <ChapterProgressBars progress={thesis} />
+                  </div>
+
+                  {/* Next Action / Preparation */}
+                  <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-3">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 mb-1">
+                      <ClipboardList className="h-3.5 w-3.5" />
+                      สิ่งที่ต้องเตรียมในครั้งต่อไป (Next Action / Preparation)
+                    </div>
+                    <p className="text-xs sm:text-[13px] text-amber-950/90 leading-relaxed">
+                      {thesis.nextAction || "ยังไม่ได้ระบุแผนงานครั้งต่อไป"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Card Footer */}
+                <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarClock className="h-3.5 w-3.5 text-slate-400" />
+                      อัปเดต: {formatThaiDateTime(thesis.lastAdvisorUpdate)}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MessageSquare className="h-3.5 w-3.5 text-slate-400" />
+                      {thesis._count?.comments ?? 0} ข้อเสนอแนะ
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {user.role === "ADVISOR" && (
+                      <Link
+                        href={`/advisor?student=${thesis.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                      >
+                        <SlidersHorizontal className="h-3 w-3" />
+                        ปรับ %
+                      </Link>
+                    )}
+                    <Link
+                      href={`/students/${thesis.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
+                    >
+                      ดูรายละเอียด
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        /* Compact Comparison Table View */
+        <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[960px]">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                  <th className="py-3.5 px-4">นักศึกษา & หัวข้อวิจัย</th>
+                  {CHAPTER_LABELS.map((c) => (
+                    <th key={c.key} className="py-3.5 px-2 text-center w-20">
+                      {c.short}
+                    </th>
+                  ))}
+                  <th className="py-3.5 px-3 text-center w-24">เฉลี่ยรวม</th>
+                  <th className="py-3.5 px-4 w-64">สิ่งที่ต้องเตรียมครั้งต่อไป</th>
+                  <th className="py-3.5 px-3 w-36">อัปเดตล่าสุด</th>
+                  <th className="py-3.5 px-4 text-right w-28">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-xs">
+                {filteredTheses.map((thesis) => {
+                  const statusMeta = getStatusMeta(thesis.status);
+                  return (
+                    <tr
+                      key={thesis.id}
+                      className="hover:bg-indigo-50/30 transition-colors align-top"
+                    >
+                      <td className="py-3.5 px-4 max-w-xs">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-900 text-sm">
+                            {thesis.student.name}
+                          </span>
+                          <span
+                            className={`inline-block h-2 w-2 rounded-full ${statusMeta.dotClass}`}
+                            title={statusMeta.label}
+                          />
+                        </div>
+                        <p className="mt-0.5 text-slate-700 font-medium line-clamp-2">
+                          {thesis.titleTh}
+                        </p>
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {thesis.researchArea}
+                          {thesis.coAdvisor
+                            ? ` · ร่วม: ${thesis.coAdvisor.name}`
+                            : ""}
+                        </p>
+                      </td>
+
+                      {CHAPTER_LABELS.map((c) => {
+                        const val = thesis[c.key];
+                        return (
+                          <td key={c.key} className="py-3.5 px-2 text-center">
+                            <span className="font-bold tabular-nums text-slate-700">
+                              {val}%
+                            </span>
+                            <div className="mt-1 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${getProgressColor(
+                                  val
+                                )}`}
+                                style={{ width: `${val}%` }}
+                              />
+                            </div>
+                          </td>
+                        );
+                      })}
+
+                      <td className="py-3.5 px-3 text-center">
+                        <span className="inline-flex items-center justify-center rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-sm font-bold text-indigo-700 tabular-nums">
+                          {thesis.averageProgress}%
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-slate-700 leading-relaxed">
+                        <p className="line-clamp-3">
+                          {thesis.nextAction || "-"}
+                        </p>
+                      </td>
+
+                      <td className="py-3.5 px-3 text-slate-500 whitespace-nowrap">
+                        {formatThaiDateTime(thesis.lastAdvisorUpdate)}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Link
+                            href={`/students/${thesis.id}`}
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+                          >
+                            เปิดดู
+                          </Link>
+                          {user.role === "ADVISOR" && (
+                            <Link
+                              href={`/advisor?student=${thesis.id}`}
+                              className="rounded-lg bg-indigo-600 px-2.5 py-1.5 font-semibold text-white hover:bg-indigo-700"
+                            >
+                              ปรับ %
+                            </Link>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

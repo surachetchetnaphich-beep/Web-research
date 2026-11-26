@@ -1,0 +1,136 @@
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+export async function GET(request: NextRequest) {
+  const session = await getCurrentUser();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const roleFilter = searchParams.get("role");
+
+  // Non-advisors may only query basic list of CO_ADVISORs for display/filter
+  if (session.role !== "ADVISOR") {
+    if (roleFilter === "CO_ADVISOR") {
+      const coAdvisors = await prisma.user.findMany({
+        where: { role: "CO_ADVISOR" },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          department: true,
+          role: true,
+        },
+        orderBy: { name: "asc" },
+      });
+      return NextResponse.json({ users: coAdvisors });
+    }
+    return NextResponse.json(
+      { error: "เฉพาะอาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถดูรายชื่อผู้ใช้ทั้งหมดได้" },
+      { status: 403 }
+    );
+  }
+
+  const users = await prisma.user.findMany({
+    where: roleFilter ? { role: roleFilter } : undefined,
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      studentCode: true,
+      department: true,
+      createdAt: true,
+      thesis: {
+        select: {
+          id: true,
+          titleTh: true,
+        },
+      },
+      _count: {
+        select: {
+          coAdvisedTheses: true,
+          comments: true,
+        },
+      },
+    },
+    orderBy: [{ role: "asc" }, { name: "asc" }],
+  });
+
+  return NextResponse.json({ users });
+}
+
+export async function POST(request: NextRequest) {
+  const session = await getCurrentUser();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.role !== "ADVISOR") {
+    return NextResponse.json(
+      { error: "เฉพาะอาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถสร้างบัญชีผู้ใช้ได้" },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const name = String(body.name || "").trim();
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "").trim();
+    const role = String(body.role || "CO_ADVISOR");
+    const department = String(body.department || "").trim();
+    const studentCode = body.studentCode ? String(body.studentCode).trim() : null;
+
+    if (!name || !email || password.length < 6) {
+      return NextResponse.json(
+        { error: "กรุณากรอกชื่อ อีเมล และรหัสผ่านอย่างน้อย 6 ตัวอักษร" },
+        { status: 400 }
+      );
+    }
+
+    if (!["ADVISOR", "CO_ADVISOR", "STUDENT"].includes(role)) {
+      return NextResponse.json({ error: "สิทธิ์ผู้ใช้ไม่ถูกต้อง" }, { status: 400 });
+    }
+
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      return NextResponse.json(
+        { error: "อีเมลนี้มีอยู่ในระบบแล้ว" },
+        { status: 409 }
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email,
+        passwordHash,
+        role,
+        department: department || "ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ",
+        studentCode,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        department: true,
+        studentCode: true,
+        createdAt: true,
+      },
+    });
+
+    return NextResponse.json({ user }, { status: 201 });
+  } catch (error) {
+    console.error("Create user error:", error);
+    return NextResponse.json(
+      { error: "ไม่สามารถสร้างบัญชีผู้ใช้ได้" },
+      { status: 500 }
+    );
+  }
+}

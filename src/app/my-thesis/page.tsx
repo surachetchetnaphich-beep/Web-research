@@ -1,0 +1,72 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { calculateAverageProgress } from "@/lib/thesis-utils";
+import Navbar from "@/components/Navbar";
+import MyThesisClient from "@/components/MyThesisClient";
+import type { AuthUser, ThesisItem } from "@/types/thesis";
+
+export const dynamic = "force-dynamic";
+
+export default async function MyThesisPage() {
+  const session = await getCurrentUser();
+  if (!session) redirect("/login");
+  if (session.role !== "STUDENT") redirect("/");
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.id },
+    include: {
+      thesis: {
+        include: {
+          student: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              studentCode: true,
+              department: true,
+            },
+          },
+          coAdvisor: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              department: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!dbUser || !dbUser.thesis) {
+    redirect("/");
+  }
+
+  const user: AuthUser = {
+    id: dbUser.id,
+    email: dbUser.email,
+    name: dbUser.name,
+    role: "STUDENT",
+    studentCode: dbUser.studentCode,
+    department: dbUser.department,
+    thesisId: dbUser.thesis.id,
+  };
+
+  const thesis: ThesisItem = {
+    ...dbUser.thesis,
+    averageProgress: calculateAverageProgress(dbUser.thesis),
+    lastAdvisorUpdate: dbUser.thesis.lastAdvisorUpdate.toISOString(),
+    updatedAt: dbUser.thesis.updatedAt.toISOString(),
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <Navbar user={user} />
+      <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <MyThesisClient initialThesis={thesis} />
+      </main>
+    </div>
+  );
+}

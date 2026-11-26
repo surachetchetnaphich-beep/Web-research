@@ -1,0 +1,105 @@
+import { notFound, redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { calculateAverageProgress } from "@/lib/thesis-utils";
+import Navbar from "@/components/Navbar";
+import StudentDetailClient from "@/components/StudentDetailClient";
+import type { AuthUser, ThesisItem } from "@/types/thesis";
+
+export const dynamic = "force-dynamic";
+
+export default async function StudentDetailPage(props: {
+  params: Promise<{ id: string }>;
+}) {
+  const session = await getCurrentUser();
+  if (!session) redirect("/login");
+
+  const { id } = await props.params;
+
+  const [dbUser, thesisRaw] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        studentCode: true,
+        department: true,
+        thesis: { select: { id: true } },
+      },
+    }),
+    prisma.thesisProfile.findUnique({
+      where: { id },
+      include: {
+        student: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            studentCode: true,
+            department: true,
+          },
+        },
+        coAdvisor: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
+        meetingNotes: {
+          include: {
+            author: { select: { id: true, name: true, role: true } },
+          },
+          orderBy: { meetingDate: "desc" },
+        },
+        comments: {
+          include: {
+            author: { select: { id: true, name: true, role: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    }),
+  ]);
+
+  if (!dbUser) redirect("/login");
+  if (!thesisRaw) notFound();
+
+  const user: AuthUser = {
+    id: dbUser.id,
+    email: dbUser.email,
+    name: dbUser.name,
+    role: dbUser.role as AuthUser["role"],
+    studentCode: dbUser.studentCode,
+    department: dbUser.department,
+    thesisId: dbUser.thesis?.id ?? null,
+  };
+
+  const thesis: ThesisItem = {
+    ...thesisRaw,
+    averageProgress: calculateAverageProgress(thesisRaw),
+    lastAdvisorUpdate: thesisRaw.lastAdvisorUpdate.toISOString(),
+    updatedAt: thesisRaw.updatedAt.toISOString(),
+    meetingNotes: thesisRaw.meetingNotes.map((mn) => ({
+      ...mn,
+      meetingDate: mn.meetingDate.toISOString(),
+      createdAt: mn.createdAt.toISOString(),
+    })),
+    comments: thesisRaw.comments.map((c) => ({
+      ...c,
+      createdAt: c.createdAt.toISOString(),
+    })),
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <Navbar user={user} />
+      <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <StudentDetailClient user={user} initialThesis={thesis} />
+      </main>
+    </div>
+  );
+}

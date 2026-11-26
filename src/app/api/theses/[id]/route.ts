@@ -1,0 +1,409 @@
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import {
+  calculateAverageProgress,
+  clampPercentage,
+} from "@/lib/thesis-utils";
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await getCurrentUser();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await context.params;
+
+  const thesis = await prisma.thesisProfile.findUnique({
+    where: { id },
+    include: {
+      student: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          studentCode: true,
+          department: true,
+        },
+      },
+      coAdvisor: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          department: true,
+        },
+      },
+      meetingNotes: {
+        include: {
+          author: {
+            select: {
+              id: true,
+              name: true,
+              role: true,
+            },
+          },
+        },
+        orderBy: { meetingDate: "desc" },
+      },
+      comments: {
+        include: {
+          author: {
+            select: {
+              id: true,
+              name: true,
+              role: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+
+  if (!thesis) {
+    return NextResponse.json(
+      { error: "ไม่พบข้อมูลวิทยานิพนธ์" },
+      { status: 404 }
+    );
+  }
+
+  return NextResponse.json({
+    thesis: {
+      ...thesis,
+      averageProgress: calculateAverageProgress(thesis),
+    },
+  });
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await getCurrentUser();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await context.params;
+  const existing = await prisma.thesisProfile.findUnique({
+    where: { id },
+    include: { student: true },
+  });
+
+  if (!existing) {
+    return NextResponse.json(
+      { error: "ไม่พบข้อมูลวิทยานิพนธ์" },
+      { status: 404 }
+    );
+  }
+
+  try {
+    const body = await request.json();
+
+    // Role 1: STUDENT — can ONLY edit their own profile/notes/idea/methodology; CANNOT edit % progress
+    if (session.role === "STUDENT") {
+      if (existing.studentId !== session.id) {
+        return NextResponse.json(
+          { error: "คุณสามารถแก้ไขได้เฉพาะข้อมูลวิทยานิพนธ์ของตนเองเท่านั้น" },
+          { status: 403 }
+        );
+      }
+
+      const forbiddenKeys = [
+        "chapter1",
+        "chapter2",
+        "chapter3",
+        "chapter4",
+        "chapter5",
+        "nextAction",
+        "status",
+        "coAdvisorId",
+        "meetingNoteSummary",
+      ];
+      const attemptedForbidden = forbiddenKeys.some((k) => k in body);
+      if (attemptedForbidden) {
+        return NextResponse.json(
+          { error: "นักศึกษาไม่สามารถแก้ไขเปอร์เซ็นต์ความคืบหน้าหรือข้อมูลส่วนของอาจารย์ได้" },
+          { status: 403 }
+        );
+      }
+
+      const updated = await prisma.$transaction(async (tx) => {
+        if (typeof body.name === "string" && body.name.trim()) {
+          await tx.user.update({
+            where: { id: existing.studentId },
+            data: { name: body.name.trim() },
+          });
+        }
+
+        return tx.thesisProfile.update({
+          where: { id },
+          data: {
+            titleTh:
+              typeof body.titleTh === "string" && body.titleTh.trim()
+                ? body.titleTh.trim()
+                : existing.titleTh,
+            titleEn:
+              typeof body.titleEn === "string"
+                ? body.titleEn.trim() || null
+                : existing.titleEn,
+            researchArea:
+              typeof body.researchArea === "string" && body.researchArea.trim()
+                ? body.researchArea.trim()
+                : existing.researchArea,
+            ideaSummary:
+              typeof body.ideaSummary === "string"
+                ? body.ideaSummary.trim()
+                : existing.ideaSummary,
+            methodology:
+              typeof body.methodology === "string"
+                ? body.methodology.trim()
+                : existing.methodology,
+            studentNotes:
+              typeof body.studentNotes === "string"
+                ? body.studentNotes
+                : existing.studentNotes,
+          },
+          include: {
+            student: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                studentCode: true,
+                department: true,
+              },
+            },
+            coAdvisor: {
+              select: { id: true, name: true, email: true, department: true },
+            },
+            meetingNotes: {
+              include: { author: { select: { id: true, name: true, role: true } } },
+              orderBy: { meetingDate: "desc" },
+            },
+            comments: {
+              include: { author: { select: { id: true, name: true, role: true } } },
+              orderBy: { createdAt: "desc" },
+            },
+          },
+        });
+      });
+
+      return NextResponse.json({
+        thesis: {
+          ...updated,
+          averageProgress: calculateAverageProgress(updated),
+        },
+      });
+    }
+
+    // Role 2: CO_ADVISOR — cannot edit thesis profile or progress
+    if (session.role !== "ADVISOR") {
+      return NextResponse.json(
+        { error: "คุณไม่มีสิทธิ์แก้ไขข้อมูลความคืบหน้าวิทยานิพนธ์" },
+        { status: 403 }
+      );
+    }
+
+    // Role 3: ADVISOR — full update + automatic timestamp + optional meeting note
+    const nextChapters = {
+      chapter1:
+        body.chapter1 !== undefined
+          ? clampPercentage(body.chapter1)
+          : existing.chapter1,
+      chapter2:
+        body.chapter2 !== undefined
+          ? clampPercentage(body.chapter2)
+          : existing.chapter2,
+      chapter3:
+        body.chapter3 !== undefined
+          ? clampPercentage(body.chapter3)
+          : existing.chapter3,
+      chapter4:
+        body.chapter4 !== undefined
+          ? clampPercentage(body.chapter4)
+          : existing.chapter4,
+      chapter5:
+        body.chapter5 !== undefined
+          ? clampPercentage(body.chapter5)
+          : existing.chapter5,
+    };
+
+    const newAvg = calculateAverageProgress(nextChapters);
+    const now = new Date();
+
+    const updated = await prisma.$transaction(async (tx) => {
+      // Update student user info if provided
+      const userUpdateData: {
+        name?: string;
+        email?: string;
+        studentCode?: string | null;
+        passwordHash?: string;
+      } = {};
+
+      if (typeof body.name === "string" && body.name.trim()) {
+        userUpdateData.name = body.name.trim();
+      }
+      if (
+        typeof body.email === "string" &&
+        body.email.trim().toLowerCase() !== existing.student.email
+      ) {
+        const normalizedEmail = body.email.trim().toLowerCase();
+        const duplicate = await tx.user.findUnique({
+          where: { email: normalizedEmail },
+        });
+        if (duplicate) {
+          throw new Error("DUPLICATE_EMAIL");
+        }
+        userUpdateData.email = normalizedEmail;
+      }
+      if (body.studentCode !== undefined) {
+        userUpdateData.studentCode = String(body.studentCode || "").trim() || null;
+      }
+      if (typeof body.newPassword === "string" && body.newPassword.trim().length >= 6) {
+        userUpdateData.passwordHash = await bcrypt.hash(body.newPassword.trim(), 10);
+      }
+
+      if (Object.keys(userUpdateData).length > 0) {
+        await tx.user.update({
+          where: { id: existing.studentId },
+          data: userUpdateData,
+        });
+      }
+
+      const thesis = await tx.thesisProfile.update({
+        where: { id },
+        data: {
+          ...nextChapters,
+          titleTh:
+            typeof body.titleTh === "string" && body.titleTh.trim()
+              ? body.titleTh.trim()
+              : existing.titleTh,
+          titleEn:
+            body.titleEn !== undefined
+              ? String(body.titleEn || "").trim() || null
+              : existing.titleEn,
+          researchArea:
+            typeof body.researchArea === "string" && body.researchArea.trim()
+              ? body.researchArea.trim()
+              : existing.researchArea,
+          ideaSummary:
+            typeof body.ideaSummary === "string"
+              ? body.ideaSummary.trim()
+              : existing.ideaSummary,
+          methodology:
+            typeof body.methodology === "string"
+              ? body.methodology.trim()
+              : existing.methodology,
+          nextAction:
+            typeof body.nextAction === "string"
+              ? body.nextAction.trim()
+              : existing.nextAction,
+          status:
+            typeof body.status === "string" ? body.status : existing.status,
+          coAdvisorId:
+            body.coAdvisorId !== undefined
+              ? body.coAdvisorId || null
+              : existing.coAdvisorId,
+          lastAdvisorUpdate: now,
+        },
+      });
+
+      // Optionally create a timestamped meeting note
+      if (
+        typeof body.meetingNoteSummary === "string" &&
+        body.meetingNoteSummary.trim().length > 0
+      ) {
+        await tx.meetingNote.create({
+          data: {
+            thesisId: thesis.id,
+            authorId: session.id,
+            meetingDate: now,
+            summary: body.meetingNoteSummary.trim(),
+            nextAction: thesis.nextAction || null,
+            snapshotAvg: newAvg,
+          },
+        });
+      }
+
+      return tx.thesisProfile.findUniqueOrThrow({
+        where: { id },
+        include: {
+          student: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              studentCode: true,
+              department: true,
+            },
+          },
+          coAdvisor: {
+            select: { id: true, name: true, email: true, department: true },
+          },
+          meetingNotes: {
+            include: { author: { select: { id: true, name: true, role: true } } },
+            orderBy: { meetingDate: "desc" },
+          },
+          comments: {
+            include: { author: { select: { id: true, name: true, role: true } } },
+            orderBy: { createdAt: "desc" },
+          },
+        },
+      });
+    });
+
+    return NextResponse.json({
+      thesis: {
+        ...updated,
+        averageProgress: calculateAverageProgress(updated),
+      },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "DUPLICATE_EMAIL") {
+      return NextResponse.json(
+        { error: "อีเมลนี้ถูกใช้งานแล้วในระบบ" },
+        { status: 409 }
+      );
+    }
+    console.error("Update thesis error:", error);
+    return NextResponse.json(
+      { error: "ไม่สามารถบันทึกข้อมูลได้" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await getCurrentUser();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.role !== "ADVISOR") {
+    return NextResponse.json(
+      { error: "เฉพาะอาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถลบนักศึกษาได้" },
+      { status: 403 }
+    );
+  }
+
+  const { id } = await context.params;
+  const thesis = await prisma.thesisProfile.findUnique({ where: { id } });
+  if (!thesis) {
+    return NextResponse.json(
+      { error: "ไม่พบข้อมูลนักศึกษา" },
+      { status: 404 }
+    );
+  }
+
+  await prisma.user.delete({ where: { id: thesis.studentId } });
+
+  return NextResponse.json({ success: true });
+}

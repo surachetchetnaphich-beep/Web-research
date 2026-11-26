@@ -1,0 +1,89 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { calculateAverageProgress } from "@/lib/thesis-utils";
+import Navbar from "@/components/Navbar";
+import DashboardClient from "@/components/DashboardClient";
+import type { AuthUser, ThesisItem } from "@/types/thesis";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const session = await getCurrentUser();
+  if (!session) {
+    redirect("/login");
+  }
+
+  const [dbUser, thesesRaw] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        studentCode: true,
+        department: true,
+        thesis: { select: { id: true } },
+      },
+    }),
+    prisma.thesisProfile.findMany({
+      include: {
+        student: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            studentCode: true,
+            department: true,
+          },
+        },
+        coAdvisor: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
+        _count: {
+          select: {
+            comments: true,
+            meetingNotes: true,
+          },
+        },
+      },
+      orderBy: [{ student: { studentCode: "asc" } }],
+    }),
+  ]);
+
+  if (!dbUser) {
+    redirect("/login");
+  }
+
+  const user: AuthUser = {
+    id: dbUser.id,
+    email: dbUser.email,
+    name: dbUser.name,
+    role: dbUser.role as AuthUser["role"],
+    studentCode: dbUser.studentCode,
+    department: dbUser.department,
+    thesisId: dbUser.thesis?.id ?? null,
+  };
+
+  const theses: ThesisItem[] = thesesRaw.map((t) => ({
+    ...t,
+    averageProgress: calculateAverageProgress(t),
+    lastAdvisorUpdate: t.lastAdvisorUpdate.toISOString(),
+    updatedAt: t.updatedAt.toISOString(),
+  }));
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <Navbar user={user} />
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <DashboardClient user={user} initialTheses={theses} />
+      </main>
+    </div>
+  );
+}

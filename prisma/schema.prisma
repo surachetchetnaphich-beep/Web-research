@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("STUDENT") // ADVISOR | CO_ADVISOR | STUDENT
+  studentCode  String?
+  department   String?  @default("วิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  thesis          ThesisProfile?  @relation("StudentThesis")
+  coAdvisedTheses ThesisProfile[] @relation("CoAdvisorTheses")
+  meetingNotes    MeetingNote[]
+  comments        Comment[]
+}
+
+model ThesisProfile {
+  id                String   @id @default(cuid())
+  studentId         String   @unique
+  coAdvisorId       String?
+  titleTh           String
+  titleEn           String?
+  researchArea      String   @default("เทคโนโลยีสารสนเทศ")
+  ideaSummary       String
+  methodology       String
+  studentNotes      String   @default("")
+  chapter1          Int      @default(0)
+  chapter2          Int      @default(0)
+  chapter3          Int      @default(0)
+  chapter4          Int      @default(0)
+  chapter5          Int      @default(0)
+  nextAction        String   @default("")
+  status            String   @default("ON_TRACK") // ON_TRACK | NEEDS_ATTENTION | AT_RISK | COMPLETED
+  lastAdvisorUpdate DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  student      User          @relation("StudentThesis", fields: [studentId], references: [id], onDelete: Cascade)
+  coAdvisor    User?         @relation("CoAdvisorTheses", fields: [coAdvisorId], references: [id], onDelete: SetNull)
+  meetingNotes MeetingNote[]
+  comments     Comment[]
+}
+
+model MeetingNote {
+  id          String   @id @default(cuid())
+  thesisId    String
+  authorId    String
+  meetingDate DateTime @default(now())
+  summary     String
+  nextAction  String?
+  snapshotAvg Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  thesis ThesisProfile @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+  author User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  thesisId  String
+  authorId  String
+  content   String
+  category  String   @default("FEEDBACK") // FEEDBACK | QUESTION | SUGGESTION
+  createdAt DateTime @default(now())
+
+  thesis ThesisProfile @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+  author User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
