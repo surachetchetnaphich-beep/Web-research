@@ -8,6 +8,7 @@ import type {
   AnnouncementCategory,
   AnnouncementItem,
   AuthUser,
+  MeetingType,
   ThesisItem,
 } from "@/types/thesis";
 
@@ -98,6 +99,8 @@ export default async function HomePage() {
 
   const theses: ThesisItem[] = thesesRaw.map((t) => ({
     ...t,
+    nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
+    nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
     averageProgress: calculateAverageProgress(t),
     lastAdvisorUpdate: t.lastAdvisorUpdate.toISOString(),
     updatedAt: t.updatedAt.toISOString(),

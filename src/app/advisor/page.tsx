@@ -4,7 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { calculateAverageProgress } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import AdvisorPanelClient from "@/components/AdvisorPanelClient";
-import type { AuthUser, FacultyBrief, ManagedUser, ThesisItem } from "@/types/thesis";
+import type {
+  AuthUser,
+  FacultyBrief,
+  ManagedUser,
+  MeetingType,
+  ThesisItem,
+} from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
 
@@ -119,6 +125,8 @@ export default async function AdvisorPage(props: {
 
   const theses: ThesisItem[] = thesesRaw.map((t) => ({
     ...t,
+    nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
+    nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
     averageProgress: calculateAverageProgress(t),
     lastAdvisorUpdate: t.lastAdvisorUpdate.toISOString(),
     updatedAt: t.updatedAt.toISOString(),

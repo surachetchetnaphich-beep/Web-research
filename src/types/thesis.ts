@@ -53,6 +53,8 @@ export interface CommentItem {
   };
 }
 
+export type MeetingType = "IN_CLASS" | "ONLINE";
+
 export interface ThesisItem {
   id: string;
   studentId: string;
@@ -71,6 +73,9 @@ export interface ThesisItem {
   chapter5: number;
   averageProgress: number;
   nextAction: string;
+  nextMeetingAt?: string | null;
+  nextMeetingType?: MeetingType | null;
+  nextMeetingLocation?: string | null;
   status: string;
   lastAdvisorUpdate: string;
   updatedAt: string;

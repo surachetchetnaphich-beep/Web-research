@@ -90,6 +90,17 @@ export async function POST(request: NextRequest) {
     const ideaSummary = String(body.ideaSummary || "").trim();
     const methodology = String(body.methodology || "").trim();
     const nextAction = String(body.nextAction || "").trim();
+    const nextMeetingAt =
+      body.nextMeetingAt && !Number.isNaN(new Date(body.nextMeetingAt).getTime())
+        ? new Date(body.nextMeetingAt)
+        : null;
+    const nextMeetingType =
+      body.nextMeetingType === "IN_CLASS" || body.nextMeetingType === "ONLINE"
+        ? String(body.nextMeetingType)
+        : null;
+    const nextMeetingLocation = body.nextMeetingLocation
+      ? String(body.nextMeetingLocation).trim()
+      : null;
     const advisorId = body.advisorId
       ? String(body.advisorId)
       : session.role === "ADVISOR"
@@ -149,6 +160,9 @@ export async function POST(request: NextRequest) {
           chapter4: clampPercentage(body.chapter4 ?? 0),
           chapter5: clampPercentage(body.chapter5 ?? 0),
           nextAction,
+          nextMeetingAt,
+          nextMeetingType: nextMeetingAt ? nextMeetingType || "IN_CLASS" : nextMeetingType,
+          nextMeetingLocation,
           status,
           lastAdvisorUpdate: new Date(),
         },

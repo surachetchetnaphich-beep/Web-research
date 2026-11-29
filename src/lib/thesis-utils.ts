@@ -33,23 +33,53 @@ export function clampPercentage(value: unknown): number {
 export function formatThaiDateTime(dateInput: string | Date): string {
   const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
   if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("th-TH", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date) + " น.";
+  return (
+    new Intl.DateTimeFormat("th-TH", {
+      timeZone: "Asia/Bangkok",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date) + " น."
+  );
 }
 
 export function formatThaiDate(dateInput: string | Date): string {
   const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
   if (Number.isNaN(date.getTime())) return "-";
   return new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
     day: "numeric",
     month: "short",
     year: "numeric",
   }).format(date);
+}
+
+export function isHttpUrl(value?: string | null): boolean {
+  if (!value) return false;
+  try {
+    const u = new URL(value.trim());
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function getMeetingTypeMeta(type?: string | null): {
+  label: string;
+  badgeClass: string;
+} {
+  if (type === "ONLINE") {
+    return {
+      label: "Online",
+      badgeClass: "bg-violet-100 text-violet-800 border-violet-200",
+    };
+  }
+  return {
+    label: "In-Class",
+    badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  };
 }
 
 export function getProgressColor(percent: number): string {

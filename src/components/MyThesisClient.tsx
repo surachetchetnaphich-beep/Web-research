@@ -17,6 +17,7 @@ import {
   ChapterProgressBars,
   OverallProgressBadge,
 } from "@/components/ProgressBars";
+import MeetingAppointmentBox from "@/components/MeetingBadge";
 
 export default function MyThesisClient({
   initialThesis,
@@ -118,14 +119,22 @@ export default function MyThesisClient({
 
         <ChapterProgressBars progress={initialThesis} />
 
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 mb-1">
-            <ClipboardList className="h-3.5 w-3.5" />
-            สิ่งที่อาจารย์มอบหมายให้เตรียมในครั้งต่อไป
+        <div className="mt-4 space-y-3">
+          <MeetingAppointmentBox
+            nextMeetingAt={initialThesis.nextMeetingAt}
+            nextMeetingType={initialThesis.nextMeetingType}
+            nextMeetingLocation={initialThesis.nextMeetingLocation}
+          />
+
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 mb-1">
+              <ClipboardList className="h-3.5 w-3.5" />
+              สิ่งที่อาจารย์มอบหมายให้เตรียมในครั้งต่อไป
+            </div>
+            <p className="text-sm text-amber-950">
+              {initialThesis.nextAction || "ยังไม่มีรายการที่ระบุไว้"}
+            </p>
           </div>
-          <p className="text-sm text-amber-950">
-            {initialThesis.nextAction || "ยังไม่มีรายการที่ระบุไว้"}
-          </p>
         </div>
       </section>
 

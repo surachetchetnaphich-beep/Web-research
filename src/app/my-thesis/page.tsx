@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { calculateAverageProgress } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import MyThesisClient from "@/components/MyThesisClient";
-import type { AuthUser, ThesisItem } from "@/types/thesis";
+import type { AuthUser, MeetingType, ThesisItem } from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +64,11 @@ export default async function MyThesisPage() {
 
   const thesis: ThesisItem = {
     ...dbUser.thesis,
+    nextMeetingAt: dbUser.thesis.nextMeetingAt
+      ? dbUser.thesis.nextMeetingAt.toISOString()
+      : null,
+    nextMeetingType:
+      (dbUser.thesis.nextMeetingType as MeetingType | null) ?? null,
     averageProgress: calculateAverageProgress(dbUser.thesis),
     lastAdvisorUpdate: dbUser.thesis.lastAdvisorUpdate.toISOString(),
     updatedAt: dbUser.thesis.updatedAt.toISOString(),

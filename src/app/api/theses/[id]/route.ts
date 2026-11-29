@@ -129,6 +129,9 @@ export async function PATCH(
         "chapter4",
         "chapter5",
         "nextAction",
+        "nextMeetingAt",
+        "nextMeetingType",
+        "nextMeetingLocation",
         "status",
         "advisorId",
         "coAdvisorId",
@@ -313,6 +316,24 @@ export async function PATCH(
             typeof body.nextAction === "string"
               ? body.nextAction.trim()
               : existing.nextAction,
+          nextMeetingAt:
+            "nextMeetingAt" in body
+              ? body.nextMeetingAt &&
+                !Number.isNaN(new Date(body.nextMeetingAt).getTime())
+                ? new Date(body.nextMeetingAt)
+                : null
+              : existing.nextMeetingAt,
+          nextMeetingType:
+            "nextMeetingType" in body
+              ? body.nextMeetingType === "IN_CLASS" ||
+                body.nextMeetingType === "ONLINE"
+                ? String(body.nextMeetingType)
+                : null
+              : existing.nextMeetingType,
+          nextMeetingLocation:
+            "nextMeetingLocation" in body
+              ? String(body.nextMeetingLocation || "").trim() || null
+              : existing.nextMeetingLocation,
           status:
             typeof body.status === "string" ? body.status : existing.status,
           advisorId:

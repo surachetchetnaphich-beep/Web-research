@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import {
   AlertCircle,
+  Building2,
   CalendarClock,
   CheckCircle2,
   ClipboardList,
@@ -19,12 +20,14 @@ import {
   Trash2,
   UserPlus,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import type {
   AuthUser,
   FacultyBrief,
   ManagedUser,
+  MeetingType,
   ThesisItem,
   UserRole,
 } from "@/types/thesis";
@@ -50,6 +53,23 @@ interface AdvisorPanelClientProps {
 }
 
 type TabKey = "progress" | "students" | "users";
+
+function toLocalDateTimeInput(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`;
+}
+
+function fromLocalDateTimeInput(val: string): string | null {
+  if (!val) return null;
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+}
 
 export default function AdvisorPanelClient({
   currentUser,
@@ -143,6 +163,15 @@ export default function AdvisorPanelClient({
     chapter5: selectedThesis?.chapter5 ?? 0,
   });
   const [nextAction, setNextAction] = useState(selectedThesis?.nextAction ?? "");
+  const [nextMeetingAt, setNextMeetingAt] = useState(
+    toLocalDateTimeInput(selectedThesis?.nextMeetingAt)
+  );
+  const [nextMeetingType, setNextMeetingType] = useState<MeetingType | "">(
+    selectedThesis?.nextMeetingType ?? ""
+  );
+  const [nextMeetingLocation, setNextMeetingLocation] = useState(
+    selectedThesis?.nextMeetingLocation ?? ""
+  );
   const [status, setStatus] = useState(selectedThesis?.status ?? "ON_TRACK");
   const [advisorId, setAdvisorId] = useState(selectedThesis?.advisorId ?? "");
   const [coAdvisorId, setCoAdvisorId] = useState(
@@ -161,6 +190,9 @@ export default function AdvisorPanelClient({
       chapter5: t.chapter5,
     });
     setNextAction(t.nextAction);
+    setNextMeetingAt(toLocalDateTimeInput(t.nextMeetingAt));
+    setNextMeetingType(t.nextMeetingType ?? "");
+    setNextMeetingLocation(t.nextMeetingLocation ?? "");
     setStatus(t.status);
     setAdvisorId(t.advisorId || "");
     setCoAdvisorId(t.coAdvisorId || "");
@@ -191,6 +223,9 @@ export default function AdvisorPanelClient({
         body: JSON.stringify({
           ...chapters,
           nextAction,
+          nextMeetingAt: fromLocalDateTimeInput(nextMeetingAt),
+          nextMeetingType: nextMeetingType || null,
+          nextMeetingLocation: nextMeetingLocation.trim() || null,
           status,
           advisorId: advisorId || null,
           coAdvisorId: coAdvisorId || null,
@@ -866,6 +901,96 @@ export default function AdvisorPanelClient({
                           </option>
                         ))}
                       </select>
+                    </div>
+                  </div>
+
+                  {/* Next Meeting Appointment (In-Class / Online) */}
+                  <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 space-y-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex items-center gap-1.5 text-sm font-bold text-indigo-950">
+                        <CalendarClock className="h-4 w-4 text-indigo-600" />
+                        วันนัดหมายพบนักศึกษาครั้งถัดไป (Meeting Schedule)
+                      </label>
+                      {(nextMeetingAt || nextMeetingType || nextMeetingLocation) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNextMeetingAt("");
+                            setNextMeetingType("");
+                            setNextMeetingLocation("");
+                          }}
+                          className="text-xs font-medium text-slate-500 hover:text-rose-600"
+                        >
+                          ล้างวันนัด
+                        </button>
+                      )}
+                    </div>
+
+                    {/* In-Class vs Online Toggle */}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setNextMeetingType("IN_CLASS")}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                          nextMeetingType === "IN_CLASS"
+                            ? "border-emerald-500 bg-emerald-600 text-white shadow-sm"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
+                        }`}
+                      >
+                        <Building2 className="h-3.5 w-3.5" />
+                        In-Class (พบในห้องเรียน / ออนไซต์)
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setNextMeetingType("ONLINE")}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                          nextMeetingType === "ONLINE"
+                            ? "border-violet-500 bg-violet-600 text-white shadow-sm"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-violet-300"
+                        }`}
+                      >
+                        <Video className="h-3.5 w-3.5" />
+                        Online (Zoom / Meet / Teams)
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          วันและเวลานัดหมาย
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={nextMeetingAt}
+                          onChange={(e) => {
+                            setNextMeetingAt(e.target.value);
+                            if (e.target.value && !nextMeetingType) {
+                              setNextMeetingType("IN_CLASS");
+                            }
+                          }}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {nextMeetingType === "ONLINE"
+                            ? "ลิงก์ห้องประชุม Online (URL)"
+                            : "ห้องเรียน / สถานที่นัดพบ (หรือลิงก์)"}
+                        </label>
+                        <input
+                          type="text"
+                          value={nextMeetingLocation}
+                          onChange={(e) => setNextMeetingLocation(e.target.value)}
+                          placeholder={
+                            nextMeetingType === "ONLINE"
+                              ? "https://meet.google.com/xxx-xxxx-xxx"
+                              : "เช่น ห้อง 402 อาคารวิทยาการ หรือ ห้องพักอาจารย์"
+                          }
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                      </div>
                     </div>
                   </div>
 

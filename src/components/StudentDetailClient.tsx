@@ -23,6 +23,7 @@ import {
   ChapterProgressBars,
   OverallProgressBadge,
 } from "@/components/ProgressBars";
+import MeetingAppointmentBox from "@/components/MeetingBadge";
 
 interface StudentDetailClientProps {
   user: AuthUser;
@@ -197,15 +198,23 @@ export default function StudentDetailClient({
           </div>
         </div>
 
-        {/* Next Action Callout */}
-        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-900 mb-1">
-            <ClipboardList className="h-4 w-4" />
-            สิ่งที่ต้องเตรียมในครั้งต่อไป (Next Action / Preparation)
+        {/* Next Meeting + Next Action Callout */}
+        <div className="mt-5 space-y-3">
+          <MeetingAppointmentBox
+            nextMeetingAt={initialThesis.nextMeetingAt}
+            nextMeetingType={initialThesis.nextMeetingType}
+            nextMeetingLocation={initialThesis.nextMeetingLocation}
+          />
+
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-900 mb-1">
+              <ClipboardList className="h-4 w-4" />
+              สิ่งที่ต้องเตรียมในครั้งต่อไป (Next Action / Preparation)
+            </div>
+            <p className="text-sm text-amber-950 leading-relaxed">
+              {initialThesis.nextAction || "ยังไม่มีรายการที่ระบุไว้"}
+            </p>
           </div>
-          <p className="text-sm text-amber-950 leading-relaxed">
-            {initialThesis.nextAction || "ยังไม่มีรายการที่ระบุไว้"}
-          </p>
         </div>
       </section>
 

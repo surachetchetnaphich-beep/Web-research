@@ -36,6 +36,7 @@ import {
   OverallProgressBadge,
 } from "@/components/ProgressBars";
 import DashboardAnnouncements from "@/components/DashboardAnnouncements";
+import MeetingAppointmentBox from "@/components/MeetingBadge";
 
 interface DashboardClientProps {
   user: AuthUser;
@@ -53,7 +54,7 @@ export default function DashboardClient({
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [onlyMyAssigned, setOnlyMyAssigned] = useState(false);
   const [sortBy, setSortBy] = useState<
-    "code" | "progress_desc" | "progress_asc" | "updated"
+    "code" | "progress_desc" | "progress_asc" | "updated" | "meeting"
   >("code");
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
 
@@ -113,6 +114,15 @@ export default function DashboardClient({
           new Date(b.lastAdvisorUpdate).getTime() -
           new Date(a.lastAdvisorUpdate).getTime()
         );
+      }
+      if (sortBy === "meeting") {
+        const aTime = a.nextMeetingAt
+          ? new Date(a.nextMeetingAt).getTime()
+          : Number.MAX_SAFE_INTEGER;
+        const bTime = b.nextMeetingAt
+          ? new Date(b.nextMeetingAt).getTime()
+          : Number.MAX_SAFE_INTEGER;
+        return aTime - bTime;
       }
       return (a.student.studentCode || a.student.name).localeCompare(
         b.student.studentCode || b.student.name
@@ -449,6 +459,7 @@ export default function DashboardClient({
                   className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
                 >
                   <option value="code">เรียงตามรหัสนักศึกษา</option>
+                  <option value="meeting">วันนัดพบใกล้สุด</option>
                   <option value="progress_desc">ความคืบหน้า (มาก → น้อย)</option>
                   <option value="progress_asc">ความคืบหน้า (น้อย → มาก)</option>
                   <option value="updated">อัปเดตล่าสุด</option>
@@ -627,6 +638,13 @@ export default function DashboardClient({
                         <ChapterProgressBars progress={thesis} />
                       </div>
 
+                      {/* Next Meeting (In-Class / Online) */}
+                      <MeetingAppointmentBox
+                        nextMeetingAt={thesis.nextMeetingAt}
+                        nextMeetingType={thesis.nextMeetingType}
+                        nextMeetingLocation={thesis.nextMeetingLocation}
+                      />
+
                       {/* Next Action */}
                       <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-3">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 mb-1">
@@ -688,7 +706,8 @@ export default function DashboardClient({
                         </th>
                       ))}
                       <th className="py-3.5 px-3 text-center w-24">เฉลี่ยรวม</th>
-                      <th className="py-3.5 px-4 w-64">สิ่งที่ต้องเตรียมครั้งต่อไป</th>
+                      <th className="py-3.5 px-3 w-44">วันนัดพบ</th>
+                      <th className="py-3.5 px-4 w-60">สิ่งที่ต้องเตรียมครั้งต่อไป</th>
                       <th className="py-3.5 px-3 w-36">อัปเดตล่าสุด</th>
                       <th className="py-3.5 px-4 text-right w-28">จัดการ</th>
                     </tr>
@@ -748,6 +767,19 @@ export default function DashboardClient({
                             <span className="inline-flex items-center justify-center rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-sm font-bold text-indigo-700 tabular-nums">
                               {thesis.averageProgress}%
                             </span>
+                          </td>
+
+                          <td className="py-3.5 px-3">
+                            {thesis.nextMeetingAt || thesis.nextMeetingType ? (
+                              <MeetingAppointmentBox
+                                compact
+                                nextMeetingAt={thesis.nextMeetingAt}
+                                nextMeetingType={thesis.nextMeetingType}
+                                nextMeetingLocation={thesis.nextMeetingLocation}
+                              />
+                            ) : (
+                              <span className="text-slate-400">-</span>
+                            )}
                           </td>
 
                           <td className="py-3.5 px-4 text-slate-700 leading-relaxed">
