@@ -1,0 +1,143 @@
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { formatThaiDateTime } from "@/lib/thesis-utils";
+
+export interface ActivityNotification {
+  id: string;
+  type: "ANNOUNCEMENT" | "COMMENT" | "REPLY" | "MEETING_NOTE" | "UPCOMING_MEETING";
+  title: string;
+  subtitle: string;
+  href: string;
+  timestamp: string;
+  actorName?: string;
+}
+
+export async function GET() {
+  const session = await getCurrentUser();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const now = new Date();
+  const next7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const isStudent = session.role === "STUDENT";
+
+  const [announcements, comments, meetingNotes, upcomingMeetings] =
+    await Promise.all([
+      prisma.announcement.findMany({
+        include: {
+          author: { select: { id: true, name: true, role: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+      }),
+      prisma.comment.findMany({
+        where: isStudent ? { thesis: { studentId: session.id } } : undefined,
+        include: {
+          author: { select: { id: true, name: true, role: true } },
+          thesis: {
+            select: {
+              id: true,
+              student: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+      }),
+      prisma.meetingNote.findMany({
+        where: isStudent ? { thesis: { studentId: session.id } } : undefined,
+        include: {
+          author: { select: { id: true, name: true } },
+          thesis: {
+            select: {
+              id: true,
+              student: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+      }),
+      prisma.thesisProfile.findMany({
+        where: {
+          nextMeetingAt: {
+            gte: now,
+            lte: next7Days,
+          },
+          ...(isStudent ? { studentId: session.id } : {}),
+        },
+        include: {
+          student: { select: { name: true } },
+        },
+        orderBy: { nextMeetingAt: "asc" },
+        take: 6,
+      }),
+    ]);
+
+  const items: ActivityNotification[] = [];
+
+  for (const m of upcomingMeetings) {
+    if (!m.nextMeetingAt) continue;
+    const mode = m.nextMeetingType === "ONLINE" ? "Online" : "In-Class";
+    items.push({
+      id: `meeting-${m.id}-${m.nextMeetingAt.getTime()}`,
+      type: "UPCOMING_MEETING",
+      title: `นัดหมาย (${mode}): ${m.student.name}`,
+      subtitle: `${formatThaiDateTime(m.nextMeetingAt)}${
+        m.nextMeetingLocation ? ` · ${m.nextMeetingLocation}` : ""
+      }`,
+      href: `/students/${m.id}`,
+      timestamp: m.updatedAt.toISOString(),
+    });
+  }
+
+  for (const a of announcements) {
+    items.push({
+      id: `ann-${a.id}`,
+      type: "ANNOUNCEMENT",
+      title: `ข่าวสาร: ${a.title}`,
+      subtitle: a.description || (a.url ? `แนบลิงก์: ${a.urlLabel || a.url}` : "ประกาศใหม่"),
+      href: "/announcements",
+      timestamp: a.createdAt.toISOString(),
+      actorName: a.author.name,
+    });
+  }
+
+  for (const c of comments) {
+    const isReply = Boolean(c.parentId);
+    items.push({
+      id: `comment-${c.id}`,
+      type: isReply ? "REPLY" : "COMMENT",
+      title: isReply
+        ? `${c.author.name} ตอบกลับข้อเสนอแนะ (${c.thesis.student.name})`
+        : `${c.author.name} เพิ่มข้อเสนอแนะให้ ${c.thesis.student.name}`,
+      subtitle: c.content,
+      href: `/students/${c.thesis.id}`,
+      timestamp: c.createdAt.toISOString(),
+      actorName: c.author.name,
+    });
+  }
+
+  for (const mn of meetingNotes) {
+    items.push({
+      id: `note-${mn.id}`,
+      type: "MEETING_NOTE",
+      title: `บันทึกการให้คำปรึกษา: ${mn.thesis.student.name} (${mn.snapshotAvg}%)`,
+      subtitle: mn.summary,
+      href: `/students/${mn.thesis.id}`,
+      timestamp: mn.createdAt.toISOString(),
+      actorName: mn.author.name,
+    });
+  }
+
+  // Sort newest first (keep upcoming meetings near the top by sorting all by timestamp desc)
+  items.sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+  );
+
+  return NextResponse.json({
+    activities: items.slice(0, 20),
+  });
+}

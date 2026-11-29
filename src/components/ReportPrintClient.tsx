@@ -1,0 +1,214 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowLeft, Download, Printer } from "lucide-react";
+import type { SiteBranding, ThesisItem } from "@/types/thesis";
+import {
+  countCompletedMilestones,
+  formatThaiDateTime,
+  getDaysSince,
+  getStatusMeta,
+  isInactiveStudent,
+  MILESTONE_ITEMS,
+} from "@/lib/thesis-utils";
+import { downloadThesesCsv } from "@/lib/export-utils";
+
+interface ReportPrintClientProps {
+  branding: SiteBranding;
+  theses: ThesisItem[];
+  generatedAt: string;
+  generatedBy: string;
+}
+
+export default function ReportPrintClient({
+  branding,
+  theses,
+  generatedAt,
+  generatedBy,
+}: ReportPrintClientProps) {
+  const avgGroup =
+    theses.length > 0
+      ? Math.round(
+          theses.reduce((acc, t) => acc + t.averageProgress, 0) / theses.length
+        )
+      : 0;
+  const inactiveCount = theses.filter((t) =>
+    isInactiveStudent(t.lastAdvisorUpdate, t.status)
+  ).length;
+
+  return (
+    <div className="min-h-screen bg-slate-100 py-6 px-4 print:bg-white print:p-0">
+      {/* Action Toolbar (Hidden when printing) */}
+      <div className="mx-auto max-w-6xl mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          กลับหน้า Dashboard
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => downloadThesesCsv(theses)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+          >
+            <Download className="h-4 w-4" />
+            ดาวน์โหลด Excel (.csv)
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+          >
+            <Printer className="h-4 w-4" />
+            พิมพ์รายงาน / บันทึกเป็น PDF
+          </button>
+        </div>
+      </div>
+
+      {/* Printable A4 Sheet */}
+      <div className="mx-auto max-w-6xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm print:shadow-none print:border-none print:p-4">
+        {/* Report Header */}
+        <header className="border-b-2 border-slate-800 pb-4 mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+              รายงานสรุปความคืบหน้าวิทยานิพนธ์ระดับปริญญาโท
+            </h1>
+            <p className="mt-1 text-sm font-semibold text-slate-700">
+              {branding.siteName}
+              {branding.academicTerm ? ` · ${branding.academicTerm}` : ""}
+            </p>
+            <p className="text-xs text-slate-500">{branding.siteSubtitle}</p>
+          </div>
+          <div className="text-left sm:text-right text-xs text-slate-600 space-y-0.5">
+            <p>
+              <strong>วันที่พิมพ์รายงาน:</strong> {formatThaiDateTime(generatedAt)}
+            </p>
+            <p>
+              <strong>ผู้จัดทำรายงาน:</strong> {generatedBy}
+            </p>
+            <p>
+              <strong>จำนวนนักศึกษา:</strong> {theses.length} คน ·{" "}
+              <strong>เฉลี่ยกลุ่ม:</strong> {avgGroup}%
+              {inactiveCount > 0 && (
+                <span className="text-rose-700">
+                  {" "}
+                  · ไม่อัปเดต &gt;14 วัน: {inactiveCount} คน
+                </span>
+              )}
+            </p>
+          </div>
+        </header>
+
+        {/* Summary Table */}
+        {theses.length === 0 ? (
+          <p className="py-12 text-center text-sm text-slate-500">
+            ยังไม่มีข้อมูลนักศึกษาในระบบ
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-y border-slate-400 bg-slate-100 text-slate-800 font-bold">
+                  <th className="py-2.5 px-2 w-8 text-center">#</th>
+                  <th className="py-2.5 px-2.5">นักศึกษา & หัวข้อวิทยานิพนธ์</th>
+                  <th className="py-2.5 px-1.5 text-center w-10">บ.1</th>
+                  <th className="py-2.5 px-1.5 text-center w-10">บ.2</th>
+                  <th className="py-2.5 px-1.5 text-center w-10">บ.3</th>
+                  <th className="py-2.5 px-1.5 text-center w-10">บ.4</th>
+                  <th className="py-2.5 px-1.5 text-center w-10">บ.5</th>
+                  <th className="py-2.5 px-2 text-center w-14">เฉลี่ย</th>
+                  <th className="py-2.5 px-2 text-center w-16">เกณฑ์จบ</th>
+                  <th className="py-2.5 px-2.5 w-36">วันนัดพบ / สถานะ</th>
+                  <th className="py-2.5 px-2.5 w-52">สิ่งที่ต้องเตรียมครั้งต่อไป</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {theses.map((t, idx) => {
+                  const statusLabel = getStatusMeta(t.status).label;
+                  const doneMs = countCompletedMilestones(t);
+                  const inactive = isInactiveStudent(t.lastAdvisorUpdate, t.status);
+                  const days = getDaysSince(t.lastAdvisorUpdate);
+
+                  return (
+                    <tr key={t.id} className="align-top break-inside-avoid">
+                      <td className="py-2.5 px-2 text-center font-medium text-slate-500">
+                        {idx + 1}
+                      </td>
+                      <td className="py-2.5 px-2.5">
+                        <p className="font-bold text-slate-900">
+                          {t.student.name}{" "}
+                          {t.student.studentCode && (
+                            <span className="font-normal text-slate-500">
+                              ({t.student.studentCode})
+                            </span>
+                          )}
+                        </p>
+                        <p className="mt-0.5 text-slate-700 leading-snug">
+                          {t.titleTh}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-slate-500">
+                          {t.advisor ? `หลัก: ${t.advisor.name}` : ""}
+                          {t.advisor && t.coAdvisor ? " · " : ""}
+                          {t.coAdvisor ? `ร่วม: ${t.coAdvisor.name}` : ""}
+                        </p>
+                      </td>
+                      <td className="py-2.5 px-1.5 text-center tabular-nums">
+                        {t.chapter1}%
+                      </td>
+                      <td className="py-2.5 px-1.5 text-center tabular-nums">
+                        {t.chapter2}%
+                      </td>
+                      <td className="py-2.5 px-1.5 text-center tabular-nums">
+                        {t.chapter3}%
+                      </td>
+                      <td className="py-2.5 px-1.5 text-center tabular-nums">
+                        {t.chapter4}%
+                      </td>
+                      <td className="py-2.5 px-1.5 text-center tabular-nums">
+                        {t.chapter5}%
+                      </td>
+                      <td className="py-2.5 px-2 text-center font-bold tabular-nums text-slate-900">
+                        {t.averageProgress}%
+                      </td>
+                      <td className="py-2.5 px-2 text-center tabular-nums font-medium">
+                        {doneMs}/{MILESTONE_ITEMS.length}
+                      </td>
+                      <td className="py-2.5 px-2.5 space-y-0.5">
+                        <p className="font-semibold text-slate-800">{statusLabel}</p>
+                        {t.nextMeetingAt && (
+                          <p className="text-[10px] text-slate-600">
+                            นัด (
+                            {t.nextMeetingType === "ONLINE"
+                              ? "Online"
+                              : "In-Class"}
+                            ): {formatThaiDateTime(t.nextMeetingAt)}
+                          </p>
+                        )}
+                        <p
+                          className={`text-[10px] ${
+                            inactive
+                              ? "font-bold text-rose-700"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          อัปเดต: {formatThaiDateTime(t.lastAdvisorUpdate)}
+                          {inactive ? ` (เงียบ ${days} วัน)` : ""}
+                        </p>
+                      </td>
+                      <td className="py-2.5 px-2.5 text-slate-700 leading-snug">
+                        {t.nextAction || "-"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

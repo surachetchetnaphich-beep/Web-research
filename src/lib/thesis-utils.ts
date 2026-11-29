@@ -170,6 +170,22 @@ export function buildGoogleCalendarUrl(params: {
   return `https://calendar.google.com/calendar/render?${query.toString()}`;
 }
 
+export function getDaysSince(dateInput: string | Date): number {
+  const dt = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
+  if (Number.isNaN(dt.getTime())) return 0;
+  const diffMs = Date.now() - dt.getTime();
+  return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+}
+
+export function isInactiveStudent(
+  lastUpdate: string | Date,
+  status: string,
+  thresholdDays = 14
+): boolean {
+  if (status === "COMPLETED") return false;
+  return getDaysSince(lastUpdate) >= thresholdDays;
+}
+
 export function getProgressColor(percent: number): string {
   if (percent >= 80) return "bg-emerald-500";
   if (percent >= 50) return "bg-indigo-500";

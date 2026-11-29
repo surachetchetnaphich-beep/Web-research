@@ -9,6 +9,8 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
+  ClockAlert,
+  Download,
   Filter,
   FlaskConical,
   GraduationCap,
@@ -16,6 +18,7 @@ import {
   Lightbulb,
   MessageSquare,
   Plus,
+  Printer,
   Search,
   SlidersHorizontal,
   Table2,
@@ -33,9 +36,12 @@ import type {
 import {
   CHAPTER_LABELS,
   formatThaiDateTime,
+  getDaysSince,
   getProgressColor,
   getStatusMeta,
+  isInactiveStudent,
 } from "@/lib/thesis-utils";
+import { downloadThesesCsv } from "@/lib/export-utils";
 import {
   ChapterProgressBars,
   OverallProgressBadge,
@@ -69,6 +75,7 @@ export default function DashboardClient({
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
 
   const canManageProgress = user.role === "ADMIN" || user.role === "ADVISOR";
+  const canExportReport = user.role !== "STUDENT";
 
   const researchAreas = useMemo(() => {
     const set = new Set(initialTheses.map((t) => t.researchArea));
@@ -95,7 +102,11 @@ export default function DashboardClient({
         if (t.coAdvisorId !== user.id) return false;
       }
       if (areaFilter !== "ALL" && t.researchArea !== areaFilter) return false;
-      if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
+      if (statusFilter === "INACTIVE_14") {
+        if (!isInactiveStudent(t.lastAdvisorUpdate, t.status)) return false;
+      } else if (statusFilter !== "ALL" && t.status !== statusFilter) {
+        return false;
+      }
       if (q) {
         const haystack = [
           t.student.name,
@@ -163,6 +174,9 @@ export default function DashboardClient({
     const attentionCount = initialTheses.filter(
       (t) => t.status === "NEEDS_ATTENTION" || t.status === "AT_RISK"
     ).length;
+    const inactiveCount = initialTheses.filter((t) =>
+      isInactiveStudent(t.lastAdvisorUpdate, t.status)
+    ).length;
     const latestUpdate = initialTheses.reduce<string | null>((latest, t) => {
       if (!latest) return t.lastAdvisorUpdate;
       return new Date(t.lastAdvisorUpdate) > new Date(latest)
@@ -170,7 +184,14 @@ export default function DashboardClient({
         : latest;
     }, null);
 
-    return { total, avgGroup, onTrackCount, attentionCount, latestUpdate };
+    return {
+      total,
+      avgGroup,
+      onTrackCount,
+      attentionCount,
+      inactiveCount,
+      latestUpdate,
+    };
   }, [initialTheses]);
 
   return (
@@ -356,6 +377,12 @@ export default function DashboardClient({
           </div>
           <p className="mt-1 text-xs text-slate-500">
             ตามแผน {stats.onTrackCount} คน · เร่งติดตาม {stats.attentionCount} คน
+            {stats.inactiveCount > 0 && (
+              <span className="font-semibold text-rose-600">
+                {" "}
+                · เงียบ &gt;14 วัน ({stats.inactiveCount})
+              </span>
+            )}
           </p>
         </div>
 
@@ -471,6 +498,9 @@ export default function DashboardClient({
                   <option value="NEEDS_ATTENTION">ต้องติดตามใกล้ชิด</option>
                   <option value="AT_RISK">ล่าช้ากว่าแผน</option>
                   <option value="COMPLETED">พร้อมสอบ / เสร็จสมบูรณ์</option>
+                  <option value="INACTIVE_14">
+                    ไม่อัปเดตเกิน 14 วัน ({stats.inactiveCount})
+                  </option>
                 </select>
 
                 <select
@@ -511,6 +541,28 @@ export default function DashboardClient({
                     ตาราง
                   </button>
                 </div>
+
+                {canExportReport && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => downloadThesesCsv(filteredTheses)}
+                      title="ดาวน์โหลดตารางความคืบหน้าเป็นไฟล์ Excel (.csv)"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Excel
+                    </button>
+                    <Link
+                      href="/report"
+                      title="เปิดหน้าพิมพ์รายงานสรุป / บันทึกเป็น PDF"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      รายงาน PDF
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -532,6 +584,11 @@ export default function DashboardClient({
                 const isMyAdvisee =
                   (user.role === "ADVISOR" && thesis.advisorId === user.id) ||
                   (user.role === "CO_ADVISOR" && thesis.coAdvisorId === user.id);
+                const inactive = isInactiveStudent(
+                  thesis.lastAdvisorUpdate,
+                  thesis.status
+                );
+                const inactiveDays = getDaysSince(thesis.lastAdvisorUpdate);
 
                 return (
                   <article
@@ -579,6 +636,12 @@ export default function DashboardClient({
                               />
                               {statusMeta.label}
                             </span>
+                            {inactive && (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 font-semibold text-rose-700">
+                                <ClockAlert className="h-3 w-3" />
+                                ไม่อัปเดต {inactiveDays} วัน
+                              </span>
+                            )}
                           </div>
 
                           {(thesis.advisor || thesis.coAdvisor) && (
@@ -826,7 +889,16 @@ export default function DashboardClient({
                           </td>
 
                           <td className="py-3.5 px-3 text-slate-500 whitespace-nowrap">
-                            {formatThaiDateTime(thesis.lastAdvisorUpdate)}
+                            <div>{formatThaiDateTime(thesis.lastAdvisorUpdate)}</div>
+                            {isInactiveStudent(
+                              thesis.lastAdvisorUpdate,
+                              thesis.status
+                            ) && (
+                              <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2 py-0 text-[10px] font-semibold text-rose-700">
+                                <ClockAlert className="h-2.5 w-2.5" />
+                                เงียบ {getDaysSince(thesis.lastAdvisorUpdate)} วัน
+                              </span>
+                            )}
                           </td>
 
                           <td className="py-3.5 px-4 text-right whitespace-nowrap">

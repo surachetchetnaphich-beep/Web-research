@@ -19,6 +19,7 @@ import {
 import type { AuthUser, SiteBranding } from "@/types/thesis";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import { DEFAULT_BRANDING, getAccentTheme } from "@/lib/branding-client";
+import NotificationBell from "@/components/NotificationBell";
 
 interface NavbarProps {
   user: AuthUser;
@@ -135,6 +136,8 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
 
           {/* Right User Panel */}
           <div className="hidden md:flex items-center gap-2.5 shrink-0">
+            <NotificationBell userId={user.id} />
+
             <Link
               href="/account"
               title="ตั้งค่าบัญชีและเปลี่ยนรหัสผ่าน"
@@ -173,15 +176,18 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
             </button>
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="md:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100"
-            aria-label="Toggle Menu"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {/* Mobile Bell + Menu Button */}
+          <div className="flex md:hidden items-center gap-2">
+            <NotificationBell userId={user.id} />
+            <button
+              type="button"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+              aria-label="Toggle Menu"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
       </div>
 
