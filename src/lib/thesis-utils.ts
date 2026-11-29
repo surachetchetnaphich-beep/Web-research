@@ -82,6 +82,94 @@ export function getMeetingTypeMeta(type?: string | null): {
   };
 }
 
+export const MILESTONE_ITEMS = [
+  { key: "milestoneProposal" as const, short: "สอบโครงร่าง", full: "ผ่านสอบโครงร่าง (Proposal)" },
+  { key: "milestoneIrb" as const, short: "จริยธรรมฯ (IRB)", full: "ผ่านจริยธรรมการวิจัย (IRB / EC)" },
+  { key: "milestoneEnglish" as const, short: "ภาษาอังกฤษ", full: "ผ่านเกณฑ์ภาษาอังกฤษ" },
+  { key: "milestonePublication" as const, short: "ตีพิมพ์บทความ", full: "ส่ง/ผ่านตีพิมพ์บทความวิชาการ" },
+  { key: "milestoneDefense" as const, short: "สอบป้องกัน", full: "ผ่านสอบป้องกันวิทยานิพนธ์" },
+  { key: "milestoneFinalBook" as const, short: "ส่งเล่มสมบูรณ์", full: "ส่งเล่มวิทยานิพนธ์ฉบับสมบูรณ์" },
+];
+
+export function countCompletedMilestones(m: {
+  milestoneProposal?: boolean;
+  milestoneIrb?: boolean;
+  milestoneEnglish?: boolean;
+  milestonePublication?: boolean;
+  milestoneDefense?: boolean;
+  milestoneFinalBook?: boolean;
+}): number {
+  return MILESTONE_ITEMS.reduce((acc, item) => acc + (m[item.key] ? 1 : 0), 0);
+}
+
+export function normalizeSafeHttpUrl(raw: unknown): {
+  url: string | null;
+  error?: string;
+} {
+  if (raw === undefined || raw === null) return { url: null };
+  const trimmed = String(raw).trim();
+  if (!trimmed) return { url: null };
+
+  const candidate =
+    trimmed.startsWith("http://") || trimmed.startsWith("https://")
+      ? trimmed
+      : `https://${trimmed}`;
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return { url: null, error: "URL ต้องขึ้นต้นด้วย http:// หรือ https:// เท่านั้น" };
+    }
+    return { url: parsed.toString() };
+  } catch {
+    return { url: null, error: "รูปแบบ URL ไม่ถูกต้อง กรุณาตรวจสอบลิงก์อีกครั้ง" };
+  }
+}
+
+export function buildGoogleCalendarUrl(params: {
+  studentName?: string;
+  titleTh?: string;
+  nextMeetingAt: string | Date;
+  nextMeetingType?: string | null;
+  nextMeetingLocation?: string | null;
+  nextAction?: string | null;
+}): string {
+  const start =
+    typeof params.nextMeetingAt === "string"
+      ? new Date(params.nextMeetingAt)
+      : params.nextMeetingAt;
+  if (Number.isNaN(start.getTime())) return "#";
+
+  const end = new Date(start.getTime() + 60 * 60 * 1000); // 1 hour default
+  const fmt = (d: Date) =>
+    d
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}Z$/, "Z");
+
+  const modeLabel = params.nextMeetingType === "ONLINE" ? "Online" : "In-Class";
+  const text = params.studentName
+    ? `[ThesisTrack] นัดพบวิทยานิพนธ์ (${modeLabel}) - ${params.studentName}`
+    : `[ThesisTrack] นัดพบวิทยานิพนธ์ (${modeLabel})`;
+
+  const detailLines = [
+    params.titleTh ? `หัวข้อวิจัย: ${params.titleTh}` : "",
+    `รูปแบบ: ${modeLabel}`,
+    params.nextMeetingLocation ? `สถานที่/ลิงก์: ${params.nextMeetingLocation}` : "",
+    params.nextAction ? `สิ่งที่ต้องเตรียม: ${params.nextAction}` : "",
+  ].filter(Boolean);
+
+  const query = new URLSearchParams({
+    action: "TEMPLATE",
+    text,
+    dates: `${fmt(start)}/${fmt(end)}`,
+    details: detailLines.join("\n"),
+    location: params.nextMeetingLocation || modeLabel,
+  });
+
+  return `https://calendar.google.com/calendar/render?${query.toString()}`;
+}
+
 export function getProgressColor(percent: number): string {
   if (percent >= 80) return "bg-emerald-500";
   if (percent >= 50) return "bg-indigo-500";

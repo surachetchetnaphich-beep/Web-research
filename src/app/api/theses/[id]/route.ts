@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import {
   calculateAverageProgress,
   clampPercentage,
+  normalizeSafeHttpUrl,
 } from "@/lib/thesis-utils";
 
 export async function GET(
@@ -59,6 +60,7 @@ export async function GET(
         orderBy: { meetingDate: "desc" },
       },
       comments: {
+        where: { parentId: null },
         include: {
           author: {
             select: {
@@ -66,6 +68,18 @@ export async function GET(
               name: true,
               role: true,
             },
+          },
+          replies: {
+            include: {
+              author: {
+                select: {
+                  id: true,
+                  name: true,
+                  role: true,
+                },
+              },
+            },
+            orderBy: { createdAt: "asc" },
           },
         },
         orderBy: { createdAt: "desc" },
@@ -128,6 +142,12 @@ export async function PATCH(
         "chapter3",
         "chapter4",
         "chapter5",
+        "milestoneProposal",
+        "milestoneIrb",
+        "milestoneEnglish",
+        "milestonePublication",
+        "milestoneDefense",
+        "milestoneFinalBook",
         "nextAction",
         "nextMeetingAt",
         "nextMeetingType",
@@ -139,8 +159,27 @@ export async function PATCH(
       ];
       if (forbiddenKeys.some((k) => k in body)) {
         return NextResponse.json(
-          { error: "นักศึกษาไม่สามารถแก้ไขเปอร์เซ็นต์ความคืบหน้าหรือข้อมูลส่วนของอาจารย์ได้" },
+          { error: "นักศึกษาไม่สามารถแก้ไขเปอร์เซ็นต์ความคืบหน้า เกณฑ์จบ หรือข้อมูลส่วนของอาจารย์ได้" },
           { status: 403 }
+        );
+      }
+
+      const manuscript =
+        "manuscriptUrl" in body
+          ? normalizeSafeHttpUrl(body.manuscriptUrl)
+          : { url: existing.manuscriptUrl };
+      const slides =
+        "slidesUrl" in body
+          ? normalizeSafeHttpUrl(body.slidesUrl)
+          : { url: existing.slidesUrl };
+      const repository =
+        "repositoryUrl" in body
+          ? normalizeSafeHttpUrl(body.repositoryUrl)
+          : { url: existing.repositoryUrl };
+      if (manuscript.error || slides.error || repository.error) {
+        return NextResponse.json(
+          { error: manuscript.error || slides.error || repository.error },
+          { status: 400 }
         );
       }
 
@@ -179,6 +218,9 @@ export async function PATCH(
               typeof body.studentNotes === "string"
                 ? body.studentNotes
                 : existing.studentNotes,
+            manuscriptUrl: manuscript.url,
+            slidesUrl: slides.url,
+            repositoryUrl: repository.url,
           },
           include: {
             student: {
@@ -247,6 +289,25 @@ export async function PATCH(
           : existing.chapter5,
     };
 
+    const manuscript =
+      "manuscriptUrl" in body
+        ? normalizeSafeHttpUrl(body.manuscriptUrl)
+        : { url: existing.manuscriptUrl };
+    const slides =
+      "slidesUrl" in body
+        ? normalizeSafeHttpUrl(body.slidesUrl)
+        : { url: existing.slidesUrl };
+    const repository =
+      "repositoryUrl" in body
+        ? normalizeSafeHttpUrl(body.repositoryUrl)
+        : { url: existing.repositoryUrl };
+    if (manuscript.error || slides.error || repository.error) {
+      return NextResponse.json(
+        { error: manuscript.error || slides.error || repository.error },
+        { status: 400 }
+      );
+    }
+
     const newAvg = calculateAverageProgress(nextChapters);
     const now = new Date();
 
@@ -312,6 +373,33 @@ export async function PATCH(
             typeof body.methodology === "string"
               ? body.methodology.trim()
               : existing.methodology,
+          manuscriptUrl: manuscript.url,
+          slidesUrl: slides.url,
+          repositoryUrl: repository.url,
+          milestoneProposal:
+            typeof body.milestoneProposal === "boolean"
+              ? body.milestoneProposal
+              : existing.milestoneProposal,
+          milestoneIrb:
+            typeof body.milestoneIrb === "boolean"
+              ? body.milestoneIrb
+              : existing.milestoneIrb,
+          milestoneEnglish:
+            typeof body.milestoneEnglish === "boolean"
+              ? body.milestoneEnglish
+              : existing.milestoneEnglish,
+          milestonePublication:
+            typeof body.milestonePublication === "boolean"
+              ? body.milestonePublication
+              : existing.milestonePublication,
+          milestoneDefense:
+            typeof body.milestoneDefense === "boolean"
+              ? body.milestoneDefense
+              : existing.milestoneDefense,
+          milestoneFinalBook:
+            typeof body.milestoneFinalBook === "boolean"
+              ? body.milestoneFinalBook
+              : existing.milestoneFinalBook,
           nextAction:
             typeof body.nextAction === "string"
               ? body.nextAction.trim()

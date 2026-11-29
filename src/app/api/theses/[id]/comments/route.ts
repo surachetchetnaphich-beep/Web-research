@@ -11,17 +11,6 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (
-    session.role !== "ADMIN" &&
-    session.role !== "ADVISOR" &&
-    session.role !== "CO_ADVISOR"
-  ) {
-    return NextResponse.json(
-      { error: "เฉพาะอาจารย์ที่ปรึกษา อาจารย์ที่ปรึกษาร่วม หรือผู้ดูแลระบบเท่านั้นที่สามารถเพิ่มข้อเสนอแนะได้" },
-      { status: 403 }
-    );
-  }
-
   const { id } = await context.params;
   const thesis = await prisma.thesisProfile.findUnique({ where: { id } });
   if (!thesis) {
@@ -34,19 +23,57 @@ export async function POST(
   try {
     const body = await request.json();
     const content = String(body.content || "").trim();
-    const category = String(body.category || "FEEDBACK");
+    const parentId = body.parentId ? String(body.parentId).trim() : null;
 
     if (!content) {
       return NextResponse.json(
-        { error: "กรุณากรอกข้อความข้อเสนอแนะ" },
+        { error: "กรุณากรอกข้อความ" },
         { status: 400 }
       );
     }
+
+    const isFacultyOrAdmin =
+      session.role === "ADMIN" ||
+      session.role === "ADVISOR" ||
+      session.role === "CO_ADVISOR";
+
+    // Student can ONLY reply to an existing comment on THEIR OWN thesis
+    if (!isFacultyOrAdmin) {
+      if (session.role !== "STUDENT" || thesis.studentId !== session.id) {
+        return NextResponse.json(
+          { error: "คุณสามารถตอบกลับได้เฉพาะข้อเสนอแนะในวิทยานิพนธ์ของตนเองเท่านั้น" },
+          { status: 403 }
+        );
+      }
+      if (!parentId) {
+        return NextResponse.json(
+          { error: "นักศึกษาสามารถตอบกลับใต้ข้อเสนอแนะของอาจารย์ได้เท่านั้น" },
+          { status: 403 }
+        );
+      }
+    }
+
+    if (parentId) {
+      const parent = await prisma.comment.findUnique({
+        where: { id: parentId },
+      });
+      if (!parent || parent.thesisId !== id) {
+        return NextResponse.json(
+          { error: "ไม่พบข้อเสนอแนะต้นทางที่ต้องการตอบกลับ" },
+          { status: 404 }
+        );
+      }
+    }
+
+    const category = parentId
+      ? "REPLY"
+      : String(body.category || "FEEDBACK");
 
     const comment = await prisma.comment.create({
       data: {
         thesisId: id,
         authorId: session.id,
+        parentId,
         content,
         category,
       },
@@ -58,6 +85,18 @@ export async function POST(
             role: true,
           },
         },
+        replies: {
+          include: {
+            author: {
+              select: {
+                id: true,
+                name: true,
+                role: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        },
       },
     });
 
@@ -65,7 +104,7 @@ export async function POST(
   } catch (error) {
     console.error("Create comment error:", error);
     return NextResponse.json(
-      { error: "ไม่สามารถบันทึกข้อเสนอแนะได้" },
+      { error: "ไม่สามารถบันทึกข้อความได้" },
       { status: 500 }
     );
   }

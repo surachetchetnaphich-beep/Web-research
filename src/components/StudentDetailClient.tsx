@@ -4,13 +4,17 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import {
   ArrowLeft,
+  Award,
   BookOpen,
   CalendarClock,
   ClipboardList,
+  CornerDownRight,
+  FileText,
   FlaskConical,
   Lightbulb,
   MessageSquarePlus,
   NotebookPen,
+  Reply,
   Send,
   SlidersHorizontal,
   Trash2,
@@ -24,6 +28,8 @@ import {
   OverallProgressBadge,
 } from "@/components/ProgressBars";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
+import MilestoneChecklist from "@/components/MilestoneChecklist";
+import DraftLinksBar from "@/components/DraftLinksBar";
 
 interface StudentDetailClientProps {
   user: AuthUser;
@@ -57,6 +63,11 @@ export default function StudentDetailClient({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Threaded Reply state
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [replyContent, setReplyContent] = useState("");
+  const [submittingReply, setSubmittingReply] = useState(false);
+
   const statusMeta = getStatusMeta(initialThesis.status);
   const canManageProgress = user.role === "ADMIN" || user.role === "ADVISOR";
   const canComment =
@@ -65,6 +76,7 @@ export default function StudentDetailClient({
     user.role === "CO_ADVISOR";
   const isOwnerStudent =
     user.role === "STUDENT" && initialThesis.studentId === user.id;
+  const canReply = canComment || isOwnerStudent;
 
   async function handleAddComment(e: FormEvent) {
     e.preventDefault();
@@ -82,7 +94,7 @@ export default function StudentDetailClient({
         setError(data.error || "ไม่สามารถส่งข้อเสนอแนะได้");
         return;
       }
-      setComments((prev) => [data.comment, ...prev]);
+      setComments((prev) => [{ ...data.comment, replies: [] }, ...prev]);
       setContent("");
     } catch {
       setError("เกิดข้อผิดพลาดในการเชื่อมต่อ");
@@ -91,10 +103,55 @@ export default function StudentDetailClient({
     }
   }
 
-  async function handleDeleteComment(commentId: string) {
+  async function handleSubmitReply(e: FormEvent, parentId: string) {
+    e.preventDefault();
+    if (!replyContent.trim()) return;
+    setError("");
+    setSubmittingReply(true);
+    try {
+      const res = await fetch(`/api/theses/${initialThesis.id}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: replyContent, parentId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "ไม่สามารถส่งคำตอบกลับได้");
+        return;
+      }
+      setComments((prev) =>
+        prev.map((c) =>
+          c.id === parentId
+            ? { ...c, replies: [...(c.replies || []), data.comment] }
+            : c
+        )
+      );
+      setReplyContent("");
+      setReplyingToId(null);
+    } catch {
+      setError("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+    } finally {
+      setSubmittingReply(false);
+    }
+  }
+
+  async function handleDeleteComment(commentId: string, parentId?: string | null) {
     const res = await fetch(`/api/comments/${commentId}`, { method: "DELETE" });
     if (res.ok) {
-      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      if (parentId) {
+        setComments((prev) =>
+          prev.map((c) =>
+            c.id === parentId
+              ? {
+                  ...c,
+                  replies: (c.replies || []).filter((r) => r.id !== commentId),
+                }
+              : c
+          )
+        );
+      } else {
+        setComments((prev) => prev.filter((c) => c.id !== commentId));
+      }
     }
   }
 
@@ -117,7 +174,7 @@ export default function StudentDetailClient({
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
             >
               <SlidersHorizontal className="h-4 w-4" />
-              อัปเดต % ความคืบหน้า & บันทึกการให้คำปรึกษา
+              อัปเดต % ความคืบหน้า & วันนัดพบ
             </Link>
           )}
           {isOwnerStudent && (
@@ -126,7 +183,7 @@ export default function StudentDetailClient({
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
             >
               <BookOpen className="h-4 w-4" />
-              แก้ไขข้อมูลและบันทึกของฉัน
+              แก้ไขข้อมูล ลิงก์เอกสาร และบันทึกของฉัน
             </Link>
           )}
         </div>
@@ -201,6 +258,9 @@ export default function StudentDetailClient({
         {/* Next Meeting + Next Action Callout */}
         <div className="mt-5 space-y-3">
           <MeetingAppointmentBox
+            studentName={initialThesis.student.name}
+            titleTh={initialThesis.titleTh}
+            nextAction={initialThesis.nextAction}
             nextMeetingAt={initialThesis.nextMeetingAt}
             nextMeetingType={initialThesis.nextMeetingType}
             nextMeetingLocation={initialThesis.nextMeetingLocation}
@@ -220,8 +280,32 @@ export default function StudentDetailClient({
 
       {/* Two Column Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Progress + Idea + Methodology + Student Notes */}
+        {/* Left: Progress + Draft Links + Milestones + Idea + Methodology */}
         <div className="lg:col-span-7 space-y-6">
+          {/* Draft Links Section */}
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <FileText className="h-4 w-4 text-indigo-600" />
+                ลิงก์เอกสารและร่างงานของนักศึกษา (Drafts & Resources)
+              </h2>
+              {isOwnerStudent && (
+                <Link
+                  href="/my-thesis"
+                  className="text-xs font-semibold text-indigo-600 hover:underline"
+                >
+                  แก้ไขลิงก์
+                </Link>
+              )}
+            </div>
+            <DraftLinksBar
+              manuscriptUrl={initialThesis.manuscriptUrl}
+              slidesUrl={initialThesis.slidesUrl}
+              repositoryUrl={initialThesis.repositoryUrl}
+            />
+          </section>
+
+          {/* Detailed Chapter 1-5 */}
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
             <h2 className="text-base font-bold text-slate-900 mb-4">
               ความคืบหน้ารายบท (Chapter 1–5 Progress)
@@ -229,6 +313,16 @@ export default function StudentDetailClient({
             <ChapterProgressBars progress={initialThesis} detailed />
           </section>
 
+          {/* Graduate Milestones */}
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 mb-3">
+              <Award className="h-4 w-4 text-emerald-600" />
+              Checklist เกณฑ์สำเร็จการศึกษา (Graduate Milestones)
+            </h2>
+            <MilestoneChecklist milestones={initialThesis} />
+          </section>
+
+          {/* Idea, Methodology, Notes */}
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-5">
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-indigo-800 mb-2">
@@ -262,13 +356,13 @@ export default function StudentDetailClient({
           </section>
         </div>
 
-        {/* Right: Comments + Meeting Notes History */}
+        {/* Right: Threaded Comments + Meeting Notes History */}
         <div className="lg:col-span-5 space-y-6">
           <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
                 <MessageSquarePlus className="h-4 w-4 text-teal-600" />
-                ข้อเสนอแนะจากอาจารย์ ({comments.length})
+                ข้อเสนอแนะและการตอบกลับ ({comments.length})
               </h2>
             </div>
 
@@ -313,7 +407,11 @@ export default function StudentDetailClient({
               </form>
             )}
 
-            <div className="space-y-3">
+            {!canComment && error && (
+              <p className="mb-3 text-xs text-rose-600">{error}</p>
+            )}
+
+            <div className="space-y-3.5">
               {comments.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
                   ยังไม่มีข้อเสนอแนะเพิ่มเติมในขณะนี้
@@ -322,10 +420,12 @@ export default function StudentDetailClient({
                 comments.map((c) => {
                   const cat = CATEGORY_META[c.category] || CATEGORY_META.FEEDBACK;
                   const canDelete = canManageProgress || c.author.id === user.id;
+                  const isReplyingHere = replyingToId === c.id;
+
                   return (
                     <div
                       key={c.id}
-                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-2"
+                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -364,9 +464,124 @@ export default function StudentDetailClient({
                           )}
                         </div>
                       </div>
+
                       <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
                         {c.content}
                       </p>
+
+                      {/* Replies Thread */}
+                      {c.replies && c.replies.length > 0 && (
+                        <div className="mt-2 space-y-2 pl-3.5 border-l-2 border-indigo-200">
+                          {c.replies.map((reply) => {
+                            const canDeleteReply =
+                              canManageProgress || reply.author.id === user.id;
+                            return (
+                              <div
+                                key={reply.id}
+                                className="rounded-lg border border-slate-200/80 bg-white p-2.5 space-y-1"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <CornerDownRight className="h-3 w-3 text-indigo-400" />
+                                    <span className="text-xs font-bold text-slate-800">
+                                      {reply.author.name}
+                                    </span>
+                                    <span
+                                      className={`rounded-full border px-1.5 py-0 text-[10px] font-medium ${getRoleBadgeColor(
+                                        reply.author.role
+                                      )}`}
+                                    >
+                                      {getRoleLabel(reply.author.role)}
+                                    </span>
+                                  </div>
+                                  {canDeleteReply && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleDeleteComment(reply.id, c.id)
+                                      }
+                                      className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                      title="ลบคำตอบกลับ"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </button>
+                                  )}
+                                </div>
+                                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                                  {reply.content}
+                                </p>
+                                <p className="text-[10px] text-slate-400">
+                                  {formatThaiDateTime(reply.createdAt)}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Reply Trigger & Inline Form */}
+                      {canReply && (
+                        <div className="pt-1">
+                          {!isReplyingHere ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplyingToId(c.id);
+                                setReplyContent("");
+                              }}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                            >
+                              <Reply className="h-3.5 w-3.5" />
+                              {isOwnerStudent
+                                ? "ตอบกลับข้อเสนอแนะอาจารย์"
+                                : "ตอบกลับ"}
+                            </button>
+                          ) : (
+                            <form
+                              onSubmit={(e) => handleSubmitReply(e, c.id)}
+                              className="mt-2 space-y-2"
+                            >
+                              <textarea
+                                rows={2}
+                                required
+                                autoFocus
+                                value={replyContent}
+                                onChange={(e) =>
+                                  setReplyContent(e.target.value)
+                                }
+                                placeholder={
+                                  isOwnerStudent
+                                    ? "เช่น แก้ไขตามข้อเสนอแนะเรียบร้อยแล้วครับ/ค่ะ..."
+                                    : "พิมพ์ข้อความตอบกลับ..."
+                                }
+                                className="w-full rounded-lg border border-indigo-300 bg-white p-2.5 text-xs sm:text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                              />
+                              <div className="flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReplyingToId(null);
+                                    setReplyContent("");
+                                  }}
+                                  className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                                >
+                                  ยกเลิก
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={
+                                    submittingReply || !replyContent.trim()
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                                >
+                                  <Send className="h-3 w-3" />
+                                  {submittingReply ? "กำลังส่ง..." : "ส่งคำตอบ"}
+                                </button>
+                              </div>
+                            </form>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })

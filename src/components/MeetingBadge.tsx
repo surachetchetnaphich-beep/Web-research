@@ -3,17 +3,22 @@
 import {
   Building2,
   CalendarClock,
+  CalendarPlus,
   ExternalLink,
   MapPin,
   Video,
 } from "lucide-react";
 import {
+  buildGoogleCalendarUrl,
   formatThaiDateTime,
   getMeetingTypeMeta,
   isHttpUrl,
 } from "@/lib/thesis-utils";
 
 interface MeetingAppointmentBoxProps {
+  studentName?: string;
+  titleTh?: string;
+  nextAction?: string | null;
   nextMeetingAt?: string | null;
   nextMeetingType?: string | null;
   nextMeetingLocation?: string | null;
@@ -21,6 +26,9 @@ interface MeetingAppointmentBoxProps {
 }
 
 export default function MeetingAppointmentBox({
+  studentName,
+  titleTh,
+  nextAction,
   nextMeetingAt,
   nextMeetingType,
   nextMeetingLocation,
@@ -33,6 +41,16 @@ export default function MeetingAppointmentBox({
   const isOnline = nextMeetingType === "ONLINE";
   const typeMeta = getMeetingTypeMeta(nextMeetingType);
   const locationIsLink = isHttpUrl(nextMeetingLocation);
+  const gcalUrl = nextMeetingAt
+    ? buildGoogleCalendarUrl({
+        studentName,
+        titleTh,
+        nextMeetingAt,
+        nextMeetingType,
+        nextMeetingLocation,
+        nextAction,
+      })
+    : null;
 
   if (compact) {
     return (
@@ -54,22 +72,36 @@ export default function MeetingAppointmentBox({
             {formatThaiDateTime(nextMeetingAt)}
           </p>
         )}
-        {nextMeetingLocation &&
-          (locationIsLink ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {nextMeetingLocation &&
+            (locationIsLink ? (
+              <a
+                href={nextMeetingLocation}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 hover:underline"
+              >
+                เข้าประชุม
+                <ExternalLink className="h-2.5 w-2.5" />
+              </a>
+            ) : (
+              <p className="text-[11px] text-slate-500 line-clamp-1">
+                {nextMeetingLocation}
+              </p>
+            ))}
+          {gcalUrl && (
             <a
-              href={nextMeetingLocation}
+              href={gcalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-700 hover:underline"
+              className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-600 hover:underline"
+              title="เพิ่มลง Google Calendar"
             >
-              เข้าประชุม Online
-              <ExternalLink className="h-2.5 w-2.5" />
+              <CalendarPlus className="h-3 w-3" />
+              Calendar
             </a>
-          ) : (
-            <p className="text-[11px] text-slate-500 line-clamp-1">
-              {nextMeetingLocation}
-            </p>
-          ))}
+          )}
+        </div>
       </div>
     );
   }
@@ -119,18 +151,31 @@ export default function MeetingAppointmentBox({
           )}
         </div>
 
-        {nextMeetingLocation && locationIsLink && (
-          <a
-            href={nextMeetingLocation}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 transition-colors shrink-0"
-          >
-            <Video className="h-3.5 w-3.5" />
-            เข้าห้องประชุม Online
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {gcalUrl && (
+            <a
+              href={gcalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
+            >
+              <CalendarPlus className="h-3.5 w-3.5 text-indigo-600" />
+              + Google Calendar
+            </a>
+          )}
+          {nextMeetingLocation && locationIsLink && (
+            <a
+              href={nextMeetingLocation}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 transition-colors"
+            >
+              <Video className="h-3.5 w-3.5" />
+              เข้าห้องประชุม Online
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          )}
+        </div>
       </div>
     </div>
   );

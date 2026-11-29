@@ -64,8 +64,15 @@ export default async function StudentDetailPage(props: {
           orderBy: { meetingDate: "desc" },
         },
         comments: {
+          where: { parentId: null },
           include: {
             author: { select: { id: true, name: true, role: true } },
+            replies: {
+              include: {
+                author: { select: { id: true, name: true, role: true } },
+              },
+              orderBy: { createdAt: "asc" },
+            },
           },
           orderBy: { createdAt: "desc" },
         },
@@ -103,6 +110,10 @@ export default async function StudentDetailPage(props: {
     comments: thesisRaw.comments.map((c) => ({
       ...c,
       createdAt: c.createdAt.toISOString(),
+      replies: c.replies.map((r) => ({
+        ...r,
+        createdAt: r.createdAt.toISOString(),
+      })),
     })),
   };
 

@@ -37,6 +37,9 @@ import {
 } from "@/components/ProgressBars";
 import DashboardAnnouncements from "@/components/DashboardAnnouncements";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
+import UpcomingMeetingsStrip from "@/components/UpcomingMeetingsStrip";
+import MilestoneChecklist from "@/components/MilestoneChecklist";
+import DraftLinksBar from "@/components/DraftLinksBar";
 
 interface DashboardClientProps {
   user: AuthUser;
@@ -366,6 +369,9 @@ export default function DashboardClient({
         announcements={initialAnnouncements}
       />
 
+      {/* Upcoming Meetings Strip */}
+      <UpcomingMeetingsStrip theses={initialTheses} />
+
       {/* Empty Initial State (when DB has 0 students yet) */}
       {initialTheses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-indigo-200 bg-white p-10 sm:p-14 text-center space-y-4">
@@ -638,8 +644,22 @@ export default function DashboardClient({
                         <ChapterProgressBars progress={thesis} />
                       </div>
 
-                      {/* Next Meeting (In-Class / Online) */}
+                      {/* Draft Links (Manuscript / Slides / Repo) */}
+                      <DraftLinksBar
+                        compact
+                        manuscriptUrl={thesis.manuscriptUrl}
+                        slidesUrl={thesis.slidesUrl}
+                        repositoryUrl={thesis.repositoryUrl}
+                      />
+
+                      {/* Milestones Checklist */}
+                      <MilestoneChecklist compact milestones={thesis} />
+
+                      {/* Next Meeting (In-Class / Online + Google Calendar) */}
                       <MeetingAppointmentBox
+                        studentName={thesis.student.name}
+                        titleTh={thesis.titleTh}
+                        nextAction={thesis.nextAction}
                         nextMeetingAt={thesis.nextMeetingAt}
                         nextMeetingType={thesis.nextMeetingType}
                         nextMeetingLocation={thesis.nextMeetingLocation}
@@ -773,6 +793,9 @@ export default function DashboardClient({
                             {thesis.nextMeetingAt || thesis.nextMeetingType ? (
                               <MeetingAppointmentBox
                                 compact
+                                studentName={thesis.student.name}
+                                titleTh={thesis.titleTh}
+                                nextAction={thesis.nextAction}
                                 nextMeetingAt={thesis.nextMeetingAt}
                                 nextMeetingType={thesis.nextMeetingType}
                                 nextMeetingLocation={thesis.nextMeetingLocation}

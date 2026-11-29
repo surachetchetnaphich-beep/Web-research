@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import {
   calculateAverageProgress,
   clampPercentage,
+  normalizeSafeHttpUrl,
 } from "@/lib/thesis-utils";
 
 export async function GET(request: NextRequest) {
@@ -131,6 +132,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const manuscript = normalizeSafeHttpUrl(body.manuscriptUrl);
+    const slides = normalizeSafeHttpUrl(body.slidesUrl);
+    const repository = normalizeSafeHttpUrl(body.repositoryUrl);
+    if (manuscript.error || slides.error || repository.error) {
+      return NextResponse.json(
+        { error: manuscript.error || slides.error || repository.error },
+        { status: 400 }
+      );
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
 
     const created = await prisma.$transaction(async (tx) => {
@@ -154,6 +165,9 @@ export async function POST(request: NextRequest) {
           researchArea,
           ideaSummary,
           methodology,
+          manuscriptUrl: manuscript.url,
+          slidesUrl: slides.url,
+          repositoryUrl: repository.url,
           chapter1: clampPercentage(body.chapter1 ?? 0),
           chapter2: clampPercentage(body.chapter2 ?? 0),
           chapter3: clampPercentage(body.chapter3 ?? 0),

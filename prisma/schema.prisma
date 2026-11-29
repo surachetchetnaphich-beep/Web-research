@@ -34,15 +34,24 @@ model ThesisProfile {
   titleTh           String
   titleEn           String?
   researchArea      String   @default("เทคโนโลยีสารสนเทศ")
-  ideaSummary       String
-  methodology       String
-  studentNotes      String   @default("")
-  chapter1          Int      @default(0)
-  chapter2          Int      @default(0)
-  chapter3          Int      @default(0)
-  chapter4          Int      @default(0)
-  chapter5          Int      @default(0)
-  nextAction          String    @default("")
+  ideaSummary          String
+  methodology          String
+  studentNotes         String    @default("")
+  manuscriptUrl        String?
+  slidesUrl            String?
+  repositoryUrl        String?
+  chapter1             Int       @default(0)
+  chapter2             Int       @default(0)
+  chapter3             Int       @default(0)
+  chapter4             Int       @default(0)
+  chapter5             Int       @default(0)
+  milestoneProposal    Boolean   @default(false)
+  milestoneIrb         Boolean   @default(false)
+  milestoneEnglish     Boolean   @default(false)
+  milestonePublication Boolean   @default(false)
+  milestoneDefense     Boolean   @default(false)
+  milestoneFinalBook   Boolean   @default(false)
+  nextAction           String    @default("")
   nextMeetingAt       DateTime?
   nextMeetingType     String?   // IN_CLASS | ONLINE
   nextMeetingLocation String?
@@ -76,12 +85,15 @@ model Comment {
   id        String   @id @default(cuid())
   thesisId  String
   authorId  String
+  parentId  String?
   content   String
-  category  String   @default("FEEDBACK") // FEEDBACK | QUESTION | SUGGESTION
+  category  String   @default("FEEDBACK") // FEEDBACK | QUESTION | SUGGESTION | REPLY
   createdAt DateTime @default(now())
 
-  thesis ThesisProfile @relation(fields: [thesisId], references: [id], onDelete: Cascade)
-  author User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  thesis  ThesisProfile @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?      @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[]     @relation("CommentReplies")
 }
 
 model Announcement {

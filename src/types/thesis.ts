@@ -43,6 +43,7 @@ export interface MeetingNoteItem {
 export interface CommentItem {
   id: string;
   thesisId: string;
+  parentId?: string | null;
   content: string;
   category: string;
   createdAt: string;
@@ -51,11 +52,21 @@ export interface CommentItem {
     name: string;
     role: string;
   };
+  replies?: CommentItem[];
 }
 
 export type MeetingType = "IN_CLASS" | "ONLINE";
 
-export interface ThesisItem {
+export interface ThesisMilestones {
+  milestoneProposal: boolean;
+  milestoneIrb: boolean;
+  milestoneEnglish: boolean;
+  milestonePublication: boolean;
+  milestoneDefense: boolean;
+  milestoneFinalBook: boolean;
+}
+
+export interface ThesisItem extends ThesisMilestones {
   id: string;
   studentId: string;
   advisorId?: string | null;
@@ -66,6 +77,9 @@ export interface ThesisItem {
   ideaSummary: string;
   methodology: string;
   studentNotes: string;
+  manuscriptUrl?: string | null;
+  slidesUrl?: string | null;
+  repositoryUrl?: string | null;
   chapter1: number;
   chapter2: number;
   chapter3: number;

@@ -8,7 +8,10 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
+  FileText,
+  FolderGit2,
   Lock,
+  Presentation,
   Save,
 } from "lucide-react";
 import type { ThesisItem } from "@/types/thesis";
@@ -18,6 +21,7 @@ import {
   OverallProgressBadge,
 } from "@/components/ProgressBars";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
+import MilestoneChecklist from "@/components/MilestoneChecklist";
 
 export default function MyThesisClient({
   initialThesis,
@@ -32,6 +36,13 @@ export default function MyThesisClient({
   const [ideaSummary, setIdeaSummary] = useState(initialThesis.ideaSummary);
   const [methodology, setMethodology] = useState(initialThesis.methodology);
   const [studentNotes, setStudentNotes] = useState(initialThesis.studentNotes);
+  const [manuscriptUrl, setManuscriptUrl] = useState(
+    initialThesis.manuscriptUrl || ""
+  );
+  const [slidesUrl, setSlidesUrl] = useState(initialThesis.slidesUrl || "");
+  const [repositoryUrl, setRepositoryUrl] = useState(
+    initialThesis.repositoryUrl || ""
+  );
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -53,6 +64,9 @@ export default function MyThesisClient({
           ideaSummary,
           methodology,
           studentNotes,
+          manuscriptUrl,
+          slidesUrl,
+          repositoryUrl,
         }),
       });
       const data = await res.json();
@@ -60,7 +74,7 @@ export default function MyThesisClient({
         setError(data.error || "ไม่สามารถบันทึกข้อมูลได้");
         return;
       }
-      setMessage("บันทึกข้อมูลโปรไฟล์และบันทึกส่วนตัวเรียบร้อยแล้ว");
+      setMessage("บันทึกข้อมูลโปรไฟล์ ลิงก์เอกสาร และบันทึกส่วนตัวเรียบร้อยแล้ว");
       router.refresh();
     } catch {
       setError("เกิดข้อผิดพลาดในการเชื่อมต่อ");
@@ -81,10 +95,10 @@ export default function MyThesisClient({
             กลับไปหน้าภาพรวมกลุ่มวิจัย
           </Link>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            โปรไฟล์และบันทึกวิทยานิพนธ์ของฉัน
+            โปรไฟล์ ลิงก์เอกสาร และบันทึกวิทยานิพนธ์ของฉัน
           </h1>
           <p className="text-sm text-slate-500">
-            อัปเดตไอเดีย ระเบียบวิธีวิจัย และบันทึกความคืบหน้าส่วนตัวเพื่อให้เพื่อนร่วมกลุ่มและอาจารย์เห็นข้อมูลล่าสุด
+            อัปเดตไอเดีย ระเบียบวิธีวิจัย แนบลิงก์ร่างเล่มล่าสุด และบันทึกความคืบหน้าส่วนตัวให้อาจารย์และเพื่อนในกลุ่มเห็น
           </p>
         </div>
 
@@ -92,20 +106,20 @@ export default function MyThesisClient({
           href={`/students/${initialThesis.id}`}
           className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
         >
-          ดูหน้ารายละเอียด & ข้อเสนอแนะของฉัน
+          ดูหน้ารายละเอียด & ตอบกลับข้อเสนอแนะ
         </Link>
       </div>
 
-      {/* Read-only Progress Card */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      {/* Read-only Progress, Milestones & Next Meeting Card */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
               <Lock className="h-3 w-3" />
               อ่านอย่างเดียว (อัปเดตโดยอาจารย์ที่ปรึกษาหลัก)
             </div>
             <h2 className="mt-1 text-base font-bold text-slate-900">
-              สถานะความคืบหน้าปัจจุบันของคุณ
+              สถานะความคืบหน้าและเกณฑ์จบปัจจุบันของคุณ
             </h2>
           </div>
           <div className="flex items-center gap-3">
@@ -119,8 +133,15 @@ export default function MyThesisClient({
 
         <ChapterProgressBars progress={initialThesis} />
 
-        <div className="mt-4 space-y-3">
+        <div className="pt-2 border-t border-slate-100">
+          <MilestoneChecklist milestones={initialThesis} />
+        </div>
+
+        <div className="space-y-3">
           <MeetingAppointmentBox
+            studentName={initialThesis.student.name}
+            titleTh={initialThesis.titleTh}
+            nextAction={initialThesis.nextAction}
             nextMeetingAt={initialThesis.nextMeetingAt}
             nextMeetingType={initialThesis.nextMeetingType}
             nextMeetingLocation={initialThesis.nextMeetingLocation}
@@ -145,10 +166,10 @@ export default function MyThesisClient({
       >
         <div className="border-b border-slate-100 pb-3">
           <h2 className="text-base font-bold text-slate-900">
-            แก้ไขข้อมูลโปรไฟล์ แนวคิดวิจัย และบันทึกส่วนตัว
+            แก้ไขข้อมูลโปรไฟล์ ลิงก์ร่างเอกสาร แนวคิดวิจัย และบันทึกส่วนตัว
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            ข้อมูลในส่วนนี้จะแสดงบนบอร์ดภาพรวมกลุ่มเพื่อให้เพื่อนร่วมกลุ่มได้เรียนรู้แนวทางวิจัยร่วมกัน
+            ลิงก์ร่างเอกสารจะช่วยให้อาจารย์และอาจารย์ที่ปรึกษาร่วมคลิกเปิดตรวจงานก่อนเข้า Meeting ได้ทันที
           </p>
         </div>
 
@@ -163,6 +184,57 @@ export default function MyThesisClient({
             {error}
           </div>
         )}
+
+        {/* Draft / Work Links */}
+        <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-3.5">
+          <h3 className="text-sm font-bold text-indigo-950">
+            ลิงก์ร่างงานและเอกสารวิทยานิพนธ์ (URL)
+          </h3>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
+                <FileText className="h-3.5 w-3.5 text-indigo-600" />
+                ร่างเล่มวิทยานิพนธ์ (Docs / Overleaf)
+              </label>
+              <input
+                type="text"
+                value={manuscriptUrl}
+                onChange={(e) => setManuscriptUrl(e.target.value)}
+                placeholder="https://docs.google.com/..."
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
+                <Presentation className="h-3.5 w-3.5 text-sky-600" />
+                สไลด์นำเสนอ (Slides / Canva)
+              </label>
+              <input
+                type="text"
+                value={slidesUrl}
+                onChange={(e) => setSlidesUrl(e.target.value)}
+                placeholder="https://docs.google.com/presentation/..."
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+
+            <div>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
+                <FolderGit2 className="h-3.5 w-3.5 text-slate-600" />
+                โค้ด / ข้อมูลวิจัย (GitHub / Drive)
+              </label>
+              <input
+                type="text"
+                value={repositoryUrl}
+                onChange={(e) => setRepositoryUrl(e.target.value)}
+                placeholder="https://github.com/..."
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import {
   AlertCircle,
+  Award,
   Building2,
   CalendarClock,
   CheckCircle2,
@@ -29,10 +30,12 @@ import type {
   ManagedUser,
   MeetingType,
   ThesisItem,
+  ThesisMilestones,
   UserRole,
 } from "@/types/thesis";
 import {
   CHAPTER_LABELS,
+  MILESTONE_ITEMS,
   calculateAverageProgress,
   formatThaiDateTime,
   getProgressColor,
@@ -41,6 +44,7 @@ import {
 } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import { OverallProgressBadge } from "@/components/ProgressBars";
+import DraftLinksBar from "@/components/DraftLinksBar";
 
 interface AdvisorPanelClientProps {
   currentUser: AuthUser;
@@ -162,6 +166,14 @@ export default function AdvisorPanelClient({
     chapter4: selectedThesis?.chapter4 ?? 0,
     chapter5: selectedThesis?.chapter5 ?? 0,
   });
+  const [milestones, setMilestones] = useState<ThesisMilestones>({
+    milestoneProposal: selectedThesis?.milestoneProposal ?? false,
+    milestoneIrb: selectedThesis?.milestoneIrb ?? false,
+    milestoneEnglish: selectedThesis?.milestoneEnglish ?? false,
+    milestonePublication: selectedThesis?.milestonePublication ?? false,
+    milestoneDefense: selectedThesis?.milestoneDefense ?? false,
+    milestoneFinalBook: selectedThesis?.milestoneFinalBook ?? false,
+  });
   const [nextAction, setNextAction] = useState(selectedThesis?.nextAction ?? "");
   const [nextMeetingAt, setNextMeetingAt] = useState(
     toLocalDateTimeInput(selectedThesis?.nextMeetingAt)
@@ -188,6 +200,14 @@ export default function AdvisorPanelClient({
       chapter3: t.chapter3,
       chapter4: t.chapter4,
       chapter5: t.chapter5,
+    });
+    setMilestones({
+      milestoneProposal: t.milestoneProposal,
+      milestoneIrb: t.milestoneIrb,
+      milestoneEnglish: t.milestoneEnglish,
+      milestonePublication: t.milestonePublication,
+      milestoneDefense: t.milestoneDefense,
+      milestoneFinalBook: t.milestoneFinalBook,
     });
     setNextAction(t.nextAction);
     setNextMeetingAt(toLocalDateTimeInput(t.nextMeetingAt));
@@ -222,6 +242,7 @@ export default function AdvisorPanelClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...chapters,
+          ...milestones,
           nextAction,
           nextMeetingAt: fromLocalDateTimeInput(nextMeetingAt),
           nextMeetingType: nextMeetingType || null,
@@ -273,6 +294,9 @@ export default function AdvisorPanelClient({
     ideaSummary: "",
     methodology: "",
     nextAction: "",
+    manuscriptUrl: "",
+    slidesUrl: "",
+    repositoryUrl: "",
   });
   const [savingStudent, setSavingStudent] = useState(false);
 
@@ -294,6 +318,9 @@ export default function AdvisorPanelClient({
       ideaSummary: "",
       methodology: "",
       nextAction: "",
+      manuscriptUrl: "",
+      slidesUrl: "",
+      repositoryUrl: "",
     });
     setStudentModalOpen(true);
   }
@@ -313,6 +340,9 @@ export default function AdvisorPanelClient({
       ideaSummary: t.ideaSummary,
       methodology: t.methodology,
       nextAction: t.nextAction,
+      manuscriptUrl: t.manuscriptUrl || "",
+      slidesUrl: t.slidesUrl || "",
+      repositoryUrl: t.repositoryUrl || "",
     });
     setStudentModalOpen(true);
   }
@@ -347,6 +377,9 @@ export default function AdvisorPanelClient({
             ideaSummary: studentForm.ideaSummary,
             methodology: studentForm.methodology,
             nextAction: studentForm.nextAction,
+            manuscriptUrl: studentForm.manuscriptUrl,
+            slidesUrl: studentForm.slidesUrl,
+            repositoryUrl: studentForm.repositoryUrl,
           }),
         });
         const data = await res.json();
@@ -754,6 +787,18 @@ export default function AdvisorPanelClient({
                         อัปเดตล่าสุด:{" "}
                         {formatThaiDateTime(selectedThesis.lastAdvisorUpdate)}
                       </p>
+                      {(selectedThesis.manuscriptUrl ||
+                        selectedThesis.slidesUrl ||
+                        selectedThesis.repositoryUrl) && (
+                        <div className="mt-2.5">
+                          <DraftLinksBar
+                            compact
+                            manuscriptUrl={selectedThesis.manuscriptUrl}
+                            slidesUrl={selectedThesis.slidesUrl}
+                            repositoryUrl={selectedThesis.repositoryUrl}
+                          />
+                        </div>
+                      )}
                     </div>
                     <OverallProgressBadge value={liveAverage} />
                   </div>
@@ -901,6 +946,53 @@ export default function AdvisorPanelClient({
                           </option>
                         ))}
                       </select>
+                    </div>
+                  </div>
+
+                  {/* Graduate Milestones Checklist */}
+                  <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-1.5 text-sm font-bold text-emerald-950">
+                        <Award className="h-4 w-4 text-emerald-600" />
+                        Checklist เกณฑ์สำเร็จการศึกษา (Graduate Milestones)
+                      </h3>
+                      <span className="text-xs font-semibold text-emerald-700 tabular-nums">
+                        ผ่านแล้ว{" "}
+                        {
+                          MILESTONE_ITEMS.filter((m) => milestones[m.key])
+                            .length
+                        }
+                        /{MILESTONE_ITEMS.length}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {MILESTONE_ITEMS.map((item) => {
+                        const checked = milestones[item.key];
+                        return (
+                          <label
+                            key={item.key}
+                            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs sm:text-sm cursor-pointer transition-colors ${
+                              checked
+                                ? "border-emerald-300 bg-white text-emerald-900 font-semibold shadow-sm"
+                                : "border-slate-200 bg-white/70 text-slate-600 hover:border-emerald-200"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) =>
+                                setMilestones((prev) => ({
+                                  ...prev,
+                                  [item.key]: e.target.checked,
+                                }))
+                              }
+                              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                            />
+                            <span>{item.full}</span>
+                          </label>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -1701,6 +1793,60 @@ export default function AdvisorPanelClient({
                   }
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    ลิงก์ร่างเล่ม (URL)
+                  </label>
+                  <input
+                    type="text"
+                    value={studentForm.manuscriptUrl}
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        manuscriptUrl: e.target.value,
+                      })
+                    }
+                    placeholder="https://docs.google.com/..."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    ลิงก์สไลด์นำเสนอ (URL)
+                  </label>
+                  <input
+                    type="text"
+                    value={studentForm.slidesUrl}
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        slidesUrl: e.target.value,
+                      })
+                    }
+                    placeholder="https://..."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    ลิงก์โค้ด/ข้อมูล (URL)
+                  </label>
+                  <input
+                    type="text"
+                    value={studentForm.repositoryUrl}
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        repositoryUrl: e.target.value,
+                      })
+                    }
+                    placeholder="https://github.com/..."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
