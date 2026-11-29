@@ -6,6 +6,7 @@ const prisma = new PrismaClient();
 async function main() {
   console.log("Resetting database to clean initial state (Admin only)...");
 
+  await prisma.announcement.deleteMany();
   await prisma.comment.deleteMany();
   await prisma.meetingNote.deleteMany();
   await prisma.thesisProfile.deleteMany();

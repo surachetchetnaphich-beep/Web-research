@@ -8,6 +8,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Settings,
   Shield,
@@ -33,6 +34,12 @@ export default function Navbar({ user }: NavbarProps) {
       href: "/",
       label: "ภาพรวมกลุ่มวิจัย",
       icon: LayoutDashboard,
+      show: true,
+    },
+    {
+      href: "/announcements",
+      label: "ข่าวสาร & ลิงก์",
+      icon: Megaphone,
       show: true,
     },
     {

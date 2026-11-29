@@ -103,3 +103,26 @@ export interface ManagedUser {
     comments: number;
   };
 }
+
+export type AnnouncementCategory =
+  | "ANNOUNCEMENT"
+  | "FORM"
+  | "RESOURCE"
+  | "SCHEDULE";
+
+export interface AnnouncementItem {
+  id: string;
+  title: string;
+  description: string;
+  url?: string | null;
+  urlLabel?: string | null;
+  category: AnnouncementCategory;
+  isPinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+  author: {
+    id: string;
+    name: string;
+    role: string;
+  };
+}

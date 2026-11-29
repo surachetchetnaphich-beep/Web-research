@@ -24,7 +24,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import type { AuthUser, ThesisItem } from "@/types/thesis";
+import type { AnnouncementItem, AuthUser, ThesisItem } from "@/types/thesis";
 import {
   CHAPTER_LABELS,
   formatThaiDateTime,
@@ -35,15 +35,18 @@ import {
   ChapterProgressBars,
   OverallProgressBadge,
 } from "@/components/ProgressBars";
+import DashboardAnnouncements from "@/components/DashboardAnnouncements";
 
 interface DashboardClientProps {
   user: AuthUser;
   initialTheses: ThesisItem[];
+  initialAnnouncements: AnnouncementItem[];
 }
 
 export default function DashboardClient({
   user,
   initialTheses,
+  initialAnnouncements,
 }: DashboardClientProps) {
   const [search, setSearch] = useState("");
   const [areaFilter, setAreaFilter] = useState("ALL");
@@ -346,6 +349,12 @@ export default function DashboardClient({
           </p>
         </div>
       </div>
+
+      {/* Announcements & Resource Links Strip */}
+      <DashboardAnnouncements
+        user={user}
+        announcements={initialAnnouncements}
+      />
 
       {/* Empty Initial State (when DB has 0 students yet) */}
       {initialTheses.length === 0 ? (

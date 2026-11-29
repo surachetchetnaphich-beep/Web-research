@@ -4,7 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { calculateAverageProgress } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import DashboardClient from "@/components/DashboardClient";
-import type { AuthUser, ThesisItem } from "@/types/thesis";
+import type {
+  AnnouncementCategory,
+  AnnouncementItem,
+  AuthUser,
+  ThesisItem,
+} from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +19,7 @@ export default async function HomePage() {
     redirect("/login");
   }
 
-  const [dbUser, thesesRaw] = await Promise.all([
+  const [dbUser, thesesRaw, announcementsRaw] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.id },
       select: {
@@ -63,6 +68,18 @@ export default async function HomePage() {
       },
       orderBy: [{ student: { studentCode: "asc" } }],
     }),
+    prisma.announcement.findMany({
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            role: true,
+          },
+        },
+      },
+      orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+    }),
   ]);
 
   if (!dbUser) {
@@ -86,11 +103,22 @@ export default async function HomePage() {
     updatedAt: t.updatedAt.toISOString(),
   }));
 
+  const announcements: AnnouncementItem[] = announcementsRaw.map((a) => ({
+    ...a,
+    category: a.category as AnnouncementCategory,
+    createdAt: a.createdAt.toISOString(),
+    updatedAt: a.updatedAt.toISOString(),
+  }));
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar user={user} />
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <DashboardClient user={user} initialTheses={theses} />
+        <DashboardClient
+          user={user}
+          initialTheses={theses}
+          initialAnnouncements={announcements}
+        />
       </main>
     </div>
   );

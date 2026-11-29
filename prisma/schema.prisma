@@ -23,6 +23,7 @@ model User {
   coAdvisedTheses ThesisProfile[] @relation("CoAdvisorTheses")
   meetingNotes    MeetingNote[]
   comments        Comment[]
+  announcements   Announcement[]
 }
 
 model ThesisProfile {
@@ -78,4 +79,19 @@ model Comment {
 
   thesis ThesisProfile @relation(fields: [thesisId], references: [id], onDelete: Cascade)
   author User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  url         String?
+  urlLabel    String?
+  category    String   @default("ANNOUNCEMENT") // ANNOUNCEMENT | FORM | RESOURCE | SCHEDULE
+  isPinned    Boolean  @default(false)
+  authorId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 }
