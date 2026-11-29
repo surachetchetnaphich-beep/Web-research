@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdvisorOrAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   calculateAverageProgress,
@@ -15,9 +15,13 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const coAdvisorId = searchParams.get("coAdvisorId");
+  const advisorId = searchParams.get("advisorId");
 
   const theses = await prisma.thesisProfile.findMany({
-    where: coAdvisorId ? { coAdvisorId } : undefined,
+    where: {
+      ...(coAdvisorId ? { coAdvisorId } : {}),
+      ...(advisorId ? { advisorId } : {}),
+    },
     include: {
       student: {
         select: {
@@ -25,6 +29,14 @@ export async function GET(request: NextRequest) {
           name: true,
           email: true,
           studentCode: true,
+          department: true,
+        },
+      },
+      advisor: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
           department: true,
         },
       },
@@ -59,9 +71,9 @@ export async function POST(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "ADVISOR") {
+  if (!isAdvisorOrAdmin(session.role)) {
     return NextResponse.json(
-      { error: "เฉพาะอาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถเพิ่มนักศึกษาได้" },
+      { error: "เฉพาะผู้ดูแลระบบหรืออาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถเพิ่มนักศึกษาได้" },
       { status: 403 }
     );
   }
@@ -78,12 +90,24 @@ export async function POST(request: NextRequest) {
     const ideaSummary = String(body.ideaSummary || "").trim();
     const methodology = String(body.methodology || "").trim();
     const nextAction = String(body.nextAction || "").trim();
+    const advisorId = body.advisorId
+      ? String(body.advisorId)
+      : session.role === "ADVISOR"
+      ? session.id
+      : null;
     const coAdvisorId = body.coAdvisorId ? String(body.coAdvisorId) : null;
     const status = String(body.status || "ON_TRACK");
 
     if (!name || !email || !titleTh || !ideaSummary || !methodology) {
       return NextResponse.json(
         { error: "กรุณากรอกข้อมูลสำคัญให้ครบ (ชื่อ, อีเมล, หัวข้อวิจัย, ไอเดีย, ระเบียบวิธีวิจัย)" },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร" },
         { status: 400 }
       );
     }
@@ -96,7 +120,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const passwordHash = await bcrypt.hash(password || "password123", 10);
+    const passwordHash = await bcrypt.hash(password, 10);
 
     const created = await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
@@ -112,6 +136,7 @@ export async function POST(request: NextRequest) {
       const thesis = await tx.thesisProfile.create({
         data: {
           studentId: user.id,
+          advisorId: advisorId || null,
           coAdvisorId: coAdvisorId || null,
           titleTh,
           titleEn,
@@ -137,12 +162,27 @@ export async function POST(request: NextRequest) {
               department: true,
             },
           },
+          advisor: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              department: true,
+            },
+          },
           coAdvisor: {
             select: {
               id: true,
               name: true,
               email: true,
+              department: true,
             },
+          },
+          meetingNotes: {
+            include: {
+              author: { select: { id: true, name: true, role: true } },
+            },
+            orderBy: { meetingDate: "desc" },
           },
           _count: {
             select: { comments: true, meetingNotes: true },

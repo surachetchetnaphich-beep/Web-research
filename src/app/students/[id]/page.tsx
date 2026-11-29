@@ -41,6 +41,14 @@ export default async function StudentDetailPage(props: {
             department: true,
           },
         },
+        advisor: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
         coAdvisor: {
           select: {
             id: true,

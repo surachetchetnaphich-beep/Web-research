@@ -57,7 +57,11 @@ export default function StudentDetailClient({
   const [error, setError] = useState("");
 
   const statusMeta = getStatusMeta(initialThesis.status);
-  const canComment = user.role === "ADVISOR" || user.role === "CO_ADVISOR";
+  const canManageProgress = user.role === "ADMIN" || user.role === "ADVISOR";
+  const canComment =
+    user.role === "ADMIN" ||
+    user.role === "ADVISOR" ||
+    user.role === "CO_ADVISOR";
   const isOwnerStudent =
     user.role === "STUDENT" && initialThesis.studentId === user.id;
 
@@ -106,7 +110,7 @@ export default function StudentDetailClient({
         </Link>
 
         <div className="flex items-center gap-2">
-          {user.role === "ADVISOR" && (
+          {canManageProgress && (
             <Link
               href={`/advisor?student=${initialThesis.id}`}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-indigo-700 transition-colors"
@@ -163,6 +167,15 @@ export default function StudentDetailClient({
                 </strong>{" "}
                 ({initialThesis.student.email})
               </span>
+              {initialThesis.advisor && (
+                <span className="inline-flex items-center gap-1.5">
+                  <UserCheck className="h-4 w-4 text-indigo-600" />
+                  อาจารย์ที่ปรึกษาหลัก:{" "}
+                  <strong className="text-slate-900">
+                    {initialThesis.advisor.name}
+                  </strong>
+                </span>
+              )}
               {initialThesis.coAdvisor && (
                 <span className="inline-flex items-center gap-1.5">
                   <UserCheck className="h-4 w-4 text-teal-600" />
@@ -200,7 +213,6 @@ export default function StudentDetailClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Progress + Idea + Methodology + Student Notes */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Detailed Chapter 1-5 */}
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
             <h2 className="text-base font-bold text-slate-900 mb-4">
               ความคืบหน้ารายบท (Chapter 1–5 Progress)
@@ -208,7 +220,6 @@ export default function StudentDetailClient({
             <ChapterProgressBars progress={initialThesis} detailed />
           </section>
 
-          {/* Idea & Methodology */}
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm space-y-5">
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-indigo-800 mb-2">
@@ -242,9 +253,8 @@ export default function StudentDetailClient({
           </section>
         </div>
 
-        {/* Right: Co-Advisor/Advisor Comments + Meeting Notes History */}
+        {/* Right: Comments + Meeting Notes History */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Comments & Suggestions */}
           <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
@@ -302,8 +312,7 @@ export default function StudentDetailClient({
               ) : (
                 comments.map((c) => {
                   const cat = CATEGORY_META[c.category] || CATEGORY_META.FEEDBACK;
-                  const canDelete =
-                    user.role === "ADVISOR" || c.author.id === user.id;
+                  const canDelete = canManageProgress || c.author.id === user.id;
                   return (
                     <div
                       key={c.id}
@@ -320,7 +329,7 @@ export default function StudentDetailClient({
                                 c.author.role
                               )}`}
                             >
-                              {getRoleLabel(c.author.role).split(" ")[0]}
+                              {getRoleLabel(c.author.role)}
                             </span>
                           </div>
                           <span className="text-[11px] text-slate-400">
@@ -356,7 +365,6 @@ export default function StudentDetailClient({
             </div>
           </section>
 
-          {/* Advisor Meeting Notes Timeline */}
           <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
             <h2 className="text-base font-bold text-slate-900 mb-4">
               ประวัติการให้คำปรึกษา (Meeting Notes)

@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Edit3,
   ExternalLink,
+  KeyRound,
   NotebookPen,
   Plus,
   Save,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import type {
   AuthUser,
+  FacultyBrief,
   ManagedUser,
   ThesisItem,
   UserRole,
@@ -41,6 +43,8 @@ interface AdvisorPanelClientProps {
   currentUser: AuthUser;
   initialTheses: ThesisItem[];
   initialUsers: ManagedUser[];
+  initialAdvisors: FacultyBrief[];
+  initialCoAdvisors: FacultyBrief[];
   initialSelectedThesisId?: string;
   initialTab?: string;
 }
@@ -51,14 +55,55 @@ export default function AdvisorPanelClient({
   currentUser,
   initialTheses,
   initialUsers,
+  initialAdvisors,
+  initialCoAdvisors,
   initialSelectedThesisId,
   initialTab,
 }: AdvisorPanelClientProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>(
-    initialTab === "students" || initialTab === "users" ? initialTab : "progress"
-  );
+  const isAdmin = currentUser.role === "ADMIN";
+
+  const computeInitialTab = (): TabKey => {
+    if (initialTab === "users" && isAdmin) return "users";
+    if (initialTab === "students") return "students";
+    if (initialTab === "progress") return "progress";
+    // When empty, start Admin on users tab and Advisor on students tab
+    if (initialTheses.length === 0) {
+      return isAdmin ? "users" : "students";
+    }
+    return "progress";
+  };
+
+  const [activeTab, setActiveTab] = useState<TabKey>(computeInitialTab);
   const [theses, setTheses] = useState<ThesisItem[]>(initialTheses);
   const [users, setUsers] = useState<ManagedUser[]>(initialUsers);
+
+  const advisorsList = useMemo<FacultyBrief[]>(() => {
+    if (isAdmin) {
+      return users
+        .filter((u) => u.role === "ADVISOR")
+        .map((u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          department: u.department,
+        }));
+    }
+    return initialAdvisors;
+  }, [isAdmin, users, initialAdvisors]);
+
+  const coAdvisorsList = useMemo<FacultyBrief[]>(() => {
+    if (isAdmin) {
+      return users
+        .filter((u) => u.role === "CO_ADVISOR")
+        .map((u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          department: u.department,
+        }));
+    }
+    return initialCoAdvisors;
+  }, [isAdmin, users, initialCoAdvisors]);
 
   // Toast feedback
   const [toast, setToast] = useState<{
@@ -72,11 +117,6 @@ export default function AdvisorPanelClient({
       setToast((prev) => (prev?.text === text ? null : prev));
     }, 5000);
   };
-
-  const coAdvisors = useMemo(
-    () => users.filter((u) => u.role === "CO_ADVISOR"),
-    [users]
-  );
 
   // =========================================================================
   // TAB 1: Progress & Meeting Notes Editor
@@ -104,6 +144,7 @@ export default function AdvisorPanelClient({
   });
   const [nextAction, setNextAction] = useState(selectedThesis?.nextAction ?? "");
   const [status, setStatus] = useState(selectedThesis?.status ?? "ON_TRACK");
+  const [advisorId, setAdvisorId] = useState(selectedThesis?.advisorId ?? "");
   const [coAdvisorId, setCoAdvisorId] = useState(
     selectedThesis?.coAdvisorId ?? ""
   );
@@ -121,6 +162,7 @@ export default function AdvisorPanelClient({
     });
     setNextAction(t.nextAction);
     setStatus(t.status);
+    setAdvisorId(t.advisorId || "");
     setCoAdvisorId(t.coAdvisorId || "");
     setMeetingNoteSummary("");
   }
@@ -150,6 +192,7 @@ export default function AdvisorPanelClient({
           ...chapters,
           nextAction,
           status,
+          advisorId: advisorId || null,
           coAdvisorId: coAdvisorId || null,
           meetingNoteSummary,
         }),
@@ -187,6 +230,7 @@ export default function AdvisorPanelClient({
     email: "",
     password: "",
     studentCode: "",
+    advisorId: "",
     coAdvisorId: "",
     titleTh: "",
     titleEn: "",
@@ -202,15 +246,19 @@ export default function AdvisorPanelClient({
     setStudentForm({
       name: "",
       email: "",
-      password: "password123",
+      password: "",
       studentCode: "",
-      coAdvisorId: coAdvisors[0]?.id || "",
+      advisorId:
+        currentUser.role === "ADVISOR"
+          ? currentUser.id
+          : advisorsList[0]?.id || "",
+      coAdvisorId: "",
       titleTh: "",
       titleEn: "",
-      researchArea: "AI & Data Science",
+      researchArea: "เทคโนโลยีสารสนเทศ",
       ideaSummary: "",
       methodology: "",
-      nextAction: "ส่งโครงร่างหัวข้อวิทยานิพนธ์เบื้องต้นในสัปดาห์หน้า",
+      nextAction: "",
     });
     setStudentModalOpen(true);
   }
@@ -222,6 +270,7 @@ export default function AdvisorPanelClient({
       email: t.student.email,
       password: "",
       studentCode: t.student.studentCode || "",
+      advisorId: t.advisorId || "",
       coAdvisorId: t.coAdvisorId || "",
       titleTh: t.titleTh,
       titleEn: t.titleEn || "",
@@ -234,6 +283,7 @@ export default function AdvisorPanelClient({
   }
 
   async function refreshUsersList() {
+    if (!isAdmin) return;
     const res = await fetch("/api/users");
     if (res.ok) {
       const data = await res.json();
@@ -254,6 +304,7 @@ export default function AdvisorPanelClient({
             email: studentForm.email,
             studentCode: studentForm.studentCode,
             newPassword: studentForm.password || undefined,
+            advisorId: studentForm.advisorId || null,
             coAdvisorId: studentForm.coAdvisorId || null,
             titleTh: studentForm.titleTh,
             titleEn: studentForm.titleEn,
@@ -283,6 +334,7 @@ export default function AdvisorPanelClient({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...studentForm,
+            advisorId: studentForm.advisorId || null,
             coAdvisorId: studentForm.coAdvisorId || null,
           }),
         });
@@ -292,9 +344,15 @@ export default function AdvisorPanelClient({
           return;
         }
         setTheses((prev) => [...prev, data.thesis]);
+        if (theses.length === 0) {
+          selectStudentForProgress(data.thesis);
+        }
         await refreshUsersList();
         setStudentModalOpen(false);
-        showToast("success", `เพิ่มนักศึกษา ${data.thesis.student.name} เรียบร้อยแล้ว`);
+        showToast(
+          "success",
+          `เพิ่มนักศึกษา ${data.thesis.student.name} เรียบร้อยแล้ว`
+        );
       }
     } catch {
       showToast("error", "เกิดข้อผิดพลาดในการเชื่อมต่อ");
@@ -329,13 +387,13 @@ export default function AdvisorPanelClient({
   }
 
   // =========================================================================
-  // TAB 3: User & Role Management (Co-Advisors / Admins)
+  // TAB 3: User & Role Management (ADMIN ONLY)
   // =========================================================================
   const [newUserForm, setNewUserForm] = useState({
     name: "",
     email: "",
-    password: "password123",
-    role: "CO_ADVISOR" as UserRole,
+    password: "",
+    role: "ADVISOR" as UserRole,
     department: "ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ",
   });
   const [creatingUser, setCreatingUser] = useState(false);
@@ -358,8 +416,8 @@ export default function AdvisorPanelClient({
       setNewUserForm({
         name: "",
         email: "",
-        password: "password123",
-        role: "CO_ADVISOR",
+        password: "",
+        role: "ADVISOR",
         department: "ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ",
       });
       showToast(
@@ -388,6 +446,28 @@ export default function AdvisorPanelClient({
     showToast("success", `ปรับสิทธิ์ของ ${data.user.name} เรียบร้อยแล้ว`);
   }
 
+  async function handleResetUserPassword(u: ManagedUser) {
+    const newPassword = window.prompt(
+      `ตั้งรหัสผ่านใหม่สำหรับ ${u.name} (${u.email})\n(อย่างน้อย 6 ตัวอักษร):`
+    );
+    if (!newPassword) return;
+    if (newPassword.trim().length < 6) {
+      showToast("error", "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+      return;
+    }
+    const res = await fetch(`/api/users/${u.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: newPassword.trim() }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast("error", data.error || "ไม่สามารถรีเซ็ตรหัสผ่านได้");
+      return;
+    }
+    showToast("success", `เปลี่ยนรหัสผ่านให้ ${u.name} เรียบร้อยแล้ว`);
+  }
+
   async function handleDeleteUser(u: ManagedUser) {
     if (!window.confirm(`ยืนยันการลบบัญชีผู้ใช้ "${u.name}" (${u.email})?`)) {
       return;
@@ -408,15 +488,25 @@ export default function AdvisorPanelClient({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+              isAdmin
+                ? "bg-purple-50 border-purple-200 text-purple-800"
+                : "bg-indigo-50 border-indigo-100 text-indigo-700"
+            }`}
+          >
             <Shield className="h-3.5 w-3.5" />
-            Advisor Management Panel
+            {isAdmin ? "System Admin Panel" : "Advisor Management Panel"}
           </span>
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">
-            แผงจัดการสำหรับอาจารย์ที่ปรึกษาหลัก
+            {isAdmin
+              ? "แผงควบคุมผู้ดูแลระบบ (Admin)"
+              : "แผงจัดการสำหรับอาจารย์ที่ปรึกษาหลัก"}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            ปรับเปอร์เซ็นต์ความคืบหน้าบทที่ 1–5 บันทึกการให้คำปรึกษา จัดการรายชื่อนักศึกษา และสร้างบัญชี Co-Advisor
+            {isAdmin
+              ? "สร้างบัญชีอาจารย์ที่ปรึกษาหลัก อาจารย์ที่ปรึกษาร่วม จัดการสิทธิ์ผู้ใช้ และดูแลข้อมูลนักศึกษาทั้งระบบ"
+              : "ปรับเปอร์เซ็นต์ความคืบหน้าบทที่ 1–5 บันทึกการให้คำปรึกษา และจัดการข้อมูลนักศึกษาในกลุ่มวิจัย"}
           </p>
         </div>
 
@@ -446,18 +536,20 @@ export default function AdvisorPanelClient({
             <Users className="h-4 w-4" />
             นักศึกษา ({theses.length})
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("users")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
-              activeTab === "users"
-                ? "bg-indigo-600 text-white"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            <UserPlus className="h-4 w-4" />
-            Co-Advisor & ผู้ใช้ ({users.length})
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("users")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                activeTab === "users"
+                  ? "bg-purple-700 text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <UserPlus className="h-4 w-4" />
+              อาจารย์ & ผู้ใช้ระบบ ({users.length})
+            </button>
+          )}
         </div>
       </div>
 
@@ -521,59 +613,78 @@ export default function AdvisorPanelClient({
             </div>
 
             <div className="space-y-1.5 max-h-[600px] overflow-y-auto pr-1">
-              {filteredSidebarTheses.map((t) => {
-                const active = selectedThesis?.id === t.id;
-                const st = getStatusMeta(t.status);
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => selectStudentForProgress(t)}
-                    className={`w-full text-left rounded-xl border p-3 transition-all ${
-                      active
-                        ? "border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500/30"
-                        : "border-slate-100 bg-white hover:border-slate-200 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
+              {filteredSidebarTheses.length === 0 ? (
+                <p className="py-6 text-center text-xs text-slate-400">
+                  ยังไม่มีรายชื่อนักศึกษา
+                </p>
+              ) : (
+                filteredSidebarTheses.map((t) => {
+                  const active = selectedThesis?.id === t.id;
+                  const st = getStatusMeta(t.status);
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => selectStudentForProgress(t)}
+                      className={`w-full text-left rounded-xl border p-3 transition-all ${
+                        active
+                          ? "border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500/30"
+                          : "border-slate-100 bg-white hover:border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${st.dotClass}`}
+                          />
+                          <span className="text-sm font-semibold text-slate-900 truncate">
+                            {t.student.name}
+                          </span>
+                        </div>
                         <span
-                          className={`h-2 w-2 shrink-0 rounded-full ${st.dotClass}`}
-                        />
-                        <span className="text-sm font-semibold text-slate-900 truncate">
-                          {t.student.name}
+                          className={`shrink-0 text-xs font-bold tabular-nums ${getProgressTextColor(
+                            t.averageProgress
+                          )}`}
+                        >
+                          {t.averageProgress}%
                         </span>
                       </div>
-                      <span
-                        className={`shrink-0 text-xs font-bold tabular-nums ${getProgressTextColor(
-                          t.averageProgress
-                        )}`}
-                      >
-                        {t.averageProgress}%
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500 line-clamp-1">
-                      {t.titleTh}
-                    </p>
-                    <div className="mt-1.5 h-1 w-full rounded-full bg-slate-100 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${getProgressColor(
-                          t.averageProgress
-                        )}`}
-                        style={{ width: `${t.averageProgress}%` }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
+                      <p className="mt-1 text-xs text-slate-500 line-clamp-1">
+                        {t.titleTh}
+                      </p>
+                      <div className="mt-1.5 h-1 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${getProgressColor(
+                            t.averageProgress
+                          )}`}
+                          style={{ width: `${t.averageProgress}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })
+              )}
             </div>
           </aside>
 
           {/* Progress Editor Main Panel */}
           <div className="lg:col-span-8 space-y-6">
             {!selectedThesis ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500">
-                ยังไม่มีนักศึกษาในระบบ กรุณาเพิ่มนักศึกษาใหม่
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
+                <p className="text-sm font-semibold text-slate-700">
+                  ยังไม่มีนักศึกษาในระบบ
+                </p>
+                <p className="text-xs text-slate-500">
+                  กดปุ่มด้านล่างเพื่อเพิ่มนักศึกษาคนแรกเข้าสู่กลุ่มวิจัย
+                </p>
+                <button
+                  type="button"
+                  onClick={openAddStudentModal}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                >
+                  <Plus className="h-4 w-4" />
+                  เพิ่มนักศึกษาใหม่
+                </button>
               </div>
             ) : (
               <>
@@ -703,39 +814,53 @@ export default function AdvisorPanelClient({
                     </div>
                   </div>
 
-                  {/* Status & Co-Advisor Row */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Status + Advisor + Co-Advisor Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         สถานะความก้าวหน้า
                       </label>
                       <select
                         value={status}
                         onChange={(e) => setStatus(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                       >
-                        <option value="ON_TRACK">ตามแผนที่กำหนด (On Track)</option>
-                        <option value="NEEDS_ATTENTION">
-                          ต้องติดตามใกล้ชิด (Needs Attention)
-                        </option>
-                        <option value="AT_RISK">ล่าช้ากว่าแผน (At Risk)</option>
-                        <option value="COMPLETED">
-                          พร้อมสอบ / เสร็จสมบูรณ์ (Completed)
-                        </option>
+                        <option value="ON_TRACK">ตามแผนที่กำหนด</option>
+                        <option value="NEEDS_ATTENTION">ต้องติดตามใกล้ชิด</option>
+                        <option value="AT_RISK">ล่าช้ากว่าแผน</option>
+                        <option value="COMPLETED">พร้อมสอบ / เสร็จสมบูรณ์</option>
                       </select>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                        อาจารย์ที่ปรึกษาร่วมที่ดูแล (Co-Advisor)
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                        อาจารย์ที่ปรึกษาหลัก
+                      </label>
+                      <select
+                        value={advisorId}
+                        onChange={(e) => setAdvisorId(e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                      >
+                        <option value="">-- ยังไม่ระบุ --</option>
+                        {advisorsList.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                        อาจารย์ที่ปรึกษาร่วม
                       </label>
                       <select
                         value={coAdvisorId}
                         onChange={(e) => setCoAdvisorId(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                       >
-                        <option value="">-- ยังไม่ระบุอาจารย์ที่ปรึกษาร่วม --</option>
-                        {coAdvisors.map((ca) => (
+                        <option value="">-- ยังไม่ระบุ --</option>
+                        {coAdvisorsList.map((ca) => (
                           <option key={ca.id} value={ca.id}>
                             {ca.name}
                           </option>
@@ -845,7 +970,7 @@ export default function AdvisorPanelClient({
                 รายชื่อนักศึกษาปริญญาโททั้งหมด ({theses.length} คน)
               </h2>
               <p className="text-xs text-slate-500">
-                เพิ่มนักศึกษาใหม่ แก้ไขหัวข้อวิจัย มอบหมาย Co-Advisor หรือลบรายชื่อออกจากกลุ่ม
+                เพิ่มนักศึกษาใหม่ แก้ไขหัวข้อวิจัย มอบหมายอาจารย์ที่ปรึกษาหลัก / ที่ปรึกษาร่วม หรือลบรายชื่อ
               </p>
             </div>
             <button
@@ -858,107 +983,135 @@ export default function AdvisorPanelClient({
             </button>
           </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[820px]">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                    <th className="py-3.5 px-4">รหัส / ชื่อนักศึกษา</th>
-                    <th className="py-3.5 px-4">หัวข้อวิทยานิพนธ์ & สาขา</th>
-                    <th className="py-3.5 px-4">อาจารย์ที่ปรึกษาร่วม</th>
-                    <th className="py-3.5 px-3 text-center">เฉลี่ยรวม</th>
-                    <th className="py-3.5 px-4 text-right">จัดการ</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
-                  {theses.map((t) => (
-                    <tr key={t.id} className="hover:bg-slate-50/70">
-                      <td className="py-3.5 px-4">
-                        <p className="font-bold text-sm text-slate-900">
-                          {t.student.name}
-                        </p>
-                        <p className="text-slate-500">
-                          {t.student.studentCode || "-"} · {t.student.email}
-                        </p>
-                      </td>
-                      <td className="py-3.5 px-4 max-w-md">
-                        <p className="font-medium text-slate-800 line-clamp-2">
-                          {t.titleTh}
-                        </p>
-                        <span className="mt-1 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
-                          {t.researchArea}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-slate-600">
-                        {t.coAdvisor ? t.coAdvisor.name : "-"}
-                      </td>
-                      <td className="py-3.5 px-3 text-center">
-                        <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-sm font-bold text-indigo-700 tabular-nums">
-                          {t.averageProgress}%
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              selectStudentForProgress(t);
-                              setActiveTab("progress");
-                            }}
-                            className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-100"
-                          >
-                            ปรับ %
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditStudentModal(t)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
-                          >
-                            <Edit3 className="h-3.5 w-3.5" />
-                            แก้ไข
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteStudent(t)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-100"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            ลบ
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {theses.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
+              <p className="text-sm font-semibold text-slate-700">
+                ยังไม่มีรายชื่อนักศึกษาในระบบ
+              </p>
+              <p className="text-xs text-slate-500">
+                {isAdmin && advisorsList.length === 0
+                  ? "แนะนำให้สร้างบัญชีอาจารย์ที่ปรึกษาหลักในแท็บ 'อาจารย์ & ผู้ใช้ระบบ' ก่อน หรือเริ่มเพิ่มนักศึกษาตอนนี้เลยก็ได้"
+                  : "กดปุ่ม 'เพิ่มนักศึกษาใหม่' เพื่อเพิ่มนักศึกษาและสร้างบัญชีเข้าใช้งานให้นักศึกษา"}
+              </p>
+              <button
+                type="button"
+                onClick={openAddStudentModal}
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                <Plus className="h-4 w-4" />
+                เพิ่มนักศึกษาคนแรก
+              </button>
             </div>
-          </div>
+          ) : (
+            <div className="rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[880px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                      <th className="py-3.5 px-4">รหัส / ชื่อนักศึกษา</th>
+                      <th className="py-3.5 px-4">หัวข้อวิทยานิพนธ์ & สาขา</th>
+                      <th className="py-3.5 px-4">ที่ปรึกษาหลัก / ร่วม</th>
+                      <th className="py-3.5 px-3 text-center">เฉลี่ยรวม</th>
+                      <th className="py-3.5 px-4 text-right">จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs">
+                    {theses.map((t) => (
+                      <tr key={t.id} className="hover:bg-slate-50/70">
+                        <td className="py-3.5 px-4">
+                          <p className="font-bold text-sm text-slate-900">
+                            {t.student.name}
+                          </p>
+                          <p className="text-slate-500">
+                            {t.student.studentCode || "-"} · {t.student.email}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 max-w-md">
+                          <p className="font-medium text-slate-800 line-clamp-2">
+                            {t.titleTh}
+                          </p>
+                          <span className="mt-1 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                            {t.researchArea}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-600 space-y-0.5">
+                          <p>
+                            <span className="text-slate-400">หลัก:</span>{" "}
+                            {t.advisor ? t.advisor.name : "-"}
+                          </p>
+                          <p>
+                            <span className="text-slate-400">ร่วม:</span>{" "}
+                            {t.coAdvisor ? t.coAdvisor.name : "-"}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-3 text-center">
+                          <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-sm font-bold text-indigo-700 tabular-nums">
+                            {t.averageProgress}%
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                selectStudentForProgress(t);
+                                setActiveTab("progress");
+                              }}
+                              className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 font-semibold text-indigo-700 hover:bg-indigo-100"
+                            >
+                              ปรับ %
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditStudentModal(t)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-100"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                              แก้ไข
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStudent(t)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              ลบ
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* ================================================================= */}
-      {/* TAB 3: USER & CO-ADVISOR MANAGEMENT                               */}
+      {/* TAB 3: USER & ROLE MANAGEMENT (ADMIN ONLY)                        */}
       {/* ================================================================= */}
-      {activeTab === "users" && (
+      {activeTab === "users" && isAdmin && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Create Co-Advisor / Admin Form */}
+          {/* Create Advisor / Co-Advisor / Admin Form */}
           <form
             onSubmit={handleCreateUser}
             className="lg:col-span-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4"
           >
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <UserPlus className="h-4 w-4 text-teal-600" />
-                สร้างบัญชีอาจารย์ที่ปรึกษาร่วม / ผู้ใช้
+                <UserPlus className="h-4 w-4 text-purple-700" />
+                สร้างบัญชีอาจารย์ / ผู้ดูแลระบบ
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                สร้างบัญชีให้ Co-Advisor หรือผู้ดูแลร่วมเข้ามาดูความคืบหน้าและให้ข้อเสนอแนะได้ทันที
+                สร้างบัญชีให้อาจารย์ที่ปรึกษาหลัก อาจารย์ที่ปรึกษาร่วม หรือ Admin เพิ่มเติม (สำหรับนักศึกษาให้เพิ่มในแท็บ &ldquo;นักศึกษา&rdquo; เพื่อสร้างหัวข้อวิจัยควบคู่กัน)
               </p>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                ชื่อ-นามสกุล (พร้อมตำแหน่งทางวิชาการ)
+                ชื่อ-นามสกุล (พร้อมตำแหน่งทางวิชาการ) *
               </label>
               <input
                 type="text"
@@ -967,14 +1120,14 @@ export default function AdvisorPanelClient({
                 onChange={(e) =>
                   setNewUserForm({ ...newUserForm, name: e.target.value })
                 }
-                placeholder="เช่น ผศ.ดร.สุรชัย วิจัยดี"
+                placeholder="เช่น รศ.ดร.สมชาย วิทยาการ"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                อีเมลสำหรับเข้าสู่ระบบ
+                อีเมลสำหรับเข้าสู่ระบบ *
               </label>
               <input
                 type="email"
@@ -983,14 +1136,14 @@ export default function AdvisorPanelClient({
                 onChange={(e) =>
                   setNewUserForm({ ...newUserForm, email: e.target.value })
                 }
-                placeholder="coadvisor@university.ac.th"
+                placeholder="advisor@university.ac.th"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                รหัสผ่านเริ่มต้น (อย่างน้อย 6 ตัวอักษร)
+                รหัสผ่านเริ่มต้น (อย่างน้อย 6 ตัวอักษร) *
               </label>
               <input
                 type="text"
@@ -1000,6 +1153,7 @@ export default function AdvisorPanelClient({
                 onChange={(e) =>
                   setNewUserForm({ ...newUserForm, password: e.target.value })
                 }
+                placeholder="กำหนดรหัสผ่านเริ่มต้น"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               />
             </div>
@@ -1018,12 +1172,11 @@ export default function AdvisorPanelClient({
                 }
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               >
+                <option value="ADVISOR">อาจารย์ที่ปรึกษาหลัก (Advisor)</option>
                 <option value="CO_ADVISOR">
                   อาจารย์ที่ปรึกษาร่วม (Co-Advisor)
                 </option>
-                <option value="ADVISOR">
-                  อาจารย์ที่ปรึกษาหลัก / ผู้ดูแลระบบ (Advisor)
-                </option>
+                <option value="ADMIN">ผู้ดูแลระบบ (System Admin)</option>
               </select>
             </div>
 
@@ -1044,7 +1197,7 @@ export default function AdvisorPanelClient({
             <button
               type="submit"
               disabled={creatingUser}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50 transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-purple-700 py-2.5 text-sm font-semibold text-white hover:bg-purple-800 disabled:opacity-50 transition-colors"
             >
               <UserPlus className="h-4 w-4" />
               {creatingUser ? "กำลังสร้างบัญชี..." : "สร้างบัญชีผู้ใช้"}
@@ -1053,17 +1206,26 @@ export default function AdvisorPanelClient({
 
           {/* All Users Table */}
           <div className="lg:col-span-8 rounded-2xl border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-            <div className="border-b border-slate-100 px-5 py-4">
-              <h2 className="text-base font-bold text-slate-900">
-                บัญชีผู้ใช้ทั้งหมดในระบบ ({users.length} บัญชี)
-              </h2>
-              <p className="text-xs text-slate-500">
-                จัดการสิทธิ์ผู้ใช้งานแต่ละระดับ (อาจารย์ที่ปรึกษาหลัก, อาจารย์ที่ปรึกษาร่วม, นักศึกษา)
-              </p>
+            <div className="border-b border-slate-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  บัญชีผู้ใช้ทั้งหมดในระบบ ({users.length} บัญชี)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  แยกสิทธิ์ชัดเจน 4 ระดับ: Admin, อาจารย์ที่ปรึกษาหลัก, อาจารย์ที่ปรึกษาร่วม, นักศึกษา
+                </p>
+              </div>
+              <Link
+                href="/account"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                เปลี่ยนรหัสผ่าน Admin ของฉัน
+              </Link>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse min-w-[640px]">
+              <table className="w-full text-left border-collapse min-w-[660px]">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                     <th className="py-3 px-4">ชื่อ-นามสกุล / อีเมล</th>
@@ -1083,7 +1245,7 @@ export default function AdvisorPanelClient({
                               {u.name}
                             </span>
                             {isSelf && (
-                              <span className="rounded-full bg-indigo-100 px-2 py-0 text-[10px] font-semibold text-indigo-700">
+                              <span className="rounded-full bg-purple-100 px-2 py-0 text-[10px] font-semibold text-purple-800">
                                 คุณ
                               </span>
                             )}
@@ -1107,8 +1269,9 @@ export default function AdvisorPanelClient({
                               }
                               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
                             >
+                              <option value="ADMIN">ผู้ดูแลระบบ (Admin)</option>
                               <option value="ADVISOR">
-                                อาจารย์ที่ปรึกษาหลัก (Admin)
+                                อาจารย์ที่ปรึกษาหลัก (Advisor)
                               </option>
                               <option value="CO_ADVISOR">
                                 อาจารย์ที่ปรึกษาร่วม (Co-Advisor)
@@ -1118,29 +1281,45 @@ export default function AdvisorPanelClient({
                           )}
                         </td>
                         <td className="py-3 px-4 text-slate-500">
+                          {u.role === "ADVISOR" && (
+                            <span>
+                              ที่ปรึกษาหลัก {u._count?.advisedTheses ?? 0} คน
+                            </span>
+                          )}
                           {u.role === "CO_ADVISOR" && (
                             <span>
-                              ดูแลนักศึกษา {u._count?.coAdvisedTheses ?? 0} คน ·{" "}
+                              ที่ปรึกษาร่วม {u._count?.coAdvisedTheses ?? 0} คน ·{" "}
                               {u._count?.comments ?? 0} ข้อเสนอแนะ
                             </span>
                           )}
                           {u.role === "STUDENT" && (
                             <span>รหัส {u.studentCode || "-"}</span>
                           )}
-                          {u.role === "ADVISOR" && (
-                            <span>{u.department || "ผู้ดูแลระบบหลัก"}</span>
+                          {u.role === "ADMIN" && (
+                            <span>{u.department || "ผู้ดูแลระบบกลาง"}</span>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
                           {!isSelf && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteUser(u)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              ลบ
-                            </button>
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleResetUserPassword(u)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                                title="รีเซ็ตรหัสผ่าน"
+                              >
+                                <KeyRound className="h-3.5 w-3.5" />
+                                รหัสผ่าน
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteUser(u)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                ลบ
+                              </button>
+                            </div>
                           )}
                         </td>
                       </tr>
@@ -1206,7 +1385,7 @@ export default function AdvisorPanelClient({
                         studentCode: e.target.value,
                       })
                     }
-                    placeholder="เช่น 67101011"
+                    placeholder="เช่น 67101001"
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
@@ -1224,7 +1403,7 @@ export default function AdvisorPanelClient({
                     onChange={(e) =>
                       setStudentForm({ ...studentForm, email: e.target.value })
                     }
-                    placeholder="student@student.ac.th"
+                    placeholder="student@university.ac.th"
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
@@ -1232,11 +1411,12 @@ export default function AdvisorPanelClient({
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     {editingThesis
                       ? "ตั้งรหัสผ่านใหม่ (เว้นว่างหากไม่เปลี่ยน)"
-                      : "รหัสผ่านเริ่มต้น *"}
+                      : "รหัสผ่านเริ่มต้น (อย่างน้อย 6 ตัวอักษร) *"}
                   </label>
                   <input
                     type="text"
                     required={!editingThesis}
+                    minLength={editingThesis ? undefined : 6}
                     value={studentForm.password}
                     onChange={(e) =>
                       setStudentForm({
@@ -1244,13 +1424,15 @@ export default function AdvisorPanelClient({
                         password: e.target.value,
                       })
                     }
-                    placeholder={editingThesis ? "เว้นว่างถ้าไม่เปลี่ยน" : "password123"}
+                    placeholder={
+                      editingThesis ? "เว้นว่างถ้าไม่เปลี่ยน" : "กำหนดรหัสผ่านให้นักศึกษา"
+                    }
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     สาขา / แขนงวิจัย *
@@ -1270,7 +1452,29 @@ export default function AdvisorPanelClient({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    อาจารย์ที่ปรึกษาร่วม (Co-Advisor)
+                    อาจารย์ที่ปรึกษาหลัก
+                  </label>
+                  <select
+                    value={studentForm.advisorId}
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        advisorId: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value="">-- ไม่ระบุ --</option>
+                    {advisorsList.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    อาจารย์ที่ปรึกษาร่วม
                   </label>
                   <select
                     value={studentForm.coAdvisorId}
@@ -1283,7 +1487,7 @@ export default function AdvisorPanelClient({
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   >
                     <option value="">-- ไม่ระบุ --</option>
-                    {coAdvisors.map((ca) => (
+                    {coAdvisorsList.map((ca) => (
                       <option key={ca.id} value={ca.id}>
                         {ca.name}
                       </option>

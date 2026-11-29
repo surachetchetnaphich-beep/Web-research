@@ -12,13 +12,14 @@ model User {
   email        String   @unique
   passwordHash String
   name         String
-  role         String   @default("STUDENT") // ADVISOR | CO_ADVISOR | STUDENT
+  role         String   @default("STUDENT") // ADMIN | ADVISOR | CO_ADVISOR | STUDENT
   studentCode  String?
-  department   String?  @default("วิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ")
+  department   String?  @default("ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   thesis          ThesisProfile?  @relation("StudentThesis")
+  advisedTheses   ThesisProfile[] @relation("MainAdvisorTheses")
   coAdvisedTheses ThesisProfile[] @relation("CoAdvisorTheses")
   meetingNotes    MeetingNote[]
   comments        Comment[]
@@ -27,6 +28,7 @@ model User {
 model ThesisProfile {
   id                String   @id @default(cuid())
   studentId         String   @unique
+  advisorId         String?
   coAdvisorId       String?
   titleTh           String
   titleEn           String?
@@ -46,6 +48,7 @@ model ThesisProfile {
   updatedAt         DateTime @updatedAt
 
   student      User          @relation("StudentThesis", fields: [studentId], references: [id], onDelete: Cascade)
+  advisor      User?         @relation("MainAdvisorTheses", fields: [advisorId], references: [id], onDelete: SetNull)
   coAdvisor    User?         @relation("CoAdvisorTheses", fields: [coAdvisorId], references: [id], onDelete: SetNull)
   meetingNotes MeetingNote[]
   comments     Comment[]

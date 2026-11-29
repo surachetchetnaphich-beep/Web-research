@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdvisorOrAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   calculateAverageProgress,
@@ -27,6 +27,14 @@ export async function GET(
           name: true,
           email: true,
           studentCode: true,
+          department: true,
+        },
+      },
+      advisor: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
           department: true,
         },
       },
@@ -105,7 +113,7 @@ export async function PATCH(
   try {
     const body = await request.json();
 
-    // Role 1: STUDENT — can ONLY edit their own profile/notes/idea/methodology; CANNOT edit % progress
+    // Role: STUDENT — can ONLY edit their own profile/notes/idea/methodology; CANNOT edit % progress
     if (session.role === "STUDENT") {
       if (existing.studentId !== session.id) {
         return NextResponse.json(
@@ -122,11 +130,11 @@ export async function PATCH(
         "chapter5",
         "nextAction",
         "status",
+        "advisorId",
         "coAdvisorId",
         "meetingNoteSummary",
       ];
-      const attemptedForbidden = forbiddenKeys.some((k) => k in body);
-      if (attemptedForbidden) {
+      if (forbiddenKeys.some((k) => k in body)) {
         return NextResponse.json(
           { error: "นักศึกษาไม่สามารถแก้ไขเปอร์เซ็นต์ความคืบหน้าหรือข้อมูลส่วนของอาจารย์ได้" },
           { status: 403 }
@@ -179,6 +187,9 @@ export async function PATCH(
                 department: true,
               },
             },
+            advisor: {
+              select: { id: true, name: true, email: true, department: true },
+            },
             coAdvisor: {
               select: { id: true, name: true, email: true, department: true },
             },
@@ -202,15 +213,14 @@ export async function PATCH(
       });
     }
 
-    // Role 2: CO_ADVISOR — cannot edit thesis profile or progress
-    if (session.role !== "ADVISOR") {
+    // Only ADMIN or ADVISOR can update thesis progress / management fields
+    if (!isAdvisorOrAdmin(session.role)) {
       return NextResponse.json(
         { error: "คุณไม่มีสิทธิ์แก้ไขข้อมูลความคืบหน้าวิทยานิพนธ์" },
         { status: 403 }
       );
     }
 
-    // Role 3: ADVISOR — full update + automatic timestamp + optional meeting note
     const nextChapters = {
       chapter1:
         body.chapter1 !== undefined
@@ -238,7 +248,6 @@ export async function PATCH(
     const now = new Date();
 
     const updated = await prisma.$transaction(async (tx) => {
-      // Update student user info if provided
       const userUpdateData: {
         name?: string;
         email?: string;
@@ -306,6 +315,10 @@ export async function PATCH(
               : existing.nextAction,
           status:
             typeof body.status === "string" ? body.status : existing.status,
+          advisorId:
+            body.advisorId !== undefined
+              ? body.advisorId || null
+              : existing.advisorId,
           coAdvisorId:
             body.coAdvisorId !== undefined
               ? body.coAdvisorId || null
@@ -314,7 +327,6 @@ export async function PATCH(
         },
       });
 
-      // Optionally create a timestamped meeting note
       if (
         typeof body.meetingNoteSummary === "string" &&
         body.meetingNoteSummary.trim().length > 0
@@ -342,6 +354,9 @@ export async function PATCH(
               studentCode: true,
               department: true,
             },
+          },
+          advisor: {
+            select: { id: true, name: true, email: true, department: true },
           },
           coAdvisor: {
             select: { id: true, name: true, email: true, department: true },
@@ -387,9 +402,9 @@ export async function DELETE(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "ADVISOR") {
+  if (!isAdvisorOrAdmin(session.role)) {
     return NextResponse.json(
-      { error: "เฉพาะอาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถลบนักศึกษาได้" },
+      { error: "เฉพาะผู้ดูแลระบบหรืออาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถลบนักศึกษาได้" },
       { status: 403 }
     );
   }

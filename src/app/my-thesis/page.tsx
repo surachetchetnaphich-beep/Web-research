@@ -27,6 +27,14 @@ export default async function MyThesisPage() {
               department: true,
             },
           },
+          advisor: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              department: true,
+            },
+          },
           coAdvisor: {
             select: {
               id: true,

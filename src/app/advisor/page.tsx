@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { calculateAverageProgress } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import AdvisorPanelClient from "@/components/AdvisorPanelClient";
-import type { AuthUser, ManagedUser, ThesisItem } from "@/types/thesis";
+import type { AuthUser, FacultyBrief, ManagedUser, ThesisItem } from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
 
@@ -13,75 +13,98 @@ export default async function AdvisorPage(props: {
 }) {
   const session = await getCurrentUser();
   if (!session) redirect("/login");
-  if (session.role !== "ADVISOR") redirect("/");
+  if (session.role !== "ADMIN" && session.role !== "ADVISOR") redirect("/");
 
   const searchParams = await props.searchParams;
+  const isAdmin = session.role === "ADMIN";
 
-  const [dbUser, thesesRaw, usersRaw] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: session.id },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        studentCode: true,
-        department: true,
-      },
-    }),
-    prisma.thesisProfile.findMany({
-      include: {
-        student: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            studentCode: true,
-            department: true,
+  const [dbUser, thesesRaw, advisorsRaw, coAdvisorsRaw, usersRaw] =
+    await Promise.all([
+      prisma.user.findUnique({
+        where: { id: session.id },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          studentCode: true,
+          department: true,
+        },
+      }),
+      prisma.thesisProfile.findMany({
+        include: {
+          student: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              studentCode: true,
+              department: true,
+            },
+          },
+          advisor: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              department: true,
+            },
+          },
+          coAdvisor: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              department: true,
+            },
+          },
+          meetingNotes: {
+            include: {
+              author: { select: { id: true, name: true, role: true } },
+            },
+            orderBy: { meetingDate: "desc" },
+          },
+          _count: {
+            select: { comments: true, meetingNotes: true },
           },
         },
-        coAdvisor: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            department: true,
-          },
-        },
-        meetingNotes: {
-          include: {
-            author: { select: { id: true, name: true, role: true } },
-          },
-          orderBy: { meetingDate: "desc" },
-        },
-        _count: {
-          select: { comments: true, meetingNotes: true },
-        },
-      },
-      orderBy: [{ student: { studentCode: "asc" } }],
-    }),
-    prisma.user.findMany({
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        studentCode: true,
-        department: true,
-        createdAt: true,
-        thesis: {
-          select: { id: true, titleTh: true },
-        },
-        _count: {
-          select: {
-            coAdvisedTheses: true,
-            comments: true,
-          },
-        },
-      },
-      orderBy: [{ role: "asc" }, { name: "asc" }],
-    }),
-  ]);
+        orderBy: [{ student: { studentCode: "asc" } }],
+      }),
+      prisma.user.findMany({
+        where: { role: "ADVISOR" },
+        select: { id: true, name: true, email: true, department: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.user.findMany({
+        where: { role: "CO_ADVISOR" },
+        select: { id: true, name: true, email: true, department: true },
+        orderBy: { name: "asc" },
+      }),
+      isAdmin
+        ? prisma.user.findMany({
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              role: true,
+              studentCode: true,
+              department: true,
+              createdAt: true,
+              thesis: {
+                select: { id: true, titleTh: true },
+              },
+              _count: {
+                select: {
+                  advisedTheses: true,
+                  coAdvisedTheses: true,
+                  comments: true,
+                },
+              },
+            },
+            orderBy: [{ role: "asc" }, { name: "asc" }],
+          })
+        : Promise.resolve([]),
+    ]);
 
   if (!dbUser) redirect("/login");
 
@@ -89,7 +112,7 @@ export default async function AdvisorPage(props: {
     id: dbUser.id,
     email: dbUser.email,
     name: dbUser.name,
-    role: "ADVISOR",
+    role: dbUser.role as AuthUser["role"],
     studentCode: dbUser.studentCode,
     department: dbUser.department,
   };
@@ -106,6 +129,9 @@ export default async function AdvisorPage(props: {
     })),
   }));
 
+  const advisors: FacultyBrief[] = advisorsRaw;
+  const coAdvisors: FacultyBrief[] = coAdvisorsRaw;
+
   const users: ManagedUser[] = usersRaw.map((u) => ({
     ...u,
     role: u.role as ManagedUser["role"],
@@ -120,6 +146,8 @@ export default async function AdvisorPage(props: {
           currentUser={user}
           initialTheses={theses}
           initialUsers={users}
+          initialAdvisors={advisors}
+          initialCoAdvisors={coAdvisors}
           initialSelectedThesisId={searchParams.student}
           initialTab={searchParams.tab}
         />

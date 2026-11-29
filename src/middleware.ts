@@ -40,8 +40,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Role-based page guards
-  if (pathname.startsWith("/advisor") && user.role !== "ADVISOR") {
+  // Role-based page guards: ADMIN and ADVISOR can access /advisor
+  if (
+    pathname.startsWith("/advisor") &&
+    user.role !== "ADMIN" &&
+    user.role !== "ADVISOR"
+  ) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 

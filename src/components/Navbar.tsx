@@ -9,6 +9,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Settings,
+  Shield,
   SlidersHorizontal,
   UserCheck,
   X,
@@ -35,9 +37,12 @@ export default function Navbar({ user }: NavbarProps) {
     },
     {
       href: "/advisor",
-      label: "จัดการความคืบหน้า (อาจารย์)",
-      icon: SlidersHorizontal,
-      show: user.role === "ADVISOR",
+      label:
+        user.role === "ADMIN"
+          ? "แผงควบคุมผู้ดูแลระบบ (Admin)"
+          : "จัดการความคืบหน้า (อาจารย์)",
+      icon: user.role === "ADMIN" ? Shield : SlidersHorizontal,
+      show: user.role === "ADMIN" || user.role === "ADVISOR",
     },
     {
       href: "/my-thesis",
@@ -105,8 +110,16 @@ export default function Navbar({ user }: NavbarProps) {
           </div>
 
           {/* Right User Panel */}
-          <div className="hidden md:flex items-center gap-3">
-            <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5">
+          <div className="hidden md:flex items-center gap-2.5">
+            <Link
+              href="/account"
+              title="ตั้งค่าบัญชีและเปลี่ยนรหัสผ่าน"
+              className={`flex items-center gap-2.5 rounded-xl border px-3 py-1.5 transition-colors ${
+                pathname === "/account"
+                  ? "border-indigo-300 bg-indigo-50/70"
+                  : "border-slate-200 bg-slate-50/70 hover:border-indigo-200 hover:bg-indigo-50/40"
+              }`}
+            >
               <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
                 <UserCheck className="h-4 w-4" />
               </div>
@@ -122,7 +135,8 @@ export default function Navbar({ user }: NavbarProps) {
                   {getRoleLabel(user.role)}
                 </span>
               </div>
-            </div>
+              <Settings className="h-3.5 w-3.5 text-slate-400 ml-0.5" />
+            </Link>
 
             <button
               type="button"
@@ -187,6 +201,19 @@ export default function Navbar({ user }: NavbarProps) {
                 </Link>
               );
             })}
+
+            <Link
+              href="/account"
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                pathname === "/account"
+                  ? "bg-indigo-50 text-indigo-700"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              <Settings className="h-4 w-4" />
+              ตั้งค่าบัญชีและรหัสผ่าน
+            </Link>
           </div>
 
           <button

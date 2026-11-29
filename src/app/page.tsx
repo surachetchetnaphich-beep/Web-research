@@ -38,6 +38,14 @@ export default async function HomePage() {
             department: true,
           },
         },
+        advisor: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
         coAdvisor: {
           select: {
             id: true,

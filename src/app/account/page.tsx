@@ -1,0 +1,47 @@
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import Navbar from "@/components/Navbar";
+import AccountSettingsClient from "@/components/AccountSettingsClient";
+import type { AuthUser } from "@/types/thesis";
+
+export const dynamic = "force-dynamic";
+
+export default async function AccountPage() {
+  const session = await getCurrentUser();
+  if (!session) redirect("/login");
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.id },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      studentCode: true,
+      department: true,
+      thesis: { select: { id: true } },
+    },
+  });
+
+  if (!dbUser) redirect("/login");
+
+  const user: AuthUser = {
+    id: dbUser.id,
+    email: dbUser.email,
+    name: dbUser.name,
+    role: dbUser.role as AuthUser["role"],
+    studentCode: dbUser.studentCode,
+    department: dbUser.department,
+    thesisId: dbUser.thesis?.id ?? null,
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      <Navbar user={user} />
+      <main className="flex-1 mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <AccountSettingsClient user={user} />
+      </main>
+    </div>
+  );
+}

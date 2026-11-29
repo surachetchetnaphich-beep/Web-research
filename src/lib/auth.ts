@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
-export type UserRole = "ADVISOR" | "CO_ADVISOR" | "STUDENT";
+export type UserRole = "ADMIN" | "ADVISOR" | "CO_ADVISOR" | "STUDENT";
 
 export interface SessionUser {
   id: string;
@@ -61,28 +61,6 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return verifySessionToken(token);
 }
 
-export function getRoleLabel(role: string): string {
-  switch (role) {
-    case "ADVISOR":
-      return "อาจารย์ที่ปรึกษาหลัก (Admin)";
-    case "CO_ADVISOR":
-      return "อาจารย์ที่ปรึกษาร่วม";
-    case "STUDENT":
-      return "นักศึกษาปริญญาโท";
-    default:
-      return role;
-  }
-}
-
-export function getRoleBadgeColor(role: string): string {
-  switch (role) {
-    case "ADVISOR":
-      return "bg-indigo-100 text-indigo-800 border-indigo-200";
-    case "CO_ADVISOR":
-      return "bg-teal-100 text-teal-800 border-teal-200";
-    case "STUDENT":
-      return "bg-slate-100 text-slate-700 border-slate-200";
-    default:
-      return "bg-gray-100 text-gray-700 border-gray-200";
-  }
+export function isAdvisorOrAdmin(role: string): boolean {
+  return role === "ADMIN" || role === "ADVISOR";
 }

@@ -11,9 +11,13 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (session.role !== "ADVISOR" && session.role !== "CO_ADVISOR") {
+  if (
+    session.role !== "ADMIN" &&
+    session.role !== "ADVISOR" &&
+    session.role !== "CO_ADVISOR"
+  ) {
     return NextResponse.json(
-      { error: "เฉพาะอาจารย์ที่ปรึกษาและอาจารย์ที่ปรึกษาร่วมเท่านั้นที่สามารถเพิ่มข้อเสนอแนะได้" },
+      { error: "เฉพาะอาจารย์ที่ปรึกษา อาจารย์ที่ปรึกษาร่วม หรือผู้ดูแลระบบเท่านั้นที่สามารถเพิ่มข้อเสนอแนะได้" },
       { status: 403 }
     );
   }

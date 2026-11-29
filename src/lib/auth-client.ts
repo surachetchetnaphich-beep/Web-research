@@ -1,7 +1,9 @@
 export function getRoleLabel(role: string): string {
   switch (role) {
+    case "ADMIN":
+      return "ผู้ดูแลระบบ (Admin)";
     case "ADVISOR":
-      return "อาจารย์ที่ปรึกษาหลัก (Admin)";
+      return "อาจารย์ที่ปรึกษาหลัก";
     case "CO_ADVISOR":
       return "อาจารย์ที่ปรึกษาร่วม";
     case "STUDENT":
@@ -13,6 +15,8 @@ export function getRoleLabel(role: string): string {
 
 export function getRoleBadgeColor(role: string): string {
   switch (role) {
+    case "ADMIN":
+      return "bg-purple-100 text-purple-800 border-purple-200";
     case "ADVISOR":
       return "bg-indigo-100 text-indigo-800 border-indigo-200";
     case "CO_ADVISOR":

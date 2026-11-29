@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+const VALID_ROLES = ["ADMIN", "ADVISOR", "CO_ADVISOR", "STUDENT"];
+
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -11,9 +13,9 @@ export async function PATCH(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "ADVISOR") {
+  if (session.role !== "ADMIN") {
     return NextResponse.json(
-      { error: "เฉพาะอาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถแก้ไขสิทธิ์ผู้ใช้ได้" },
+      { error: "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถแก้ไขสิทธิ์ผู้ใช้ได้" },
       { status: 403 }
     );
   }
@@ -52,13 +54,10 @@ export async function PATCH(
       }
       updateData.email = normalized;
     }
-    if (
-      typeof body.role === "string" &&
-      ["ADVISOR", "CO_ADVISOR", "STUDENT"].includes(body.role)
-    ) {
-      if (existing.id === session.id && body.role !== "ADVISOR") {
+    if (typeof body.role === "string" && VALID_ROLES.includes(body.role)) {
+      if (existing.id === session.id && body.role !== "ADMIN") {
         return NextResponse.json(
-          { error: "ไม่สามารถลดสิทธิ์บัญชีของตนเองได้" },
+          { error: "ไม่สามารถลดสิทธิ์บัญชี Admin ที่กำลังใช้งานอยู่ได้" },
           { status: 400 }
         );
       }
@@ -106,9 +105,9 @@ export async function DELETE(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "ADVISOR") {
+  if (session.role !== "ADMIN") {
     return NextResponse.json(
-      { error: "เฉพาะอาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถลบบัญชีผู้ใช้ได้" },
+      { error: "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถลบบัญชีผู้ใช้ได้" },
       { status: 403 }
     );
   }

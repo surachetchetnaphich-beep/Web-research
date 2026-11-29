@@ -1,4 +1,4 @@
-export type UserRole = "ADVISOR" | "CO_ADVISOR" | "STUDENT";
+export type UserRole = "ADMIN" | "ADVISOR" | "CO_ADVISOR" | "STUDENT";
 
 export interface AuthUser {
   id: string;
@@ -10,7 +10,7 @@ export interface AuthUser {
   thesisId?: string | null;
 }
 
-export interface CoAdvisorBrief {
+export interface FacultyBrief {
   id: string;
   name: string;
   email: string;
@@ -56,6 +56,7 @@ export interface CommentItem {
 export interface ThesisItem {
   id: string;
   studentId: string;
+  advisorId?: string | null;
   coAdvisorId?: string | null;
   titleTh: string;
   titleEn?: string | null;
@@ -74,7 +75,8 @@ export interface ThesisItem {
   lastAdvisorUpdate: string;
   updatedAt: string;
   student: StudentBrief;
-  coAdvisor?: CoAdvisorBrief | null;
+  advisor?: FacultyBrief | null;
+  coAdvisor?: FacultyBrief | null;
   _count?: {
     comments: number;
     meetingNotes: number;
@@ -96,6 +98,7 @@ export interface ManagedUser {
     titleTh: string;
   } | null;
   _count?: {
+    advisedTheses: number;
     coAdvisedTheses: number;
     comments: number;
   };

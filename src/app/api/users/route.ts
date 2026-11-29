@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+const VALID_ROLES = ["ADMIN", "ADVISOR", "CO_ADVISOR", "STUDENT"];
+
 export async function GET(request: NextRequest) {
   const session = await getCurrentUser();
   if (!session) {
@@ -12,11 +14,11 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const roleFilter = searchParams.get("role");
 
-  // Non-advisors may only query basic list of CO_ADVISORs for display/filter
-  if (session.role !== "ADVISOR") {
-    if (roleFilter === "CO_ADVISOR") {
-      const coAdvisors = await prisma.user.findMany({
-        where: { role: "CO_ADVISOR" },
+  // Non-admins may only query basic faculty lists (ADVISOR / CO_ADVISOR) for dropdowns
+  if (session.role !== "ADMIN") {
+    if (roleFilter === "CO_ADVISOR" || roleFilter === "ADVISOR") {
+      const faculty = await prisma.user.findMany({
+        where: { role: roleFilter },
         select: {
           id: true,
           name: true,
@@ -26,10 +28,10 @@ export async function GET(request: NextRequest) {
         },
         orderBy: { name: "asc" },
       });
-      return NextResponse.json({ users: coAdvisors });
+      return NextResponse.json({ users: faculty });
     }
     return NextResponse.json(
-      { error: "เฉพาะอาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถดูรายชื่อผู้ใช้ทั้งหมดได้" },
+      { error: "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถดูรายชื่อผู้ใช้ทั้งหมดได้" },
       { status: 403 }
     );
   }
@@ -52,6 +54,7 @@ export async function GET(request: NextRequest) {
       },
       _count: {
         select: {
+          advisedTheses: true,
           coAdvisedTheses: true,
           comments: true,
         },
@@ -68,9 +71,9 @@ export async function POST(request: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "ADVISOR") {
+  if (session.role !== "ADMIN") {
     return NextResponse.json(
-      { error: "เฉพาะอาจารย์ที่ปรึกษาหลักเท่านั้นที่สามารถสร้างบัญชีผู้ใช้ได้" },
+      { error: "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถสร้างบัญชีผู้ใช้ได้" },
       { status: 403 }
     );
   }
@@ -80,7 +83,7 @@ export async function POST(request: NextRequest) {
     const name = String(body.name || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "").trim();
-    const role = String(body.role || "CO_ADVISOR");
+    const role = String(body.role || "ADVISOR");
     const department = String(body.department || "").trim();
     const studentCode = body.studentCode ? String(body.studentCode).trim() : null;
 
@@ -91,7 +94,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!["ADVISOR", "CO_ADVISOR", "STUDENT"].includes(role)) {
+    if (!VALID_ROLES.includes(role)) {
       return NextResponse.json({ error: "สิทธิ์ผู้ใช้ไม่ถูกต้อง" }, { status: 400 });
     }
 
