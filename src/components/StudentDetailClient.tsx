@@ -302,6 +302,9 @@ export default function StudentDetailClient({
               manuscriptUrl={initialThesis.manuscriptUrl}
               slidesUrl={initialThesis.slidesUrl}
               repositoryUrl={initialThesis.repositoryUrl}
+              hiddenByPrivacy={initialThesis.linksHiddenByPrivacy}
+              showPrivacyBadge={canComment || isOwnerStudent}
+              isSharedWithPeers={initialThesis.shareLinksWithPeers}
             />
           </section>
 

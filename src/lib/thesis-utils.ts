@@ -186,6 +186,40 @@ export function isInactiveStudent(
   return getDaysSince(lastUpdate) >= thresholdDays;
 }
 
+export function applyPeerLinkPrivacy<
+  T extends {
+    studentId: string;
+    manuscriptUrl?: string | null;
+    slidesUrl?: string | null;
+    repositoryUrl?: string | null;
+    shareLinksWithPeers: boolean;
+  },
+>(
+  thesis: T,
+  viewer: { id: string; role: string },
+  allowPeerLinkSharing: boolean
+): T & { linksHiddenByPrivacy: boolean } {
+  const isPeerStudent =
+    viewer.role === "STUDENT" && thesis.studentId !== viewer.id;
+
+  if (!isPeerStudent) {
+    return { ...thesis, linksHiddenByPrivacy: false };
+  }
+
+  const canSeeLinks = allowPeerLinkSharing && thesis.shareLinksWithPeers;
+  if (canSeeLinks) {
+    return { ...thesis, linksHiddenByPrivacy: false };
+  }
+
+  return {
+    ...thesis,
+    manuscriptUrl: null,
+    slidesUrl: null,
+    repositoryUrl: null,
+    linksHiddenByPrivacy: true,
+  };
+}
+
 export function getProgressColor(percent: number): string {
   if (percent >= 80) return "bg-emerald-500";
   if (percent >= 50) return "bg-indigo-500";

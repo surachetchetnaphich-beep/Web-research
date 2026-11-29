@@ -303,6 +303,7 @@ export default function AdvisorPanelClient({
     manuscriptUrl: "",
     slidesUrl: "",
     repositoryUrl: "",
+    shareLinksWithPeers: false,
   });
   const [savingStudent, setSavingStudent] = useState(false);
 
@@ -327,6 +328,7 @@ export default function AdvisorPanelClient({
       manuscriptUrl: "",
       slidesUrl: "",
       repositoryUrl: "",
+      shareLinksWithPeers: false,
     });
     setStudentModalOpen(true);
   }
@@ -349,6 +351,7 @@ export default function AdvisorPanelClient({
       manuscriptUrl: t.manuscriptUrl || "",
       slidesUrl: t.slidesUrl || "",
       repositoryUrl: t.repositoryUrl || "",
+      shareLinksWithPeers: t.shareLinksWithPeers,
     });
     setStudentModalOpen(true);
   }
@@ -386,6 +389,7 @@ export default function AdvisorPanelClient({
             manuscriptUrl: studentForm.manuscriptUrl,
             slidesUrl: studentForm.slidesUrl,
             repositoryUrl: studentForm.repositoryUrl,
+            shareLinksWithPeers: studentForm.shareLinksWithPeers,
           }),
         });
         const data = await res.json();
@@ -1875,6 +1879,23 @@ export default function AdvisorPanelClient({
                   />
                 </div>
               </div>
+
+              <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={studentForm.shareLinksWithPeers}
+                  onChange={(e) =>
+                    setStudentForm({
+                      ...studentForm,
+                      shareLinksWithPeers: e.target.checked,
+                    })
+                  }
+                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span className="text-xs font-medium text-slate-700">
+                  อนุญาตให้เพื่อนนักศึกษาเห็นลิงก์ร่างเอกสารเหล่านี้ (หากไม่เลือก จะเห็นเฉพาะเจ้าของและอาจารย์)
+                </span>
+              </label>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button

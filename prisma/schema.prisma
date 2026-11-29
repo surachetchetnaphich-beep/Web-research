@@ -40,6 +40,7 @@ model ThesisProfile {
   manuscriptUrl        String?
   slidesUrl            String?
   repositoryUrl        String?
+  shareLinksWithPeers  Boolean   @default(false)
   chapter1             Int       @default(0)
   chapter2             Int       @default(0)
   chapter3             Int       @default(0)
@@ -117,7 +118,8 @@ model SiteSettings {
   siteSubtitle String   @default("ระบบติดตามความคืบหน้าวิทยานิพนธ์ระดับบัณฑิตศึกษา")
   academicTerm String   @default("")
   contactNote  String   @default("หากยังไม่มีบัญชีหรือลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin)")
-  logoUrl      String?
-  accentColor  String   @default("indigo") // indigo | blue | teal | emerald | rose
-  updatedAt    DateTime @updatedAt
+  logoUrl              String?
+  accentColor          String   @default("indigo") // indigo | blue | teal | emerald | rose
+  allowPeerLinkSharing Boolean  @default(true)
+  updatedAt            DateTime @updatedAt
 }

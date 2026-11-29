@@ -80,6 +80,8 @@ export interface ThesisItem extends ThesisMilestones {
   manuscriptUrl?: string | null;
   slidesUrl?: string | null;
   repositoryUrl?: string | null;
+  shareLinksWithPeers: boolean;
+  linksHiddenByPrivacy?: boolean;
   chapter1: number;
   chapter2: number;
   chapter3: number;
@@ -155,4 +157,5 @@ export interface SiteBranding {
   contactNote: string;
   logoUrl?: string | null;
   accentColor: AccentColor;
+  allowPeerLinkSharing: boolean;
 }

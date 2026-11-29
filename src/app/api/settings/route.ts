@@ -32,6 +32,10 @@ export async function PATCH(request: NextRequest) {
     const accentColor = VALID_ACCENTS.includes(String(body.accentColor))
       ? String(body.accentColor)
       : "indigo";
+    const allowPeerLinkSharing =
+      typeof body.allowPeerLinkSharing === "boolean"
+        ? body.allowPeerLinkSharing
+        : true;
 
     if (!siteName) {
       return NextResponse.json(
@@ -58,6 +62,7 @@ export async function PATCH(request: NextRequest) {
           "หากยังไม่มีบัญชีหรือลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin)",
         logoUrl,
         accentColor,
+        allowPeerLinkSharing,
       },
       update: {
         siteName,
@@ -69,6 +74,7 @@ export async function PATCH(request: NextRequest) {
           "หากยังไม่มีบัญชีหรือลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin)",
         logoUrl,
         accentColor,
+        allowPeerLinkSharing,
       },
     });
 
@@ -80,6 +86,7 @@ export async function PATCH(request: NextRequest) {
         contactNote: updated.contactNote,
         logoUrl: updated.logoUrl,
         accentColor: updated.accentColor,
+        allowPeerLinkSharing: updated.allowPeerLinkSharing,
       },
     });
   } catch (error) {

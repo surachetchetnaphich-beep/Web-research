@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   GraduationCap,
   Image as ImageIcon,
+  Lock,
   Palette,
   Save,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import type { AccentColor, SiteBranding } from "@/types/thesis";
@@ -29,6 +31,9 @@ export default function BrandingSettingsPanel({
   const [logoUrl, setLogoUrl] = useState(initialBranding.logoUrl || "");
   const [accentColor, setAccentColor] = useState<AccentColor>(
     initialBranding.accentColor
+  );
+  const [allowPeerLinkSharing, setAllowPeerLinkSharing] = useState(
+    initialBranding.allowPeerLinkSharing
   );
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
@@ -52,6 +57,7 @@ export default function BrandingSettingsPanel({
           contactNote,
           logoUrl,
           accentColor,
+          allowPeerLinkSharing,
         }),
       });
       const data = await res.json();
@@ -193,6 +199,37 @@ export default function BrandingSettingsPanel({
             placeholder="เช่น หากพบปัญหาการใช้งาน ติดต่อ อ.ดร.... หรือ LINE กลุ่มวิจัย"
             className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
+        </div>
+
+        {/* Group Privacy Policy for Student Draft Links */}
+        <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-950">
+            <ShieldCheck className="h-4 w-4 text-amber-700" />
+            นโยบายความเป็นส่วนตัวของลิงก์เอกสารนักศึกษา (ป้องกันการคัดลอกผลงาน)
+          </div>
+          <label className="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-white px-3.5 py-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allowPeerLinkSharing}
+              onChange={(e) => setAllowPeerLinkSharing(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            <div className="space-y-0.5">
+              <p className="text-xs sm:text-sm font-semibold text-slate-800">
+                อนุญาตให้นักศึกษาแต่ละคนเลือกเปิด/ปิดการแชร์ลิงก์เอกสารให้เพื่อนเองได้
+              </p>
+              <p className="text-xs text-slate-500">
+                {allowPeerLinkSharing ? (
+                  "เปิดอยู่: นักศึกษาแต่ละคนตั้งค่าเป็น 'ส่วนตัว' เป็นค่าเริ่มต้น และสามารถกดเปิดแชร์ให้เพื่อนดูเองได้รายบุคคล"
+                ) : (
+                  <span className="inline-flex items-center gap-1 font-semibold text-rose-700">
+                    <Lock className="h-3 w-3" />
+                    ปิดทั้งกลุ่ม: บล็อกไม่ให้นักศึกษาเห็นลิงก์ร่างเอกสารของกันและกันทุกคน (เห็นเฉพาะเจ้าของและอาจารย์เท่านั้น)
+                  </span>
+                )}
+              </p>
+            </div>
+          </label>
         </div>
 
         <div className="flex justify-end pt-3 border-t border-slate-100">

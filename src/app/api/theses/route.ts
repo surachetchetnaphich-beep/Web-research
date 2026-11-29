@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getCurrentUser, isAdvisorOrAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
 import {
+  applyPeerLinkPrivacy,
   calculateAverageProgress,
   clampPercentage,
   normalizeSafeHttpUrl,
@@ -18,49 +20,52 @@ export async function GET(request: NextRequest) {
   const coAdvisorId = searchParams.get("coAdvisorId");
   const advisorId = searchParams.get("advisorId");
 
-  const theses = await prisma.thesisProfile.findMany({
-    where: {
-      ...(coAdvisorId ? { coAdvisorId } : {}),
-      ...(advisorId ? { advisorId } : {}),
-    },
-    include: {
-      student: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          studentCode: true,
-          department: true,
+  const [theses, settings] = await Promise.all([
+    prisma.thesisProfile.findMany({
+      where: {
+        ...(coAdvisorId ? { coAdvisorId } : {}),
+        ...(advisorId ? { advisorId } : {}),
+      },
+      include: {
+        student: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            studentCode: true,
+            department: true,
+          },
+        },
+        advisor: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
+        coAdvisor: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
+        _count: {
+          select: {
+            comments: true,
+            meetingNotes: true,
+          },
         },
       },
-      advisor: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          department: true,
-        },
-      },
-      coAdvisor: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          department: true,
-        },
-      },
-      _count: {
-        select: {
-          comments: true,
-          meetingNotes: true,
-        },
-      },
-    },
-    orderBy: [{ lastAdvisorUpdate: "desc" }],
-  });
+      orderBy: [{ lastAdvisorUpdate: "desc" }],
+    }),
+    getSiteSettings(),
+  ]);
 
   const data = theses.map((t) => ({
-    ...t,
+    ...applyPeerLinkPrivacy(t, session, settings.allowPeerLinkSharing),
     averageProgress: calculateAverageProgress(t),
   }));
 
@@ -168,6 +173,7 @@ export async function POST(request: NextRequest) {
           manuscriptUrl: manuscript.url,
           slidesUrl: slides.url,
           repositoryUrl: repository.url,
+          shareLinksWithPeers: Boolean(body.shareLinksWithPeers),
           chapter1: clampPercentage(body.chapter1 ?? 0),
           chapter2: clampPercentage(body.chapter2 ?? 0),
           chapter3: clampPercentage(body.chapter3 ?? 0),

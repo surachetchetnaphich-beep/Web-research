@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getCurrentUser, isAdvisorOrAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
 import {
+  applyPeerLinkPrivacy,
   calculateAverageProgress,
   clampPercentage,
   normalizeSafeHttpUrl,
@@ -94,9 +96,11 @@ export async function GET(
     );
   }
 
+  const settings = await getSiteSettings();
+
   return NextResponse.json({
     thesis: {
-      ...thesis,
+      ...applyPeerLinkPrivacy(thesis, session, settings.allowPeerLinkSharing),
       averageProgress: calculateAverageProgress(thesis),
     },
   });
@@ -221,6 +225,10 @@ export async function PATCH(
             manuscriptUrl: manuscript.url,
             slidesUrl: slides.url,
             repositoryUrl: repository.url,
+            shareLinksWithPeers:
+              typeof body.shareLinksWithPeers === "boolean"
+                ? body.shareLinksWithPeers
+                : existing.shareLinksWithPeers,
           },
           include: {
             student: {
@@ -376,6 +384,10 @@ export async function PATCH(
           manuscriptUrl: manuscript.url,
           slidesUrl: slides.url,
           repositoryUrl: repository.url,
+          shareLinksWithPeers:
+            typeof body.shareLinksWithPeers === "boolean"
+              ? body.shareLinksWithPeers
+              : existing.shareLinksWithPeers,
           milestoneProposal:
             typeof body.milestoneProposal === "boolean"
               ? body.milestoneProposal

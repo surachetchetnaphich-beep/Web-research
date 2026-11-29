@@ -82,7 +82,10 @@ export default async function MyThesisPage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar user={user} branding={branding} />
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <MyThesisClient initialThesis={thesis} />
+        <MyThesisClient
+          initialThesis={thesis}
+          allowPeerLinkSharing={branding.allowPeerLinkSharing}
+        />
       </main>
     </div>
   );

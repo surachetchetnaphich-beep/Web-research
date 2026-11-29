@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
-import { calculateAverageProgress } from "@/lib/thesis-utils";
+import {
+  applyPeerLinkPrivacy,
+  calculateAverageProgress,
+} from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import DashboardClient from "@/components/DashboardClient";
 import type {
@@ -100,7 +103,7 @@ export default async function HomePage() {
   };
 
   const theses: ThesisItem[] = thesesRaw.map((t) => ({
-    ...t,
+    ...applyPeerLinkPrivacy(t, user, branding.allowPeerLinkSharing),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
     nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
     averageProgress: calculateAverageProgress(t),

@@ -28,6 +28,7 @@ export async function getSiteSettings(): Promise<SiteBranding> {
       contactNote: row.contactNote || DEFAULT_BRANDING.contactNote,
       logoUrl: row.logoUrl || null,
       accentColor,
+      allowPeerLinkSharing: row.allowPeerLinkSharing,
     };
   } catch {
     // Safe fallback during static build or before initial migration

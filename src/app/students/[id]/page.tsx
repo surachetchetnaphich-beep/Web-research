@@ -2,7 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
-import { calculateAverageProgress } from "@/lib/thesis-utils";
+import {
+  applyPeerLinkPrivacy,
+  calculateAverageProgress,
+} from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import StudentDetailClient from "@/components/StudentDetailClient";
 import type { AuthUser, MeetingType, ThesisItem } from "@/types/thesis";
@@ -96,7 +99,7 @@ export default async function StudentDetailPage(props: {
   };
 
   const thesis: ThesisItem = {
-    ...thesisRaw,
+    ...applyPeerLinkPrivacy(thesisRaw, user, branding.allowPeerLinkSharing),
     nextMeetingAt: thesisRaw.nextMeetingAt
       ? thesisRaw.nextMeetingAt.toISOString()
       : null,

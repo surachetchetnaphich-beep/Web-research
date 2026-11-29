@@ -727,6 +727,7 @@ export default function DashboardClient({
                         manuscriptUrl={thesis.manuscriptUrl}
                         slidesUrl={thesis.slidesUrl}
                         repositoryUrl={thesis.repositoryUrl}
+                        hiddenByPrivacy={thesis.linksHiddenByPrivacy}
                       />
 
                       {/* Milestones Checklist */}

@@ -10,9 +10,11 @@ import {
   ClipboardList,
   FileText,
   FolderGit2,
+  Globe,
   Lock,
   Presentation,
   Save,
+  ShieldCheck,
 } from "lucide-react";
 import type { ThesisItem } from "@/types/thesis";
 import { formatThaiDateTime } from "@/lib/thesis-utils";
@@ -25,8 +27,10 @@ import MilestoneChecklist from "@/components/MilestoneChecklist";
 
 export default function MyThesisClient({
   initialThesis,
+  allowPeerLinkSharing = true,
 }: {
   initialThesis: ThesisItem;
+  allowPeerLinkSharing?: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialThesis.student.name);
@@ -42,6 +46,9 @@ export default function MyThesisClient({
   const [slidesUrl, setSlidesUrl] = useState(initialThesis.slidesUrl || "");
   const [repositoryUrl, setRepositoryUrl] = useState(
     initialThesis.repositoryUrl || ""
+  );
+  const [shareLinksWithPeers, setShareLinksWithPeers] = useState(
+    initialThesis.shareLinksWithPeers
   );
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -67,6 +74,7 @@ export default function MyThesisClient({
           manuscriptUrl,
           slidesUrl,
           repositoryUrl,
+          shareLinksWithPeers,
         }),
       });
       const data = await res.json();
@@ -233,6 +241,50 @@ export default function MyThesisClient({
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               />
             </div>
+          </div>
+
+          {/* Peer Privacy Control */}
+          <div className="pt-2 border-t border-indigo-200/60">
+            {!allowPeerLinkSharing ? (
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
+                <span>
+                  <strong>นโยบายความเป็นส่วนตัวของกลุ่มวิจัย:</strong>{" "}
+                  ผู้ดูแลระบบปิดการแชร์ลิงก์เอกสารระหว่างนักศึกษาทั้งกลุ่ม
+                  ลิงก์ที่คุณแนบไว้จะมองเห็นได้เฉพาะตัวคุณและอาจารย์เท่านั้น
+                </span>
+              </div>
+            ) : (
+              <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3 cursor-pointer hover:border-indigo-300 transition-colors">
+                <input
+                  type="checkbox"
+                  checked={shareLinksWithPeers}
+                  onChange={(e) => setShareLinksWithPeers(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs sm:text-sm font-semibold text-slate-800">
+                      อนุญาตให้เพื่อนนักศึกษาในกลุ่มเห็นลิงก์เอกสารเหล่านี้
+                    </span>
+                    {shareLinksWithPeers ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10px] font-semibold text-teal-700">
+                        <Globe className="h-3 w-3" />
+                        เปิดแชร์ให้เพื่อน
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                        <Lock className="h-3 w-3" />
+                        ส่วนตัว (เฉพาะคุณและอาจารย์)
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    หากไม่ติ๊กเลือก (แนะนำเพื่อป้องกันการคัดลอกผลงาน) ลิงก์ร่างเล่ม สไลด์ และโค้ดจะถูกซ่อนจากเพื่อนนักศึกษาคนอื่นอย่างสมบูรณ์ โดยอาจารย์และตัวคุณยังเปิดดูได้ตามปกติ
+                  </p>
+                </div>
+              </label>
+            )}
           </div>
         </div>
 

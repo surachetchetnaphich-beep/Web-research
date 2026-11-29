@@ -7,6 +7,7 @@ export const DEFAULT_BRANDING: SiteBranding = {
   contactNote: "หากยังไม่มีบัญชีหรือลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin)",
   logoUrl: null,
   accentColor: "indigo",
+  allowPeerLinkSharing: true,
 };
 
 export const ACCENT_OPTIONS: {

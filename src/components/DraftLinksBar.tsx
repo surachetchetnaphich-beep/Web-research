@@ -4,6 +4,8 @@ import {
   ExternalLink,
   FileText,
   FolderGit2,
+  Globe,
+  Lock,
   Presentation,
 } from "lucide-react";
 
@@ -12,6 +14,9 @@ interface DraftLinksBarProps {
   slidesUrl?: string | null;
   repositoryUrl?: string | null;
   compact?: boolean;
+  hiddenByPrivacy?: boolean;
+  showPrivacyBadge?: boolean;
+  isSharedWithPeers?: boolean;
 }
 
 export default function DraftLinksBar({
@@ -19,7 +24,22 @@ export default function DraftLinksBar({
   slidesUrl,
   repositoryUrl,
   compact = false,
+  hiddenByPrivacy = false,
+  showPrivacyBadge = false,
+  isSharedWithPeers = false,
 }: DraftLinksBarProps) {
+  if (hiddenByPrivacy) {
+    if (compact) return null;
+    return (
+      <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs sm:text-sm text-slate-600">
+        <Lock className="h-4 w-4 text-slate-500 shrink-0" />
+        <span>
+          ลิงก์เอกสารและไฟล์แนบถูกตั้งค่าเป็นส่วนตัว (มองเห็นได้เฉพาะเจ้าของผลงานและอาจารย์ เพื่อป้องกันการคัดลอกผลงาน)
+        </span>
+      </div>
+    );
+  }
+
   const links = [
     {
       url: manuscriptUrl,
@@ -54,25 +74,47 @@ export default function DraftLinksBar({
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
-      {links.map((item) => {
-        const Icon = item.icon;
-        return (
-          <a
-            key={item.short}
-            href={item.url!}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex items-center gap-1.5 rounded-lg border font-semibold transition-colors ${
-              compact ? "px-2.5 py-1 text-[11px]" : "px-3.5 py-2 text-xs sm:text-sm"
-            } ${item.style}`}
-          >
-            <Icon className={compact ? "h-3 w-3" : "h-4 w-4"} />
-            {compact ? item.short : item.label}
-            <ExternalLink className={compact ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} />
-          </a>
-        );
-      })}
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap gap-2">
+        {links.map((item) => {
+          const Icon = item.icon;
+          return (
+            <a
+              key={item.short}
+              href={item.url!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex items-center gap-1.5 rounded-lg border font-semibold transition-colors ${
+                compact ? "px-2.5 py-1 text-[11px]" : "px-3.5 py-2 text-xs sm:text-sm"
+              } ${item.style}`}
+            >
+              <Icon className={compact ? "h-3 w-3" : "h-4 w-4"} />
+              {compact ? item.short : item.label}
+              <ExternalLink className={compact ? "h-2.5 w-2.5" : "h-3.5 w-3.5"} />
+            </a>
+          );
+        })}
+      </div>
+
+      {showPrivacyBadge && !compact && (
+        <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+          {isSharedWithPeers ? (
+            <>
+              <Globe className="h-3.5 w-3.5 text-teal-600" />
+              <span>
+                สถานะความเป็นส่วนตัว: เปิดแชร์ให้เพื่อนนักศึกษาในกลุ่มเห็นลิงก์เหล่านี้ได้
+              </span>
+            </>
+          ) : (
+            <>
+              <Lock className="h-3.5 w-3.5 text-amber-600" />
+              <span>
+                สถานะความเป็นส่วนตัว: ส่วนตัว (เห็นเฉพาะเจ้าของผลงานและอาจารย์ — ปิดกั้นจากเพื่อนนักศึกษา)
+              </span>
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }
