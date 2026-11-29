@@ -110,3 +110,14 @@ model Announcement {
 
   author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 }
+
+model SiteSettings {
+  id           String   @id @default("default")
+  siteName     String   @default("ThesisTrack")
+  siteSubtitle String   @default("ระบบติดตามความคืบหน้าวิทยานิพนธ์ระดับบัณฑิตศึกษา")
+  academicTerm String   @default("")
+  contactNote  String   @default("หากยังไม่มีบัญชีหรือลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin)")
+  logoUrl      String?
+  accentColor  String   @default("indigo") // indigo | blue | teal | emerald | rose
+  updatedAt    DateTime @updatedAt
+}

@@ -1,0 +1,296 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  CheckCircle2,
+  GraduationCap,
+  Image as ImageIcon,
+  Palette,
+  Save,
+  Sparkles,
+} from "lucide-react";
+import type { AccentColor, SiteBranding } from "@/types/thesis";
+import { ACCENT_OPTIONS, getAccentTheme } from "@/lib/branding-client";
+
+interface BrandingSettingsPanelProps {
+  initialBranding: SiteBranding;
+}
+
+export default function BrandingSettingsPanel({
+  initialBranding,
+}: BrandingSettingsPanelProps) {
+  const router = useRouter();
+  const [siteName, setSiteName] = useState(initialBranding.siteName);
+  const [siteSubtitle, setSiteSubtitle] = useState(initialBranding.siteSubtitle);
+  const [academicTerm, setAcademicTerm] = useState(initialBranding.academicTerm);
+  const [contactNote, setContactNote] = useState(initialBranding.contactNote);
+  const [logoUrl, setLogoUrl] = useState(initialBranding.logoUrl || "");
+  const [accentColor, setAccentColor] = useState<AccentColor>(
+    initialBranding.accentColor
+  );
+  const [saving, setSaving] = useState(false);
+  const [success, setSuccess] = useState("");
+  const [error, setError] = useState("");
+
+  const theme = getAccentTheme(accentColor);
+
+  async function handleSave(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setSuccess("");
+    setError("");
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          siteName,
+          siteSubtitle,
+          academicTerm,
+          contactNote,
+          logoUrl,
+          accentColor,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "ไม่สามารถบันทึกการตั้งค่าได้");
+        return;
+      }
+      setSuccess(
+        "บันทึกชื่อหลักสูตรและเอกลักษณ์เว็บไซต์เรียบร้อยแล้ว — อัปเดตแสดงผลทุกหน้าทันที!"
+      );
+      router.refresh();
+    } catch {
+      setError("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Left: Settings Form */}
+      <form
+        onSubmit={handleSave}
+        className="lg:col-span-7 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm space-y-5"
+      >
+        <div className="border-b border-slate-100 pb-3">
+          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+            <Palette className="h-4 w-4 text-purple-700" />
+            ตั้งค่าชื่อกลุ่มวิจัย / หลักสูตร และเอกลักษณ์เว็บไซต์ (Branding)
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            ข้อความ โลโก้ และโทนสีที่ตั้งค่าไว้จะแสดงบนหน้า Login, แถบเมนูทุกหน้า และชื่อแท็บเบราว์เซอร์ทันที
+          </p>
+        </div>
+
+        {success && (
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            {success}
+          </div>
+        )}
+        {error && (
+          <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            {error}
+          </div>
+        )}
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            ชื่อระบบ / ชื่อกลุ่มวิจัย / ชื่อหลักสูตร *
+          </label>
+          <input
+            type="text"
+            required
+            value={siteName}
+            onChange={(e) => setSiteName(e.target.value)}
+            placeholder="เช่น กลุ่มวิจัย AI & Data Science หรือ ป.โท วิทยาการคอมพิวเตอร์"
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            คำอธิบายย่อย / ชื่อคณะหรือมหาวิทยาลัย
+          </label>
+          <input
+            type="text"
+            value={siteSubtitle}
+            onChange={(e) => setSiteSubtitle(e.target.value)}
+            placeholder="เช่น ระบบติดตามความคืบหน้าวิทยานิพนธ์ คณะวิทยาศาสตร์ มหาวิทยาลัย..."
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            ภาคการศึกษา / รุ่นนักศึกษา (ไม่บังคับ)
+          </label>
+          <input
+            type="text"
+            value={academicTerm}
+            onChange={(e) => setAcademicTerm(e.target.value)}
+            placeholder="เช่น ภาคการศึกษาที่ 2/2569 · รุ่น 67"
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div>
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mb-1">
+            <ImageIcon className="h-3.5 w-3.5 text-slate-500" />
+            URL รูปโลโก้สถาบัน / ห้องแล็บ (ไม่บังคับ)
+          </label>
+          <input
+            type="text"
+            value={logoUrl}
+            onChange={(e) => setLogoUrl(e.target.value)}
+            placeholder="https://example.com/logo.png (เว้นว่างไว้เพื่อใช้ไอคอนหมวกรับปริญญา)"
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-2">
+            โทนสีประจำหลักสูตร / สถาบัน
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {ACCENT_OPTIONS.map((opt) => {
+              const selected = accentColor === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setAccentColor(opt.key)}
+                  className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all text-left ${
+                    selected
+                      ? "border-slate-900 bg-slate-50 ring-1 ring-slate-900"
+                      : "border-slate-200 bg-white hover:border-slate-300"
+                  }`}
+                >
+                  <span
+                    className={`h-4 w-4 rounded-full shrink-0 ${opt.swatchClass}`}
+                  />
+                  <span className="text-slate-800">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            ข้อความท้ายหน้า Login (ช่องทางติดต่อเมื่อลืมรหัสผ่าน)
+          </label>
+          <input
+            type="text"
+            value={contactNote}
+            onChange={(e) => setContactNote(e.target.value)}
+            placeholder="เช่น หากพบปัญหาการใช้งาน ติดต่อ อ.ดร.... หรือ LINE กลุ่มวิจัย"
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div className="flex justify-end pt-3 border-t border-slate-100">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-2 rounded-xl bg-purple-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-purple-800 disabled:opacity-50 transition-colors"
+          >
+            <Save className="h-4 w-4" />
+            {saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่าเว็บไซต์"}
+          </button>
+        </div>
+      </form>
+
+      {/* Right: Live Preview */}
+      <div className="lg:col-span-5 space-y-4">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <Sparkles className="h-4 w-4 text-amber-500" />
+            ตัวอย่างการแสดงผลแบบเรียลไทม์ (Live Preview)
+          </div>
+
+          {/* Preview: Navbar Brand */}
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold text-slate-400">
+              แถบด้านบน (Navbar)
+            </p>
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 flex items-center gap-2.5 shadow-sm">
+              {logoUrl.trim() ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={logoUrl.trim()}
+                  alt="Logo Preview"
+                  className="h-9 w-9 rounded-xl object-contain border border-slate-200 p-1"
+                />
+              ) : (
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white ${theme.brandBgClass}`}
+                >
+                  <GraduationCap className="h-5 w-5" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900 truncate">
+                  {siteName || "ชื่อระบบของคุณ"}
+                </p>
+                <p className="text-[11px] text-slate-500 truncate">
+                  {academicTerm || siteSubtitle || "คำอธิบายย่อย"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Preview: Login Header */}
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold text-slate-400">
+              ส่วนหัวหน้าเข้าสู่ระบบ (Login Page)
+            </p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-5 text-center space-y-2">
+              {logoUrl.trim() ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={logoUrl.trim()}
+                  alt="Logo Preview"
+                  className="mx-auto h-12 w-12 rounded-2xl object-contain border border-slate-200 bg-white p-1"
+                />
+              ) : (
+                <div
+                  className={`mx-auto flex h-11 w-11 items-center justify-center rounded-2xl text-white ${theme.brandBgClass}`}
+                >
+                  <GraduationCap className="h-6 w-6" />
+                </div>
+              )}
+              <h3 className="text-base font-bold text-slate-900">
+                {siteName || "ชื่อระบบของคุณ"}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {siteSubtitle || "คำอธิบายย่อย"}
+              </p>
+              {academicTerm && (
+                <span
+                  className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${theme.pillClass}`}
+                >
+                  {academicTerm}
+                </span>
+              )}
+              <div className="pt-2">
+                <div
+                  className={`mx-auto w-36 rounded-lg py-1.5 text-xs font-semibold text-white ${theme.brandBgClass}`}
+                >
+                  เข้าสู่ระบบ
+                </div>
+              </div>
+              <p className="pt-2 text-[10px] text-slate-400">{contactNote}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

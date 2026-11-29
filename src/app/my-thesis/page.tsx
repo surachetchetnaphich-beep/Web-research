@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
 import { calculateAverageProgress } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import MyThesisClient from "@/components/MyThesisClient";
@@ -13,40 +14,43 @@ export default async function MyThesisPage() {
   if (!session) redirect("/login");
   if (session.role !== "STUDENT") redirect("/");
 
-  const dbUser = await prisma.user.findUnique({
-    where: { id: session.id },
-    include: {
-      thesis: {
-        include: {
-          student: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              studentCode: true,
-              department: true,
+  const [dbUser, branding] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.id },
+      include: {
+        thesis: {
+          include: {
+            student: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                studentCode: true,
+                department: true,
+              },
             },
-          },
-          advisor: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              department: true,
+            advisor: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                department: true,
+              },
             },
-          },
-          coAdvisor: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              department: true,
+            coAdvisor: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                department: true,
+              },
             },
           },
         },
       },
-    },
-  });
+    }),
+    getSiteSettings(),
+  ]);
 
   if (!dbUser || !dbUser.thesis) {
     redirect("/");
@@ -76,7 +80,7 @@ export default async function MyThesisPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <Navbar user={user} />
+      <Navbar user={user} branding={branding} />
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <MyThesisClient initialThesis={thesis} />
       </main>

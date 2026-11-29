@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
 import { calculateAverageProgress } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import StudentDetailClient from "@/components/StudentDetailClient";
@@ -16,7 +17,7 @@ export default async function StudentDetailPage(props: {
 
   const { id } = await props.params;
 
-  const [dbUser, thesisRaw] = await Promise.all([
+  const [dbUser, thesisRaw, branding] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.id },
       select: {
@@ -78,6 +79,7 @@ export default async function StudentDetailPage(props: {
         },
       },
     }),
+    getSiteSettings(),
   ]);
 
   if (!dbUser) redirect("/login");
@@ -119,7 +121,7 @@ export default async function StudentDetailPage(props: {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <Navbar user={user} />
+      <Navbar user={user} branding={branding} />
       <main className="flex-1 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <StudentDetailClient user={user} initialThesis={thesis} />
       </main>

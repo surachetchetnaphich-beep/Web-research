@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Thai } from "next/font/google";
+import { getSiteSettings } from "@/lib/settings";
 import "./globals.css";
 
 const notoSansThai = Noto_Sans_Thai({
@@ -16,11 +17,13 @@ const inter = Inter({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "ThesisTrack — ระบบติดตามความคืบหน้าวิทยานิพนธ์ปริญญาโท",
-  description:
-    "แพลตฟอร์มติดตามความคืบหน้าวิทยานิพนธ์ แลกเปลี่ยนแนวคิดและระเบียบวิธีวิจัย สำหรับกลุ่มวิจัยระดับบัณฑิตศึกษา",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+  return {
+    title: `${settings.siteName} — ${settings.siteSubtitle}`,
+    description: settings.siteSubtitle,
+  };
+}
 
 export default function RootLayout({
   children,

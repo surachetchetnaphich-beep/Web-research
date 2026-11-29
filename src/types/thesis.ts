@@ -145,3 +145,14 @@ export interface AnnouncementItem {
     role: string;
   };
 }
+
+export type AccentColor = "indigo" | "blue" | "teal" | "emerald" | "rose";
+
+export interface SiteBranding {
+  siteName: string;
+  siteSubtitle: string;
+  academicTerm: string;
+  contactNote: string;
+  logoUrl?: string | null;
+  accentColor: AccentColor;
+}

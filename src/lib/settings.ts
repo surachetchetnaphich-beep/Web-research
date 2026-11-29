@@ -1,0 +1,36 @@
+import { prisma } from "@/lib/prisma";
+import { DEFAULT_BRANDING } from "@/lib/branding-client";
+import type { AccentColor, SiteBranding } from "@/types/thesis";
+
+const VALID_ACCENTS: AccentColor[] = [
+  "indigo",
+  "blue",
+  "teal",
+  "emerald",
+  "rose",
+];
+
+export async function getSiteSettings(): Promise<SiteBranding> {
+  try {
+    const row = await prisma.siteSettings.findUnique({
+      where: { id: "default" },
+    });
+    if (!row) return DEFAULT_BRANDING;
+
+    const accentColor = VALID_ACCENTS.includes(row.accentColor as AccentColor)
+      ? (row.accentColor as AccentColor)
+      : "indigo";
+
+    return {
+      siteName: row.siteName || DEFAULT_BRANDING.siteName,
+      siteSubtitle: row.siteSubtitle || DEFAULT_BRANDING.siteSubtitle,
+      academicTerm: row.academicTerm || "",
+      contactNote: row.contactNote || DEFAULT_BRANDING.contactNote,
+      logoUrl: row.logoUrl || null,
+      accentColor,
+    };
+  } catch {
+    // Safe fallback during static build or before initial migration
+    return DEFAULT_BRANDING;
+  }
+}

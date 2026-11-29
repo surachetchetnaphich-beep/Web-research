@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
 import { calculateAverageProgress } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import DashboardClient from "@/components/DashboardClient";
@@ -20,7 +21,7 @@ export default async function HomePage() {
     redirect("/login");
   }
 
-  const [dbUser, thesesRaw, announcementsRaw] = await Promise.all([
+  const [dbUser, thesesRaw, announcementsRaw, branding] = await Promise.all([
     prisma.user.findUnique({
       where: { id: session.id },
       select: {
@@ -81,6 +82,7 @@ export default async function HomePage() {
       },
       orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     }),
+    getSiteSettings(),
   ]);
 
   if (!dbUser) {
@@ -115,10 +117,11 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <Navbar user={user} />
+      <Navbar user={user} branding={branding} />
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <DashboardClient
           user={user}
+          branding={branding}
           initialTheses={theses}
           initialAnnouncements={announcements}
         />

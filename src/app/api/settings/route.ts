@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
+import { normalizeSafeHttpUrl } from "@/lib/thesis-utils";
+
+const VALID_ACCENTS = ["indigo", "blue", "teal", "emerald", "rose"];
+
+export async function GET() {
+  const settings = await getSiteSettings();
+  return NextResponse.json({ settings });
+}
+
+export async function PATCH(request: NextRequest) {
+  const session = await getCurrentUser();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.role !== "ADMIN") {
+    return NextResponse.json(
+      { error: "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถตั้งค่าชื่อเว็บไซต์และหลักสูตรได้" },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const siteName = String(body.siteName || "").trim();
+    const siteSubtitle = String(body.siteSubtitle || "").trim();
+    const academicTerm = String(body.academicTerm || "").trim();
+    const contactNote = String(body.contactNote || "").trim();
+    const accentColor = VALID_ACCENTS.includes(String(body.accentColor))
+      ? String(body.accentColor)
+      : "indigo";
+
+    if (!siteName) {
+      return NextResponse.json(
+        { error: "กรุณากรอกชื่อระบบหรือชื่อกลุ่มวิจัย" },
+        { status: 400 }
+      );
+    }
+
+    const { url: logoUrl, error: logoError } = normalizeSafeHttpUrl(body.logoUrl);
+    if (logoError) {
+      return NextResponse.json({ error: logoError }, { status: 400 });
+    }
+
+    const updated = await prisma.siteSettings.upsert({
+      where: { id: "default" },
+      create: {
+        id: "default",
+        siteName,
+        siteSubtitle:
+          siteSubtitle || "ระบบติดตามความคืบหน้าวิทยานิพนธ์ระดับบัณฑิตศึกษา",
+        academicTerm,
+        contactNote:
+          contactNote ||
+          "หากยังไม่มีบัญชีหรือลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin)",
+        logoUrl,
+        accentColor,
+      },
+      update: {
+        siteName,
+        siteSubtitle:
+          siteSubtitle || "ระบบติดตามความคืบหน้าวิทยานิพนธ์ระดับบัณฑิตศึกษา",
+        academicTerm,
+        contactNote:
+          contactNote ||
+          "หากยังไม่มีบัญชีหรือลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin)",
+        logoUrl,
+        accentColor,
+      },
+    });
+
+    return NextResponse.json({
+      settings: {
+        siteName: updated.siteName,
+        siteSubtitle: updated.siteSubtitle,
+        academicTerm: updated.academicTerm,
+        contactNote: updated.contactNote,
+        logoUrl: updated.logoUrl,
+        accentColor: updated.accentColor,
+      },
+    });
+  } catch (error) {
+    console.error("Update site settings error:", error);
+    return NextResponse.json(
+      { error: "ไม่สามารถบันทึกการตั้งค่าเว็บไซต์ได้" },
+      { status: 500 }
+    );
+  }
+}

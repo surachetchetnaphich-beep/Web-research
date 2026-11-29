@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
 import { calculateAverageProgress } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import AdvisorPanelClient from "@/components/AdvisorPanelClient";
@@ -24,7 +25,7 @@ export default async function AdvisorPage(props: {
   const searchParams = await props.searchParams;
   const isAdmin = session.role === "ADMIN";
 
-  const [dbUser, thesesRaw, advisorsRaw, coAdvisorsRaw, usersRaw] =
+  const [dbUser, thesesRaw, advisorsRaw, coAdvisorsRaw, usersRaw, branding] =
     await Promise.all([
       prisma.user.findUnique({
         where: { id: session.id },
@@ -110,6 +111,7 @@ export default async function AdvisorPage(props: {
             orderBy: [{ role: "asc" }, { name: "asc" }],
           })
         : Promise.resolve([]),
+      getSiteSettings(),
     ]);
 
   if (!dbUser) redirect("/login");
@@ -148,10 +150,11 @@ export default async function AdvisorPage(props: {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <Navbar user={user} />
+      <Navbar user={user} branding={branding} />
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <AdvisorPanelClient
           currentUser={user}
+          initialBranding={branding}
           initialTheses={theses}
           initialUsers={users}
           initialAdvisors={advisors}

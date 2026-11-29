@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
 import Navbar from "@/components/Navbar";
 import AccountSettingsClient from "@/components/AccountSettingsClient";
 import type { AuthUser } from "@/types/thesis";
@@ -11,18 +12,21 @@ export default async function AccountPage() {
   const session = await getCurrentUser();
   if (!session) redirect("/login");
 
-  const dbUser = await prisma.user.findUnique({
-    where: { id: session.id },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-      studentCode: true,
-      department: true,
-      thesis: { select: { id: true } },
-    },
-  });
+  const [dbUser, branding] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        studentCode: true,
+        department: true,
+        thesis: { select: { id: true } },
+      },
+    }),
+    getSiteSettings(),
+  ]);
 
   if (!dbUser) redirect("/login");
 
@@ -38,7 +42,7 @@ export default async function AccountPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <Navbar user={user} />
+      <Navbar user={user} branding={branding} />
       <main className="flex-1 mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <AccountSettingsClient user={user} />
       </main>

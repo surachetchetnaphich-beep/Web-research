@@ -24,7 +24,12 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import type { AnnouncementItem, AuthUser, ThesisItem } from "@/types/thesis";
+import type {
+  AnnouncementItem,
+  AuthUser,
+  SiteBranding,
+  ThesisItem,
+} from "@/types/thesis";
 import {
   CHAPTER_LABELS,
   formatThaiDateTime,
@@ -43,12 +48,14 @@ import DraftLinksBar from "@/components/DraftLinksBar";
 
 interface DashboardClientProps {
   user: AuthUser;
+  branding: SiteBranding;
   initialTheses: ThesisItem[];
   initialAnnouncements: AnnouncementItem[];
 }
 
 export default function DashboardClient({
   user,
+  branding,
   initialTheses,
   initialAnnouncements,
 }: DashboardClientProps) {
@@ -171,10 +178,17 @@ export default function DashboardClient({
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
-            <Users className="h-3.5 w-3.5" />
-            Shared Research Progress Board
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
+              <Users className="h-3.5 w-3.5" />
+              {branding.siteName}
+            </span>
+            {branding.academicTerm && (
+              <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
+                {branding.academicTerm}
+              </span>
+            )}
+          </div>
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
             ภาพรวมความคืบหน้าวิทยานิพนธ์กลุ่มวิจัย
           </h1>

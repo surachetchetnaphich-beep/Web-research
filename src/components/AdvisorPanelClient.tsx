@@ -13,6 +13,7 @@ import {
   ExternalLink,
   KeyRound,
   NotebookPen,
+  Palette,
   Plus,
   Save,
   Search,
@@ -29,6 +30,7 @@ import type {
   FacultyBrief,
   ManagedUser,
   MeetingType,
+  SiteBranding,
   ThesisItem,
   ThesisMilestones,
   UserRole,
@@ -45,9 +47,11 @@ import {
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import { OverallProgressBadge } from "@/components/ProgressBars";
 import DraftLinksBar from "@/components/DraftLinksBar";
+import BrandingSettingsPanel from "@/components/BrandingSettingsPanel";
 
 interface AdvisorPanelClientProps {
   currentUser: AuthUser;
+  initialBranding: SiteBranding;
   initialTheses: ThesisItem[];
   initialUsers: ManagedUser[];
   initialAdvisors: FacultyBrief[];
@@ -56,7 +60,7 @@ interface AdvisorPanelClientProps {
   initialTab?: string;
 }
 
-type TabKey = "progress" | "students" | "users";
+type TabKey = "progress" | "students" | "users" | "branding";
 
 function toLocalDateTimeInput(iso?: string | null): string {
   if (!iso) return "";
@@ -77,6 +81,7 @@ function fromLocalDateTimeInput(val: string): string | null {
 
 export default function AdvisorPanelClient({
   currentUser,
+  initialBranding,
   initialTheses,
   initialUsers,
   initialAdvisors,
@@ -87,6 +92,7 @@ export default function AdvisorPanelClient({
   const isAdmin = currentUser.role === "ADMIN";
 
   const computeInitialTab = (): TabKey => {
+    if (initialTab === "branding" && isAdmin) return "branding";
     if (initialTab === "users" && isAdmin) return "users";
     if (initialTab === "students") return "students";
     if (initialTab === "progress") return "progress";
@@ -605,18 +611,32 @@ export default function AdvisorPanelClient({
             นักศึกษา ({theses.length})
           </button>
           {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setActiveTab("users")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
-                activeTab === "users"
-                  ? "bg-purple-700 text-white"
-                  : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              <UserPlus className="h-4 w-4" />
-              อาจารย์ & ผู้ใช้ระบบ ({users.length})
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab("users")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                  activeTab === "users"
+                    ? "bg-purple-700 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <UserPlus className="h-4 w-4" />
+                อาจารย์ & ผู้ใช้ ({users.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("branding")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                  activeTab === "branding"
+                    ? "bg-purple-700 text-white"
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <Palette className="h-4 w-4" />
+                ตั้งค่าเว็บไซต์
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -1547,6 +1567,13 @@ export default function AdvisorPanelClient({
             </div>
           </div>
         </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* TAB 4: SITE BRANDING SETTINGS (ADMIN ONLY)                        */}
+      {/* ================================================================= */}
+      {activeTab === "branding" && isAdmin && (
+        <BrandingSettingsPanel initialBranding={initialBranding} />
       )}
 
       {/* ================================================================= */}

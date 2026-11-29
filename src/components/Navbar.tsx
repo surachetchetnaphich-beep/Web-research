@@ -16,18 +16,22 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import type { AuthUser } from "@/types/thesis";
+import type { AuthUser, SiteBranding } from "@/types/thesis";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
+import { DEFAULT_BRANDING, getAccentTheme } from "@/lib/branding-client";
 
 interface NavbarProps {
   user: AuthUser;
+  branding?: SiteBranding;
 }
 
-export default function Navbar({ user }: NavbarProps) {
+export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const theme = getAccentTheme(branding.accentColor);
 
   const navItems = [
     {
@@ -75,23 +79,36 @@ export default function Navbar({ user }: NavbarProps) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-4">
           {/* Brand */}
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm group-hover:bg-indigo-700 transition-colors">
-                <GraduationCap className="h-5 w-5" />
-              </div>
-              <div className="leading-tight">
-                <span className="block text-base font-bold tracking-tight text-slate-900">
-                  ThesisTrack
-                </span>
-                <span className="hidden sm:block text-[11px] font-medium text-slate-500">
-                  Graduate Research Progress Board
+          <div className="flex items-center gap-5 min-w-0">
+            <Link href="/" className="flex items-center gap-2.5 group min-w-0">
+              {branding.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={branding.logoUrl}
+                  alt={branding.siteName}
+                  className="h-9 w-9 shrink-0 rounded-xl object-contain border border-slate-200 bg-white p-1 shadow-sm"
+                />
+              ) : (
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm transition-colors ${theme.brandBgClass} ${theme.brandHoverClass}`}
+                >
+                  <GraduationCap className="h-5 w-5" />
+                </div>
+              )}
+              <div className="leading-tight min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="block text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate max-w-[180px] lg:max-w-[220px]">
+                    {branding.siteName}
+                  </span>
+                </div>
+                <span className="hidden sm:block text-[11px] font-medium text-slate-500 truncate max-w-[210px]">
+                  {branding.academicTerm || branding.siteSubtitle}
                 </span>
               </div>
             </Link>
 
             {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-1 shrink-0">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active =
@@ -102,9 +119,9 @@ export default function Navbar({ user }: NavbarProps) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                    className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
                       active
-                        ? "bg-indigo-50 text-indigo-700"
+                        ? theme.activeNavClass
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                     }`}
                   >
@@ -117,7 +134,7 @@ export default function Navbar({ user }: NavbarProps) {
           </div>
 
           {/* Right User Panel */}
-          <div className="hidden md:flex items-center gap-2.5">
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
             <Link
               href="/account"
               title="ตั้งค่าบัญชีและเปลี่ยนรหัสผ่าน"
@@ -131,7 +148,7 @@ export default function Navbar({ user }: NavbarProps) {
                 <UserCheck className="h-4 w-4" />
               </div>
               <div className="leading-tight">
-                <p className="text-xs font-semibold text-slate-800 max-w-[180px] truncate">
+                <p className="text-xs font-semibold text-slate-800 max-w-[160px] truncate">
                   {user.name}
                 </p>
                 <span
@@ -199,7 +216,7 @@ export default function Navbar({ user }: NavbarProps) {
                   onClick={() => setMobileOpen(false)}
                   className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
                     active
-                      ? "bg-indigo-50 text-indigo-700"
+                      ? theme.activeNavClass
                       : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
@@ -214,7 +231,7 @@ export default function Navbar({ user }: NavbarProps) {
               onClick={() => setMobileOpen(false)}
               className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
                 pathname === "/account"
-                  ? "bg-indigo-50 text-indigo-700"
+                  ? theme.activeNavClass
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
