@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   BookOpen,
   GraduationCap,
+  HelpCircle,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -62,6 +63,12 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
       label: "โปรไฟล์และบันทึกของฉัน",
       icon: BookOpen,
       show: user.role === "STUDENT",
+    },
+    {
+      href: "/guide",
+      label: "คู่มือใช้งาน",
+      icon: HelpCircle,
+      show: true,
     },
   ].filter((item) => item.show);
 

@@ -1,0 +1,223 @@
+"use client";
+
+import Link from "next/link";
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  Lock,
+  Megaphone,
+  MessageSquare,
+  Printer,
+  Sparkles,
+  UserCog,
+} from "lucide-react";
+import type { SiteBranding } from "@/types/thesis";
+
+const GUIDE_SECTIONS = [
+  {
+    step: "ขั้นตอนที่ 1",
+    title: "การเข้าสู่ระบบ และเปลี่ยนรหัสผ่านครั้งแรก",
+    icon: UserCog,
+    image: "/manual/01-login.png",
+    caption: "ตัวอย่างหน้าเข้าสู่ระบบ (Login)",
+    bullets: [
+      "เปิดลิงก์เว็บไซต์ที่อาจารย์หรือผู้ดูแลระบบส่งให้ กรอก อีเมล และ รหัสผ่านเริ่มต้น ที่ได้รับ แล้วกดปุ่ม เข้าสู่ระบบ",
+      "แนะนำให้เปลี่ยนรหัสผ่านทันทีหลังเข้าสู่ระบบครั้งแรก: คลิกที่ ชื่อของคุณ (ไอคอนฟันเฟือง) บริเวณมุมขวาบน → กรอกรหัสผ่านเดิมและตั้งรหัสผ่านใหม่ → กดบันทึก",
+      "หากลืมรหัสผ่าน สามารถแจ้งผู้ดูแลระบบ (Admin) เพื่อช่วยรีเซ็ตรหัสผ่านให้ได้ตลอดเวลา",
+    ],
+  },
+  {
+    step: "ขั้นตอนที่ 2",
+    title: "การใช้งานหน้าหลัก: การ์ด 'วิทยานิพนธ์ของฉัน' และเพื่อนร่วมกลุ่ม",
+    icon: Sparkles,
+    image: "/manual/02-dashboard-spotlight.png",
+    caption: "ตัวอย่างหน้าหลักนักศึกษา: แยกการ์ด 'วิทยานิพนธ์ของฉัน' เด่นชัดไว้ด้านบนสุด",
+    bullets: [
+      "การ์ดกรอบสีน้ำเงินด้านบนสุด 'วิทยานิพนธ์ของฉัน (My Thesis)' คือข้อมูลของคุณเองทั้งหมด เพื่อป้องกันไม่ให้สับสนกับงานของเพื่อน",
+      "เช็ก วันนัดพบอาจารย์ครั้งถัดไป (In-Class หรือ Online) ได้ทันที สามารถกดปุ่ม '+ Google Calendar' เพื่อตั้งแจ้งเตือนลงมือถือ หรือกด 'เข้าห้องประชุม Online' ได้เลย",
+      "อ่านกรอบสีเหลือง 'สิ่งที่ฉันต้องเตรียมในครั้งต่อไป (My Next Action)' ทุกครั้งก่อนถึงวันนัดพบอาจารย์",
+      "เลื่อนลงด้านล่างจะพบแถบ 'ผู้นำความคืบหน้า & แบบอย่างที่แนะนำให้เข้าไปศึกษา' และบอร์ด 'เพื่อนร่วมกลุ่มวิจัย' เพื่อดูไอเดียและระเบียบวิธีวิจัยของเพื่อนเป็นแนวทาง",
+    ],
+  },
+  {
+    step: "ขั้นตอนที่ 3",
+    title: "การแก้ไขโปรไฟล์ แนบลิงก์เอกสาร และตั้งค่าความเป็นส่วนตัว 🔒",
+    icon: Lock,
+    image: "/manual/03-my-thesis-privacy.png",
+    caption: "ตัวอย่างหน้า 'โปรไฟล์และบันทึกของฉัน' พร้อมช่องแนบลิงก์เอกสารและสวิตช์ป้องกันการคัดลอกผลงาน",
+    bullets: [
+      "กดเมนู 'โปรไฟล์และบันทึกของฉัน' ด้านบน เพื่ออัปเดตชื่อหัวข้อวิจัย, สรุปไอเดีย, ระเบียบวิธีวิจัย และบันทึกความคืบหน้าส่วนตัว (Student Notes)",
+      "แนบลิงก์ร่างงานได้ 3 ช่อง: ร่างเล่มวิทยานิพนธ์ (Google Docs / Overleaf), สไลด์นำเสนอ, และโค้ด/ข้อมูลวิจัย (GitHub / Drive) เพื่อให้อาจารย์เปิดตรวจได้ทันที",
+      "ความเป็นส่วนตัวป้องกันการคัดลอกผลงาน: ค่าเริ่มต้นของลิงก์เอกสารจะเป็น 'ส่วนตัว (เฉพาะคุณและอาจารย์)' เพื่อนนักศึกษาคนอื่นจะไม่เห็นลิงก์ของคุณ หากต้องการเปิดแชร์ให้เพื่อนเห็นสามารถติ๊กเปิดได้เอง (ขึ้นอยู่กับนโยบายของกลุ่ม)",
+      "หมายเหตุ: เปอร์เซ็นต์ความคืบหน้าบทที่ 1–5 และเกณฑ์สำเร็จการศึกษา (Milestones) จะอัปเดตโดยอาจารย์ที่ปรึกษาเท่านั้น",
+    ],
+  },
+  {
+    step: "ขั้นตอนที่ 4",
+    title: "การอ่านข้อเสนอแนะและ 'ตอบกลับ' อาจารย์",
+    icon: MessageSquare,
+    image: "/manual/04-student-detail-reply.png",
+    caption: "ตัวอย่างหน้ารายละเอียดวิทยานิพนธ์ ประวัติการให้คำปรึกษา และช่องตอบกลับข้อเสนอแนะ",
+    bullets: [
+      "คลิกปุ่ม 'ดูรายละเอียด & ตอบข้อเสนอแนะ' จากการ์ดของคุณ เพื่อดูความคืบหน้าแบบละเอียด ประวัติการให้คำปรึกษา (Meeting Notes) และข้อเสนอแนะจากอาจารย์ที่ปรึกษาหลัก/ร่วม",
+      "เมื่อแก้ไขงานตามคำแนะนำของอาจารย์เสร็จแล้ว กดปุ่ม 'ตอบกลับข้อเสนอแนะอาจารย์' ใต้ข้อความนั้นเพื่อแจ้งอาจารย์ (เช่น 'ปรับแก้ตารางที่ 4.3 เรียบร้อยแล้วครับ')",
+      "สามารถสังเกตจุดสีแดงบน กระดิ่งแจ้งเตือน 🔔 มุมขวาบน เพื่อดูเมื่ออาจารย์เพิ่มข้อเสนอแนะ ข่าวสาร หรือวันนัดใหม่",
+    ],
+  },
+  {
+    step: "ขั้นตอนที่ 5",
+    title: "การพิมพ์ / บันทึกไฟล์ PDF สรุปภาพรวมก่อนเข้าพบอาจารย์",
+    icon: Printer,
+    image: "/manual/05-pdf-report.png",
+    caption: "ตัวอย่างแบบสรุปความคืบหน้าวิทยานิพนธ์ (PDF) พร้อมช่องจดบันทึกขณะเข้าพบอาจารย์",
+    bullets: [
+      "ก่อนเข้าพบอาจารย์ กดปุ่ม 'PDF สรุปของฉัน' บนหน้าหลัก หรือปุ่ม 'พิมพ์ / บันทึก PDF สรุปก่อนเข้าพบอาจารย์' ในหน้าโปรไฟล์ของคุณ",
+      "ระบบจะจัดหน้าเอกสาร A4 สรุปหัวข้อวิจัย ความคืบหน้าบทที่ 1–5 เกณฑ์จบ วันนัดหมาย สิ่งที่ต้องเตรียม บันทึกส่วนตัว และข้อเสนอแนะล่าสุดให้ครบในชุดเดียว",
+      "สามารถติ๊กเลือก 'รวมช่องจดบันทึกขณะเข้าพบอาจารย์' เพื่อพิมพ์ออกมาจดคำแนะนำในห้องประชุม หรือกดบันทึกเป็นไฟล์ PDF เก็บไว้ใน iPad/แท็บเล็ตได้ทันที",
+    ],
+  },
+  {
+    step: "ขั้นตอนที่ 6",
+    title: "ติดตามข่าวสารประชาสัมพันธ์และลิงก์สำคัญจากอาจารย์",
+    icon: Megaphone,
+    image: "/manual/06-announcements.png",
+    caption: "ตัวอย่างหน้า 'ข่าวสาร & ลิงก์' ศูนย์รวมแบบฟอร์ม เอกสาร Template และกำหนดการสำคัญ",
+    bullets: [
+      "กดเมนู 'ข่าวสาร & ลิงก์' บนแถบด้านบน (หรือดูจากกล่องข่าวสารบนหน้าหลัก) เพื่อดาวน์โหลดแบบฟอร์ม Template วิทยานิพนธ์ กำหนดการสอบ และลิงก์เครื่องมือสำคัญที่อาจารย์ปักหมุดไว้",
+      "คลิกที่ปุ่มลิงก์สีน้ำเงินในแต่ละประกาศ ระบบจะเปิดเอกสารหรือเว็บไซต์ปลายทางในแท็บใหม่ให้ใช้งานได้ทันที",
+    ],
+  },
+];
+
+export default function StudentGuideClient({
+  branding,
+}: {
+  branding: SiteBranding;
+}) {
+  return (
+    <div className="space-y-6">
+      {/* Top Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          กลับหน้าภาพรวมกลุ่มวิจัย
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+        >
+          <Printer className="h-4 w-4" />
+          พิมพ์ / บันทึกคู่มือเป็น PDF แจกนักศึกษา
+        </button>
+      </div>
+
+      {/* Cover Header */}
+      <header className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-600 to-indigo-800 p-6 sm:p-8 text-white shadow-sm print:bg-white print:text-slate-900 print:border-2 print:border-slate-800">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-200 print:text-indigo-700">
+          <BookOpen className="h-4 w-4" />
+          Student User Guide · {branding.siteName}
+        </div>
+        <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight">
+          คู่มือการใช้งานระบบติดตามความคืบหน้าวิทยานิพนธ์ (ฉบับนักศึกษา)
+        </h1>
+        <p className="mt-2 text-sm text-indigo-100 print:text-slate-600 max-w-2xl">
+          แนะนำวิธีใช้งานทีละขั้นตอนอย่างเข้าใจง่าย ตั้งแต่การเข้าสู่ระบบ การตรวจเช็กความคืบหน้าและวันนัดพบ การแนบลิงก์ร่างงานอย่างปลอดภัย ไปจนถึงการออกใบสรุป PDF เตรียมเข้าพบอาจารย์
+        </p>
+      </header>
+
+      {/* Quick Checklist Summary */}
+      <section className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 space-y-2.5">
+        <h2 className="text-sm sm:text-base font-bold text-emerald-950">
+          สิ่งที่นักศึกษาควรทำเป็นประจำก่อนเข้าพบอาจารย์ (3 ขั้นตอนสั้นๆ)
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm text-emerald-900">
+          <div className="flex items-start gap-2 rounded-xl bg-white border border-emerald-200/80 p-3">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+            <span>
+              <strong>1. อัปเดตบันทึก & ลิงก์ร่างงาน</strong> ในหน้า
+              &ldquo;โปรไฟล์และบันทึกของฉัน&rdquo; ก่อนวันนัดอย่างน้อย 1 วัน
+            </span>
+          </div>
+          <div className="flex items-start gap-2 rounded-xl bg-white border border-emerald-200/80 p-3">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+            <span>
+              <strong>2. ตอบกลับข้อเสนอแนะเดิม</strong>{" "}
+              ของอาจารย์เมื่อแก้ไขงานตามคำแนะนำเสร็จแล้ว
+            </span>
+          </div>
+          <div className="flex items-start gap-2 rounded-xl bg-white border border-emerald-200/80 p-3">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+            <span>
+              <strong>3. กดพิมพ์ / บันทึก PDF สรุปของฉัน</strong>{" "}
+              เพื่อนำติดตัวหรือเปิดดูระหว่างเข้าพบอาจารย์
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Step-by-Step Illustrated Sections */}
+      <div className="space-y-6">
+        {GUIDE_SECTIONS.map((sec) => {
+          const Icon = sec.icon;
+          return (
+            <section
+              key={sec.step}
+              className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm space-y-4 break-inside-avoid"
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                    {sec.step}
+                  </span>
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                    {sec.title}
+                  </h2>
+                </div>
+              </div>
+
+              <ul className="space-y-2 text-sm text-slate-700 pl-1">
+                {sec.bullets.map((b, i) => (
+                  <li key={i} className="flex items-start gap-2 leading-relaxed">
+                    <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-indigo-500 shrink-0" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <figure className="pt-2">
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={sec.image}
+                    alt={sec.caption}
+                    className="w-full h-auto block"
+                  />
+                </div>
+                <figcaption className="mt-2 text-center text-xs text-slate-500">
+                  ภาพประกอบ: {sec.caption}
+                </figcaption>
+              </figure>
+            </section>
+          );
+        })}
+      </div>
+
+      {/* Footer Tip */}
+      <footer className="rounded-2xl border border-slate-200 bg-white p-5 text-center text-xs text-slate-500 space-y-1">
+        <p className="font-semibold text-slate-700">
+          {branding.siteName} — {branding.siteSubtitle}
+        </p>
+        <p>{branding.contactNote}</p>
+      </footer>
+    </div>
+  );
+}
