@@ -40,10 +40,12 @@ import {
   CHAPTER_LABELS,
   calculateAverageProgress,
   extractMilestoneState,
+  formatRelativeThaiTime,
   formatThaiDateTime,
   getProgressColor,
   getProgressTextColor,
   getStatusMeta,
+  isUserOnline,
 } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import { OverallProgressBadge } from "@/components/ProgressBars";
@@ -1492,10 +1494,17 @@ export default function AdvisorPanelClient({
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {users.map((u) => {
                     const isSelf = u.id === currentUser.id;
+                    const online = isUserOnline(u.lastActiveAt);
                     return (
                       <tr key={u.id} className="hover:bg-slate-50/70">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
+                            <span
+                              className={`h-2 w-2 rounded-full shrink-0 ${
+                                online ? "bg-emerald-500" : "bg-slate-300"
+                              }`}
+                              title={online ? "กำลังออนไลน์" : "ออฟไลน์"}
+                            />
                             <span className="font-bold text-sm text-slate-900">
                               {u.name}
                             </span>
@@ -1504,8 +1513,19 @@ export default function AdvisorPanelClient({
                                 คุณ
                               </span>
                             )}
+                            {online && (
+                              <span className="rounded-full bg-emerald-100 px-2 py-0 text-[10px] font-semibold text-emerald-800">
+                                ออนไลน์
+                              </span>
+                            )}
                           </div>
                           <p className="text-slate-500">{u.email}</p>
+                          <p className="text-[10px] text-slate-400 mt-0.5">
+                            เข้าสู่ระบบล่าสุด:{" "}
+                            {u.lastLoginAt
+                              ? `${formatRelativeThaiTime(u.lastLoginAt)} (${formatThaiDateTime(u.lastLoginAt)})`
+                              : "ยังไม่เคยเข้าสู่ระบบ"}
+                          </p>
                         </td>
                         <td className="py-3 px-4">
                           {isSelf ? (

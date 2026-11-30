@@ -45,6 +45,8 @@ export async function GET(request: NextRequest) {
       role: true,
       studentCode: true,
       department: true,
+      lastLoginAt: true,
+      lastActiveAt: true,
       createdAt: true,
       thesis: {
         select: {

@@ -260,6 +260,32 @@ export function getDaysSince(dateInput: string | Date): number {
   return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
 }
 
+export const ONLINE_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
+
+export function isUserOnline(lastActiveAt?: string | Date | null): boolean {
+  if (!lastActiveAt) return false;
+  const dt =
+    typeof lastActiveAt === "string" ? new Date(lastActiveAt) : lastActiveAt;
+  if (Number.isNaN(dt.getTime())) return false;
+  return Date.now() - dt.getTime() <= ONLINE_WINDOW_MS;
+}
+
+export function formatRelativeThaiTime(dateInput?: string | Date | null): string {
+  if (!dateInput) return "ยังไม่เคยเข้าสู่ระบบ";
+  const dt = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
+  if (Number.isNaN(dt.getTime())) return "-";
+
+  const diffSec = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
+  if (diffSec < 60) return "เมื่อสักครู่";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} นาทีที่แล้ว`;
+  const diffHour = Math.floor(diffMin / 60);
+  if (diffHour < 24) return `${diffHour} ชั่วโมงที่แล้ว`;
+  const diffDay = Math.floor(diffHour / 24);
+  if (diffDay < 7) return `${diffDay} วันที่แล้ว`;
+  return formatThaiDateTime(dt);
+}
+
 export function isInactiveStudent(
   lastUpdate: string | Date,
   status: string,

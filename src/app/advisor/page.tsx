@@ -99,6 +99,8 @@ export default async function AdvisorPage(props: {
               role: true,
               studentCode: true,
               department: true,
+              lastLoginAt: true,
+              lastActiveAt: true,
               createdAt: true,
               thesis: {
                 select: { id: true, titleTh: true },
@@ -149,6 +151,8 @@ export default async function AdvisorPage(props: {
   const users: ManagedUser[] = usersRaw.map((u) => ({
     ...u,
     role: u.role as ManagedUser["role"],
+    lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
+    lastActiveAt: u.lastActiveAt ? u.lastActiveAt.toISOString() : null,
     createdAt: u.createdAt.toISOString(),
   }));
 

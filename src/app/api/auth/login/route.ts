@@ -44,6 +44,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const now = new Date();
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        lastLoginAt: now,
+        lastActiveAt: now,
+      },
+    });
+
     const sessionUser = {
       id: user.id,
       email: user.email,

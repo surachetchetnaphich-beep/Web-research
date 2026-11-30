@@ -20,6 +20,7 @@ import type { AuthUser, SiteBranding } from "@/types/thesis";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import { DEFAULT_BRANDING, getAccentTheme } from "@/lib/branding-client";
 import NotificationBell from "@/components/NotificationBell";
+import OnlineUsersMenu from "@/components/OnlineUsersMenu";
 
 interface NavbarProps {
   user: AuthUser;
@@ -135,7 +136,8 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
           </div>
 
           {/* Right User Panel */}
-          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          <div className="hidden md:flex items-center gap-2 shrink-0">
+            <OnlineUsersMenu currentUserId={user.id} />
             <NotificationBell userId={user.id} />
 
             <Link
@@ -176,8 +178,9 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
             </button>
           </div>
 
-          {/* Mobile Bell + Menu Button */}
-          <div className="flex md:hidden items-center gap-2">
+          {/* Mobile Presence + Bell + Menu Button */}
+          <div className="flex md:hidden items-center gap-1.5">
+            <OnlineUsersMenu currentUserId={user.id} />
             <NotificationBell userId={user.id} />
             <button
               type="button"

@@ -23,6 +23,8 @@ export interface StudentBrief {
   email: string;
   studentCode?: string | null;
   department?: string | null;
+  lastLoginAt?: string | null;
+  lastActiveAt?: string | null;
 }
 
 export interface MeetingNoteItem {
@@ -120,6 +122,8 @@ export interface ManagedUser {
   role: UserRole;
   studentCode?: string | null;
   department?: string | null;
+  lastLoginAt?: string | null;
+  lastActiveAt?: string | null;
   createdAt: string;
   thesis?: {
     id: string;

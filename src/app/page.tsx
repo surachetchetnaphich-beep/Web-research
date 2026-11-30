@@ -47,6 +47,8 @@ export default async function HomePage() {
             email: true,
             studentCode: true,
             department: true,
+            lastLoginAt: true,
+            lastActiveAt: true,
           },
         },
         advisor: {
@@ -105,6 +107,11 @@ export default async function HomePage() {
 
   const theses: ThesisItem[] = thesesRaw.map((t) => ({
     ...applyPeerLinkPrivacy(t, user, branding.allowPeerLinkSharing),
+    student: {
+      ...t.student,
+      lastLoginAt: t.student.lastLoginAt ? t.student.lastLoginAt.toISOString() : null,
+      lastActiveAt: t.student.lastActiveAt ? t.student.lastActiveAt.toISOString() : null,
+    },
     milestoneState: extractMilestoneState(t),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
     nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,

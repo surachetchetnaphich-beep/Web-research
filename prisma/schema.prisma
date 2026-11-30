@@ -14,9 +14,11 @@ model User {
   name         String
   role         String   @default("STUDENT") // ADMIN | ADVISOR | CO_ADVISOR | STUDENT
   studentCode  String?
-  department   String?  @default("ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  department   String?   @default("ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ")
+  lastLoginAt  DateTime?
+  lastActiveAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   thesis          ThesisProfile?  @relation("StudentThesis")
   advisedTheses   ThesisProfile[] @relation("MainAdvisorTheses")

@@ -1,0 +1,238 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Clock, Radio, RefreshCw, Users } from "lucide-react";
+import {
+  formatRelativeThaiTime,
+  formatThaiDateTime,
+} from "@/lib/thesis-utils";
+import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
+
+interface PresenceUser {
+  id: string;
+  name: string;
+  role: string;
+  studentCode?: string | null;
+  lastLoginAt?: string | null;
+  lastActiveAt?: string | null;
+  isOnline: boolean;
+}
+
+export default function OnlineUsersMenu({
+  currentUserId,
+}: {
+  currentUserId: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [users, setUsers] = useState<PresenceUser[]>([]);
+  const [onlineCount, setOnlineCount] = useState<number>(1);
+  const [loading, setLoading] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const fetchPresence = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/presence");
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.users)) {
+          setUsers(data.users);
+          setOnlineCount(data.onlineCount ?? 1);
+        }
+      }
+    } catch {
+      // silent fail
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Initial fetch + lightweight heartbeat every 90s when tab is visible
+  useEffect(() => {
+    fetchPresence();
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetch("/api/presence", { method: "POST" }).catch(() => {});
+      }
+    }, 90_000);
+
+    return () => clearInterval(interval);
+  }, [fetchPresence]);
+
+  // Refresh whenever menu is opened
+  useEffect(() => {
+    if (open) {
+      fetchPresence();
+    }
+  }, [open, fetchPresence]);
+
+  // Close on click outside
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+    if (open) {
+      document.addEventListener("mousedown", handleOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [open]);
+
+  const onlineUsers = users.filter((u) => u.isOnline);
+  const recentUsers = users.filter((u) => !u.isOnline);
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label="ผู้ที่กำลังออนไลน์และเข้าสู่ระบบล่าสุด"
+        title="ผู้ที่กำลังออนไลน์ & เข้าสู่ระบบล่าสุด"
+        className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
+          open
+            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+            : "border-slate-200 bg-white text-slate-600 hover:border-emerald-200 hover:bg-emerald-50/40"
+        }`}
+      >
+        <span className="relative flex h-2.5 w-2.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+        </span>
+        <Users className="h-3.5 w-3.5" />
+        <span className="tabular-nums">{onlineCount}</span>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+            <div>
+              <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                <Radio className="h-4 w-4 text-emerald-600" />
+                สถานะออนไลน์ & เข้าสู่ระบบล่าสุด
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                กำลังออนไลน์ {onlineUsers.length} คน · ทั้งหมด {users.length} บัญชี
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={fetchPresence}
+              disabled={loading}
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 disabled:opacity-50"
+              title="รีเฟรชสถานะ"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </div>
+
+          <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
+            {/* Online Now Section */}
+            <div className="p-3 space-y-2 bg-emerald-50/35">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 px-1">
+                กำลังออนไลน์อยู่ขณะนี้ ({onlineUsers.length})
+              </p>
+              {onlineUsers.length === 0 ? (
+                <p className="px-1 text-xs text-slate-500">ไม่มีผู้ใช้ออนไลน์</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {onlineUsers.map((u) => (
+                    <div
+                      key={u.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-white px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+                          <span className="text-xs font-bold text-slate-900 truncate">
+                            {u.name}
+                          </span>
+                          {u.id === currentUserId && (
+                            <span className="rounded-full bg-indigo-100 px-1.5 py-0 text-[9px] font-semibold text-indigo-700">
+                              คุณ
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <span
+                            className={`rounded-full border px-1.5 py-0 text-[9px] font-medium ${getRoleBadgeColor(
+                              u.role
+                            )}`}
+                          >
+                            {getRoleLabel(u.role)}
+                          </span>
+                          {u.lastLoginAt && (
+                            <span className="text-[10px] text-slate-400">
+                              Login: {formatRelativeThaiTime(u.lastLoginAt)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                        ออนไลน์
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Recent Logins Section */}
+            {recentUsers.length > 0 && (
+              <div className="p-3 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">
+                  บันทึกการเข้าสู่ระบบล่าสุด ({recentUsers.length})
+                </p>
+                <div className="space-y-1">
+                  {recentUsers.map((u) => {
+                    const lastTime = u.lastLoginAt || u.lastActiveAt;
+                    return (
+                      <div
+                        key={u.id}
+                        className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 hover:bg-slate-50"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-slate-300 shrink-0" />
+                            <span className="text-xs font-semibold text-slate-800 truncate">
+                              {u.name}
+                            </span>
+                          </div>
+                          <span
+                            className={`mt-0.5 inline-block rounded-full border px-1.5 py-0 text-[9px] font-medium ${getRoleBadgeColor(
+                              u.role
+                            )}`}
+                          >
+                            {getRoleLabel(u.role)}
+                          </span>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600"
+                            title={lastTime ? formatThaiDateTime(lastTime) : undefined}
+                          >
+                            <Clock className="h-3 w-3 text-slate-400" />
+                            {formatRelativeThaiTime(lastTime)}
+                          </p>
+                          {lastTime && (
+                            <p className="text-[10px] text-slate-400">
+                              {formatThaiDateTime(lastTime)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

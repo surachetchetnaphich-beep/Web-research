@@ -35,11 +35,13 @@ import type {
 } from "@/types/thesis";
 import {
   CHAPTER_LABELS,
+  formatRelativeThaiTime,
   formatThaiDateTime,
   getDaysSince,
   getProgressColor,
   getStatusMeta,
   isInactiveStudent,
+  isUserOnline,
 } from "@/lib/thesis-utils";
 import { downloadThesesCsv } from "@/lib/export-utils";
 import {
@@ -662,9 +664,28 @@ export default function DashboardClient({
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                                isUserOnline(thesis.student.lastActiveAt)
+                                  ? "bg-emerald-500 ring-2 ring-emerald-200"
+                                  : "bg-slate-300"
+                              }`}
+                              title={
+                                isUserOnline(thesis.student.lastActiveAt)
+                                  ? "กำลังออนไลน์อยู่ขณะนี้"
+                                  : `เข้าสู่ระบบล่าสุด: ${formatRelativeThaiTime(
+                                      thesis.student.lastLoginAt
+                                    )}`
+                              }
+                            />
                             <h2 className="text-base font-bold text-slate-900">
                               {thesis.student.name}
                             </h2>
+                            {isUserOnline(thesis.student.lastActiveAt) && (
+                              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0 text-[10px] font-semibold text-emerald-700">
+                                ออนไลน์
+                              </span>
+                            )}
                             {thesis.student.studentCode && (
                               <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 tabular-nums">
                                 {thesis.student.studentCode}
