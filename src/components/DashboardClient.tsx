@@ -51,6 +51,7 @@ import MeetingAppointmentBox from "@/components/MeetingBadge";
 import UpcomingMeetingsStrip from "@/components/UpcomingMeetingsStrip";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
+import StudentSpotlightCard from "@/components/StudentSpotlightCard";
 
 interface DashboardClientProps {
   user: AuthUser;
@@ -76,6 +77,24 @@ export default function DashboardClient({
 
   const canManageProgress = user.role === "ADMIN" || user.role === "ADVISOR";
   const canExportReport = user.role !== "STUDENT";
+  const isStudent = user.role === "STUDENT";
+
+  const myOwnThesis = useMemo(
+    () =>
+      isStudent
+        ? initialTheses.find((t) => t.studentId === user.id) || null
+        : null,
+    [initialTheses, isStudent, user.id]
+  );
+
+  // For students, show classmates separately in the peer learning section so they never confuse peers with their own work
+  const boardSourceTheses = useMemo(
+    () =>
+      isStudent && myOwnThesis
+        ? initialTheses.filter((t) => t.id !== myOwnThesis.id)
+        : initialTheses,
+    [initialTheses, isStudent, myOwnThesis]
+  );
 
   const researchAreas = useMemo(() => {
     const set = new Set(initialTheses.map((t) => t.researchArea));
@@ -94,7 +113,7 @@ export default function DashboardClient({
 
   const filteredTheses = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = initialTheses.filter((t) => {
+    const list = boardSourceTheses.filter((t) => {
       if (user.role === "ADVISOR" && onlyMyAssigned) {
         if (t.advisorId !== user.id) return false;
       }
@@ -150,7 +169,7 @@ export default function DashboardClient({
       );
     });
   }, [
-    initialTheses,
+    boardSourceTheses,
     search,
     areaFilter,
     statusFilter,
@@ -325,6 +344,14 @@ export default function DashboardClient({
         </div>
       </div>
 
+      {/* Student's Own Thesis Spotlight (shown prominently at the top for students) */}
+      {isStudent && myOwnThesis && (
+        <StudentSpotlightCard
+          thesis={myOwnThesis}
+          milestoneDefinitions={branding.milestoneDefinitions}
+        />
+      )}
+
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
@@ -421,8 +448,23 @@ export default function DashboardClient({
         announcements={initialAnnouncements}
       />
 
-      {/* Upcoming Meetings Strip */}
-      <UpcomingMeetingsStrip theses={initialTheses} />
+      {/* Upcoming Meetings Strip (Faculty/Admin only; Students see their own meeting in Spotlight above) */}
+      {!isStudent && <UpcomingMeetingsStrip theses={initialTheses} />}
+
+      {/* Peer Learning Section Header for Students */}
+      {isStudent && myOwnThesis && boardSourceTheses.length > 0 && (
+        <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200">
+          <div>
+            <h2 className="text-lg font-bold text-slate-800">
+              เพื่อนร่วมกลุ่มวิจัย (สำหรับแลกเปลี่ยนเรียนรู้ —{" "}
+              {boardSourceTheses.length} คน)
+            </h2>
+            <p className="text-xs text-slate-500">
+              ข้อมูลและวันนัดหมายของคุณถูกแยกแสดงเด่นไว้ด้านบนแล้ว ส่วนด้านล่างคือความคืบหน้าและแนวคิดวิจัยของเพื่อนร่วมกลุ่ม
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Empty Initial State (when DB has 0 students yet) */}
       {initialTheses.length === 0 ? (
@@ -465,7 +507,7 @@ export default function DashboardClient({
             </div>
           )}
         </div>
-      ) : (
+      ) : isStudent && myOwnThesis && boardSourceTheses.length === 0 ? null : (
         <>
           {/* Filter & View Bar */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-sm">
@@ -583,7 +625,7 @@ export default function DashboardClient({
             </div>
           </div>
 
-          {filteredTheses.length === 0 ? (
+          {isStudent && myOwnThesis && boardSourceTheses.length === 0 ? null : filteredTheses.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
               <p className="text-base font-semibold text-slate-700">
                 ไม่พบข้อมูลนักศึกษาตามเงื่อนไขที่ค้นหา
@@ -753,15 +795,17 @@ export default function DashboardClient({
                         definitions={branding.milestoneDefinitions}
                       />
 
-                      {/* Next Meeting (In-Class / Online + Google Calendar) */}
-                      <MeetingAppointmentBox
-                        studentName={thesis.student.name}
-                        titleTh={thesis.titleTh}
-                        nextAction={thesis.nextAction}
-                        nextMeetingAt={thesis.nextMeetingAt}
-                        nextMeetingType={thesis.nextMeetingType}
-                        nextMeetingLocation={thesis.nextMeetingLocation}
-                      />
+                      {/* Next Meeting (Shown for faculty/admin or own card; hidden on classmate cards so students never confuse peer meetings with their own) */}
+                      {!isStudent && (
+                        <MeetingAppointmentBox
+                          studentName={thesis.student.name}
+                          titleTh={thesis.titleTh}
+                          nextAction={thesis.nextAction}
+                          nextMeetingAt={thesis.nextMeetingAt}
+                          nextMeetingType={thesis.nextMeetingType}
+                          nextMeetingLocation={thesis.nextMeetingLocation}
+                        />
+                      )}
 
                       {/* Next Action */}
                       <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-3">
@@ -824,7 +868,9 @@ export default function DashboardClient({
                         </th>
                       ))}
                       <th className="py-3.5 px-3 text-center w-24">เฉลี่ยรวม</th>
-                      <th className="py-3.5 px-3 w-44">วันนัดพบ</th>
+                      {!isStudent && (
+                        <th className="py-3.5 px-3 w-44">วันนัดพบ</th>
+                      )}
                       <th className="py-3.5 px-4 w-60">สิ่งที่ต้องเตรียมครั้งต่อไป</th>
                       <th className="py-3.5 px-3 w-36">อัปเดตล่าสุด</th>
                       <th className="py-3.5 px-4 text-right w-28">จัดการ</th>
@@ -887,21 +933,23 @@ export default function DashboardClient({
                             </span>
                           </td>
 
-                          <td className="py-3.5 px-3">
-                            {thesis.nextMeetingAt || thesis.nextMeetingType ? (
-                              <MeetingAppointmentBox
-                                compact
-                                studentName={thesis.student.name}
-                                titleTh={thesis.titleTh}
-                                nextAction={thesis.nextAction}
-                                nextMeetingAt={thesis.nextMeetingAt}
-                                nextMeetingType={thesis.nextMeetingType}
-                                nextMeetingLocation={thesis.nextMeetingLocation}
-                              />
-                            ) : (
-                              <span className="text-slate-400">-</span>
-                            )}
-                          </td>
+                          {!isStudent && (
+                            <td className="py-3.5 px-3">
+                              {thesis.nextMeetingAt || thesis.nextMeetingType ? (
+                                <MeetingAppointmentBox
+                                  compact
+                                  studentName={thesis.student.name}
+                                  titleTh={thesis.titleTh}
+                                  nextAction={thesis.nextAction}
+                                  nextMeetingAt={thesis.nextMeetingAt}
+                                  nextMeetingType={thesis.nextMeetingType}
+                                  nextMeetingLocation={thesis.nextMeetingLocation}
+                                />
+                              ) : (
+                                <span className="text-slate-400">-</span>
+                              )}
+                            </td>
+                          )}
 
                           <td className="py-3.5 px-4 text-slate-700 leading-relaxed">
                             <p className="line-clamp-3">
