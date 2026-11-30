@@ -21,6 +21,7 @@ import {
   Printer,
   Search,
   SlidersHorizontal,
+  Star,
   Table2,
   TrendingUp,
   UserCheck,
@@ -54,6 +55,7 @@ import UpcomingMeetingsStrip from "@/components/UpcomingMeetingsStrip";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
 import StudentSpotlightCard from "@/components/StudentSpotlightCard";
+import ResearchLeadersStrip from "@/components/ResearchLeadersStrip";
 
 interface DashboardClientProps {
   user: AuthUser;
@@ -453,6 +455,13 @@ export default function DashboardClient({
       {/* Upcoming Meetings Strip (Faculty/Admin only; Students see their own meeting in Spotlight above) */}
       {!isStudent && <UpcomingMeetingsStrip theses={initialTheses} />}
 
+      {/* Research Leaders & Recommended Role Models */}
+      <ResearchLeadersStrip
+        theses={initialTheses}
+        milestoneDefinitions={branding.milestoneDefinitions}
+        currentUserId={user.id}
+      />
+
       {/* Peer Learning Section Header for Students */}
       {isStudent && myOwnThesis && boardSourceTheses.length > 0 && (
         <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200">
@@ -681,6 +690,15 @@ export default function DashboardClient({
                             <h2 className="text-base font-bold text-slate-900">
                               {thesis.student.name}
                             </h2>
+                            {thesis.isFeatured && (
+                              <span
+                                title={thesis.featuredNote || "แบบอย่างที่อาจารย์แนะนำให้เข้าไปศึกษา"}
+                                className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0 text-[10px] font-bold text-white"
+                              >
+                                <Star className="h-2.5 w-2.5 fill-white" />
+                                แนะนำให้ศึกษา
+                              </span>
+                            )}
                             {isUserOnline(thesis.student.lastActiveAt) && (
                               <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0 text-[10px] font-semibold text-emerald-700">
                                 ออนไลน์

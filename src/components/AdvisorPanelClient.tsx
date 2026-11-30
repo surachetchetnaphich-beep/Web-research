@@ -20,6 +20,7 @@ import {
   Settings2,
   Shield,
   SlidersHorizontal,
+  Star,
   Trash2,
   UserPlus,
   Users,
@@ -194,6 +195,12 @@ export default function AdvisorPanelClient({
     selectedThesis?.nextMeetingLocation ?? ""
   );
   const [status, setStatus] = useState(selectedThesis?.status ?? "ON_TRACK");
+  const [isFeatured, setIsFeatured] = useState(
+    selectedThesis?.isFeatured ?? false
+  );
+  const [featuredNote, setFeaturedNote] = useState(
+    selectedThesis?.featuredNote ?? ""
+  );
   const [advisorId, setAdvisorId] = useState(selectedThesis?.advisorId ?? "");
   const [coAdvisorId, setCoAdvisorId] = useState(
     selectedThesis?.coAdvisorId ?? ""
@@ -216,6 +223,8 @@ export default function AdvisorPanelClient({
     setNextMeetingType(t.nextMeetingType ?? "");
     setNextMeetingLocation(t.nextMeetingLocation ?? "");
     setStatus(t.status);
+    setIsFeatured(t.isFeatured);
+    setFeaturedNote(t.featuredNote || "");
     setAdvisorId(t.advisorId || "");
     setCoAdvisorId(t.coAdvisorId || "");
     setMeetingNoteSummary("");
@@ -249,6 +258,8 @@ export default function AdvisorPanelClient({
           nextMeetingAt: fromLocalDateTimeInput(nextMeetingAt),
           nextMeetingType: nextMeetingType || null,
           nextMeetingLocation: nextMeetingLocation.trim() || null,
+          isFeatured,
+          featuredNote: isFeatured ? featuredNote.trim() || null : null,
           status,
           advisorId: advisorId || null,
           coAdvisorId: coAdvisorId || null,
@@ -728,6 +739,9 @@ export default function AdvisorPanelClient({
                           <span className="text-sm font-semibold text-slate-900 truncate">
                             {t.student.name}
                           </span>
+                          {t.isFeatured && (
+                            <Star className="h-3.5 w-3.5 shrink-0 text-amber-500 fill-amber-500" />
+                          )}
                         </div>
                         <span
                           className={`shrink-0 text-xs font-bold tabular-nums ${getProgressTextColor(
@@ -1034,6 +1048,42 @@ export default function AdvisorPanelClient({
                         );
                       })}
                     </div>
+                  </div>
+
+                  {/* Featured Role Model Toggle (Leader to follow) */}
+                  <div className="rounded-xl border border-amber-200/90 bg-amber-50/40 p-4 space-y-3">
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isFeatured}
+                        onChange={(e) => setIsFeatured(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-amber-500 focus:ring-amber-500"
+                      />
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-950">
+                          <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                          แนะนำเป็นแบบอย่าง / ผู้นำกลุ่มให้เพื่อนเข้าไปศึกษา
+                        </span>
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          นักศึกษาคนนี้จะถูกปักหมุดเด่นในแถบ &ldquo;ผู้นำความคืบหน้า &amp; แบบอย่างที่แนะนำ&rdquo; บนหน้า Dashboard (ลิงก์เอกสารแนบยังคงเคารพสิทธิ์ความเป็นส่วนตัวตามที่ตั้งไว้)
+                        </p>
+                      </div>
+                    </label>
+
+                    {isFeatured && (
+                      <div>
+                        <label className="block text-xs font-semibold text-amber-900 mb-1">
+                          เหตุผล / จุดเด่นที่อยากให้เพื่อนเข้าไปศึกษา (ไม่บังคับ)
+                        </label>
+                        <input
+                          type="text"
+                          value={featuredNote}
+                          onChange={(e) => setFeaturedNote(e.target.value)}
+                          placeholder="เช่น ตัวอย่างการออกแบบระเบียบวิธีวิจัยบทที่ 3 ชัดเจนมาก หรือ การสรุปกรอบแนวคิดดีเยี่ยม"
+                          className="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-sm text-slate-800 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                        />
+                      </div>
+                    )}
                   </div>
 
                   {/* Next Meeting Appointment (In-Class / Online) */}

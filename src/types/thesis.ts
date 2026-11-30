@@ -101,6 +101,8 @@ export interface ThesisItem extends ThesisMilestones {
   nextMeetingAt?: string | null;
   nextMeetingType?: MeetingType | null;
   nextMeetingLocation?: string | null;
+  isFeatured: boolean;
+  featuredNote?: string | null;
   status: string;
   lastAdvisorUpdate: string;
   updatedAt: string;

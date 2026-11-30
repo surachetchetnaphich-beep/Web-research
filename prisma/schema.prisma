@@ -57,9 +57,11 @@ model ThesisProfile {
   milestoneState       String    @default("{}")
   nextAction           String    @default("")
   nextMeetingAt       DateTime?
-  nextMeetingType     String?   // IN_CLASS | ONLINE
-  nextMeetingLocation String?
-  status              String    @default("ON_TRACK") // ON_TRACK | NEEDS_ATTENTION | AT_RISK | COMPLETED
+  nextMeetingType      String?   // IN_CLASS | ONLINE
+  nextMeetingLocation  String?
+  isFeatured           Boolean   @default(false)
+  featuredNote         String?
+  status               String    @default("ON_TRACK") // ON_TRACK | NEEDS_ATTENTION | AT_RISK | COMPLETED
   lastAdvisorUpdate DateTime @default(now())
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt

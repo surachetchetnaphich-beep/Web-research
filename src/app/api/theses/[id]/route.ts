@@ -159,6 +159,8 @@ export async function PATCH(
         "nextMeetingAt",
         "nextMeetingType",
         "nextMeetingLocation",
+        "isFeatured",
+        "featuredNote",
         "status",
         "advisorId",
         "coAdvisorId",
@@ -443,6 +445,14 @@ export async function PATCH(
             "nextMeetingLocation" in body
               ? String(body.nextMeetingLocation || "").trim() || null
               : existing.nextMeetingLocation,
+          isFeatured:
+            typeof body.isFeatured === "boolean"
+              ? body.isFeatured
+              : existing.isFeatured,
+          featuredNote:
+            "featuredNote" in body
+              ? String(body.featuredNote || "").trim() || null
+              : existing.featuredNote,
           status:
             typeof body.status === "string" ? body.status : existing.status,
           advisorId:

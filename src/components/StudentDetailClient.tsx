@@ -18,6 +18,7 @@ import {
   Reply,
   Send,
   SlidersHorizontal,
+  Star,
   Trash2,
   UserCheck,
 } from "lucide-react";
@@ -220,6 +221,12 @@ export default function StudentDetailClient({
                 <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
                 {statusMeta.label}
               </span>
+              {initialThesis.isFeatured && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-3 py-0.5 text-xs font-bold text-white shadow-sm">
+                  <Star className="h-3 w-3 fill-white" />
+                  แบบอย่างที่อาจารย์แนะนำให้ศึกษา
+                </span>
+              )}
               {initialThesis.student.studentCode && (
                 <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
                   รหัส {initialThesis.student.studentCode}
@@ -271,6 +278,17 @@ export default function StudentDetailClient({
             </span>
           </div>
         </div>
+
+        {/* Featured Role Model Note */}
+        {initialThesis.isFeatured && initialThesis.featuredNote && (
+          <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-3 text-xs sm:text-sm text-amber-950 flex items-start gap-2.5">
+            <Star className="h-4 w-4 text-amber-500 fill-amber-500 shrink-0 mt-0.5" />
+            <div>
+              <strong className="font-bold">จุดเด่นที่อาจารย์แนะนำให้เพื่อนเข้าไปศึกษา:</strong>{" "}
+              {initialThesis.featuredNote}
+            </div>
+          </div>
+        )}
 
         {/* Next Meeting + Next Action Callout */}
         <div className="mt-5 space-y-3">
