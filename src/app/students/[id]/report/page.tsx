@@ -1,0 +1,115 @@
+import { notFound, redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
+import {
+  calculateAverageProgress,
+  extractMilestoneState,
+} from "@/lib/thesis-utils";
+import StudentReportPrintClient from "@/components/StudentReportPrintClient";
+import type { MeetingType, ThesisItem } from "@/types/thesis";
+
+export const dynamic = "force-dynamic";
+
+export default async function StudentReportPage(props: {
+  params: Promise<{ id: string }>;
+}) {
+  const session = await getCurrentUser();
+  if (!session) redirect("/login");
+
+  const { id } = await props.params;
+
+  const [thesisRaw, branding] = await Promise.all([
+    prisma.thesisProfile.findUnique({
+      where: { id },
+      include: {
+        student: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            studentCode: true,
+            department: true,
+          },
+        },
+        advisor: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
+        coAdvisor: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            department: true,
+          },
+        },
+        meetingNotes: {
+          include: {
+            author: { select: { id: true, name: true, role: true } },
+          },
+          orderBy: { meetingDate: "desc" },
+        },
+        comments: {
+          where: { parentId: null },
+          include: {
+            author: { select: { id: true, name: true, role: true } },
+            replies: {
+              include: {
+                author: { select: { id: true, name: true, role: true } },
+              },
+              orderBy: { createdAt: "asc" },
+            },
+          },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    }),
+    getSiteSettings(),
+  ]);
+
+  if (!thesisRaw) notFound();
+
+  // Privacy guard: Only the thesis owner student, or faculty/admin may print this individual report
+  if (session.role === "STUDENT" && thesisRaw.studentId !== session.id) {
+    redirect(`/students/${id}`);
+  }
+
+  const thesis: ThesisItem = {
+    ...thesisRaw,
+    milestoneState: extractMilestoneState(thesisRaw),
+    nextMeetingAt: thesisRaw.nextMeetingAt
+      ? thesisRaw.nextMeetingAt.toISOString()
+      : null,
+    nextMeetingType: (thesisRaw.nextMeetingType as MeetingType | null) ?? null,
+    averageProgress: calculateAverageProgress(thesisRaw),
+    lastAdvisorUpdate: thesisRaw.lastAdvisorUpdate.toISOString(),
+    updatedAt: thesisRaw.updatedAt.toISOString(),
+    meetingNotes: thesisRaw.meetingNotes.map((mn) => ({
+      ...mn,
+      meetingDate: mn.meetingDate.toISOString(),
+      createdAt: mn.createdAt.toISOString(),
+    })),
+    comments: thesisRaw.comments.map((c) => ({
+      ...c,
+      createdAt: c.createdAt.toISOString(),
+      replies: c.replies.map((r) => ({
+        ...r,
+        createdAt: r.createdAt.toISOString(),
+      })),
+    })),
+  };
+
+  return (
+    <StudentReportPrintClient
+      branding={branding}
+      thesis={thesis}
+      generatedAt={new Date().toISOString()}
+      isOwnerStudent={session.role === "STUDENT"}
+    />
+  );
+}

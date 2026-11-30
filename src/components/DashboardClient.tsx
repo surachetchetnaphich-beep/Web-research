@@ -276,13 +276,24 @@ export default function DashboardClient({
           )}
 
           {user.role === "STUDENT" && (
-            <Link
-              href="/my-thesis"
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
-            >
-              <BookOpen className="h-4 w-4" />
-              แก้ไขโปรไฟล์และบันทึกของฉัน
-            </Link>
+            <>
+              {user.thesisId && (
+                <Link
+                  href={`/students/${user.thesisId}/report`}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm hover:border-indigo-300 hover:text-indigo-700 transition-colors"
+                >
+                  <Printer className="h-4 w-4" />
+                  PDF สรุปของฉัน
+                </Link>
+              )}
+              <Link
+                href="/my-thesis"
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+              >
+                <BookOpen className="h-4 w-4" />
+                แก้ไขโปรไฟล์และบันทึกของฉัน
+              </Link>
+            </>
           )}
 
           {user.role === "CO_ADVISOR" && (

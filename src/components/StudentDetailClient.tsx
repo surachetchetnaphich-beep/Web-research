@@ -14,6 +14,7 @@ import {
   Lightbulb,
   MessageSquarePlus,
   NotebookPen,
+  Printer,
   Reply,
   Send,
   SlidersHorizontal,
@@ -174,7 +175,16 @@ export default function StudentDetailClient({
           กลับไปหน้าภาพรวมกลุ่มวิจัย
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {(canComment || isOwnerStudent) && (
+            <Link
+              href={`/students/${initialThesis.id}/report`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
+            >
+              <Printer className="h-4 w-4" />
+              พิมพ์ / บันทึก PDF สรุป
+            </Link>
+          )}
           {canManageProgress && (
             <Link
               href={`/advisor?student=${initialThesis.id}`}

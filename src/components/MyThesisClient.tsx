@@ -13,6 +13,7 @@ import {
   Globe,
   Lock,
   Presentation,
+  Printer,
   Save,
   ShieldCheck,
 } from "lucide-react";
@@ -112,12 +113,21 @@ export default function MyThesisClient({
           </p>
         </div>
 
-        <Link
-          href={`/students/${initialThesis.id}`}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
-        >
-          ดูหน้ารายละเอียด & ตอบกลับข้อเสนอแนะ
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/students/${initialThesis.id}/report`}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            พิมพ์ / บันทึก PDF สรุปก่อนเข้าพบอาจารย์
+          </Link>
+          <Link
+            href={`/students/${initialThesis.id}`}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+          >
+            ดูหน้ารายละเอียด & ตอบกลับข้อเสนอแนะ
+          </Link>
+        </div>
       </div>
 
       {/* Read-only Progress, Milestones & Next Meeting Card */}
