@@ -52,6 +52,7 @@ model ThesisProfile {
   milestonePublication Boolean   @default(false)
   milestoneDefense     Boolean   @default(false)
   milestoneFinalBook   Boolean   @default(false)
+  milestoneState       String    @default("{}")
   nextAction           String    @default("")
   nextMeetingAt       DateTime?
   nextMeetingType     String?   // IN_CLASS | ONLINE
@@ -121,5 +122,6 @@ model SiteSettings {
   logoUrl              String?
   accentColor          String   @default("indigo") // indigo | blue | teal | emerald | rose
   allowPeerLinkSharing Boolean  @default(true)
+  milestoneConfig      String?
   updatedAt            DateTime @updatedAt
 }

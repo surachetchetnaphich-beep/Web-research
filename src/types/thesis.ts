@@ -57,6 +57,12 @@ export interface CommentItem {
 
 export type MeetingType = "IN_CLASS" | "ONLINE";
 
+export interface MilestoneDefinition {
+  key: string;
+  short: string;
+  full: string;
+}
+
 export interface ThesisMilestones {
   milestoneProposal: boolean;
   milestoneIrb: boolean;
@@ -64,6 +70,7 @@ export interface ThesisMilestones {
   milestonePublication: boolean;
   milestoneDefense: boolean;
   milestoneFinalBook: boolean;
+  milestoneState?: Record<string, boolean>;
 }
 
 export interface ThesisItem extends ThesisMilestones {
@@ -158,4 +165,5 @@ export interface SiteBranding {
   logoUrl?: string | null;
   accentColor: AccentColor;
   allowPeerLinkSharing: boolean;
+  milestoneDefinitions: MilestoneDefinition[];
 }

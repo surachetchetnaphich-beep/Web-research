@@ -16,7 +16,7 @@ import {
   Save,
   ShieldCheck,
 } from "lucide-react";
-import type { ThesisItem } from "@/types/thesis";
+import type { MilestoneDefinition, ThesisItem } from "@/types/thesis";
 import { formatThaiDateTime } from "@/lib/thesis-utils";
 import {
   ChapterProgressBars,
@@ -28,9 +28,11 @@ import MilestoneChecklist from "@/components/MilestoneChecklist";
 export default function MyThesisClient({
   initialThesis,
   allowPeerLinkSharing = true,
+  milestoneDefinitions,
 }: {
   initialThesis: ThesisItem;
   allowPeerLinkSharing?: boolean;
+  milestoneDefinitions?: MilestoneDefinition[];
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialThesis.student.name);
@@ -142,7 +144,10 @@ export default function MyThesisClient({
         <ChapterProgressBars progress={initialThesis} />
 
         <div className="pt-2 border-t border-slate-100">
-          <MilestoneChecklist milestones={initialThesis} />
+          <MilestoneChecklist
+            milestones={initialThesis}
+            definitions={milestoneDefinitions}
+          />
         </div>
 
         <div className="space-y-3">

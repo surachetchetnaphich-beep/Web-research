@@ -82,24 +82,107 @@ export function getMeetingTypeMeta(type?: string | null): {
   };
 }
 
-export const MILESTONE_ITEMS = [
-  { key: "milestoneProposal" as const, short: "สอบโครงร่าง", full: "ผ่านสอบโครงร่าง (Proposal)" },
-  { key: "milestoneIrb" as const, short: "จริยธรรมฯ (IRB)", full: "ผ่านจริยธรรมการวิจัย (IRB / EC)" },
-  { key: "milestoneEnglish" as const, short: "ภาษาอังกฤษ", full: "ผ่านเกณฑ์ภาษาอังกฤษ" },
-  { key: "milestonePublication" as const, short: "ตีพิมพ์บทความ", full: "ส่ง/ผ่านตีพิมพ์บทความวิชาการ" },
-  { key: "milestoneDefense" as const, short: "สอบป้องกัน", full: "ผ่านสอบป้องกันวิทยานิพนธ์" },
-  { key: "milestoneFinalBook" as const, short: "ส่งเล่มสมบูรณ์", full: "ส่งเล่มวิทยานิพนธ์ฉบับสมบูรณ์" },
+export interface MilestoneDef {
+  key: string;
+  short: string;
+  full: string;
+}
+
+export const DEFAULT_MILESTONE_ITEMS: MilestoneDef[] = [
+  { key: "milestoneProposal", short: "สอบโครงร่าง", full: "ผ่านสอบโครงร่าง (Proposal)" },
+  { key: "milestoneIrb", short: "จริยธรรมฯ (IRB)", full: "ผ่านจริยธรรมการวิจัย (IRB / EC)" },
+  { key: "milestoneEnglish", short: "ภาษาอังกฤษ", full: "ผ่านเกณฑ์ภาษาอังกฤษ" },
+  { key: "milestonePublication", short: "ตีพิมพ์บทความ", full: "ส่ง/ผ่านตีพิมพ์บทความวิชาการ" },
+  { key: "milestoneDefense", short: "สอบป้องกัน", full: "ผ่านสอบป้องกันวิทยานิพนธ์" },
+  { key: "milestoneFinalBook", short: "ส่งเล่มสมบูรณ์", full: "ส่งเล่มวิทยานิพนธ์ฉบับสมบูรณ์" },
 ];
 
-export function countCompletedMilestones(m: {
+export const MILESTONE_ITEMS = DEFAULT_MILESTONE_ITEMS;
+
+export function parseMilestoneConfig(raw?: string | null): MilestoneDef[] {
+  if (!raw) return DEFAULT_MILESTONE_ITEMS;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return DEFAULT_MILESTONE_ITEMS;
+    }
+    const valid = parsed
+      .filter(
+        (item) =>
+          item &&
+          typeof item.key === "string" &&
+          item.key.trim().length > 0 &&
+          typeof item.full === "string" &&
+          item.full.trim().length > 0
+      )
+      .map((item) => ({
+        key: String(item.key).trim(),
+        full: String(item.full).trim(),
+        short:
+          typeof item.short === "string" && item.short.trim()
+            ? String(item.short).trim()
+            : String(item.full).trim().slice(0, 18),
+      }));
+    return valid.length > 0 ? valid : DEFAULT_MILESTONE_ITEMS;
+  } catch {
+    return DEFAULT_MILESTONE_ITEMS;
+  }
+}
+
+export function extractMilestoneState(thesis: {
   milestoneProposal?: boolean;
   milestoneIrb?: boolean;
   milestoneEnglish?: boolean;
   milestonePublication?: boolean;
   milestoneDefense?: boolean;
   milestoneFinalBook?: boolean;
-}): number {
-  return MILESTONE_ITEMS.reduce((acc, item) => acc + (m[item.key] ? 1 : 0), 0);
+  milestoneState?: string | Record<string, boolean> | null;
+}): Record<string, boolean> {
+  const base: Record<string, boolean> = {
+    milestoneProposal: Boolean(thesis.milestoneProposal),
+    milestoneIrb: Boolean(thesis.milestoneIrb),
+    milestoneEnglish: Boolean(thesis.milestoneEnglish),
+    milestonePublication: Boolean(thesis.milestonePublication),
+    milestoneDefense: Boolean(thesis.milestoneDefense),
+    milestoneFinalBook: Boolean(thesis.milestoneFinalBook),
+  };
+
+  if (!thesis.milestoneState) return base;
+
+  if (typeof thesis.milestoneState === "string") {
+    try {
+      const parsed = JSON.parse(thesis.milestoneState);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        for (const [k, v] of Object.entries(parsed)) {
+          base[k] = Boolean(v);
+        }
+      }
+    } catch {
+      // ignore invalid JSON
+    }
+  } else if (typeof thesis.milestoneState === "object") {
+    for (const [k, v] of Object.entries(thesis.milestoneState)) {
+      base[k] = Boolean(v);
+    }
+  }
+
+  return base;
+}
+
+export function countCompletedMilestones(
+  m: {
+    milestoneProposal?: boolean;
+    milestoneIrb?: boolean;
+    milestoneEnglish?: boolean;
+    milestonePublication?: boolean;
+    milestoneDefense?: boolean;
+    milestoneFinalBook?: boolean;
+    milestoneState?: string | Record<string, boolean> | null;
+  },
+  definitions: MilestoneDef[] = DEFAULT_MILESTONE_ITEMS
+): number {
+  const state = extractMilestoneState(m);
+  return definitions.reduce((acc, item) => acc + (state[item.key] ? 1 : 0), 0);
 }
 
 export function normalizeSafeHttpUrl(raw: unknown): {

@@ -7,6 +7,7 @@ import {
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   clampPercentage,
+  extractMilestoneState,
   normalizeSafeHttpUrl,
 } from "@/lib/thesis-utils";
 
@@ -66,6 +67,7 @@ export async function GET(request: NextRequest) {
 
   const data = theses.map((t) => ({
     ...applyPeerLinkPrivacy(t, session, settings.allowPeerLinkSharing),
+    milestoneState: extractMilestoneState(t),
     averageProgress: calculateAverageProgress(t),
   }));
 
@@ -231,6 +233,7 @@ export async function POST(request: NextRequest) {
       {
         thesis: {
           ...created,
+          milestoneState: extractMilestoneState(created),
           averageProgress: calculateAverageProgress(created),
         },
       },

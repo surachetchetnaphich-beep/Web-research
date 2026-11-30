@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
-import { calculateAverageProgress } from "@/lib/thesis-utils";
+import {
+  calculateAverageProgress,
+  extractMilestoneState,
+} from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import AdvisorPanelClient from "@/components/AdvisorPanelClient";
 import type {
@@ -127,6 +130,7 @@ export default async function AdvisorPage(props: {
 
   const theses: ThesisItem[] = thesesRaw.map((t) => ({
     ...t,
+    milestoneState: extractMilestoneState(t),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
     nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
     averageProgress: calculateAverageProgress(t),

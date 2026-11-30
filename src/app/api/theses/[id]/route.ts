@@ -7,6 +7,7 @@ import {
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   clampPercentage,
+  extractMilestoneState,
   normalizeSafeHttpUrl,
 } from "@/lib/thesis-utils";
 
@@ -101,6 +102,7 @@ export async function GET(
   return NextResponse.json({
     thesis: {
       ...applyPeerLinkPrivacy(thesis, session, settings.allowPeerLinkSharing),
+      milestoneState: extractMilestoneState(thesis),
       averageProgress: calculateAverageProgress(thesis),
     },
   });
@@ -152,6 +154,7 @@ export async function PATCH(
         "milestonePublication",
         "milestoneDefense",
         "milestoneFinalBook",
+        "milestoneState",
         "nextAction",
         "nextMeetingAt",
         "nextMeetingType",
@@ -316,6 +319,29 @@ export async function PATCH(
       );
     }
 
+    const mergedMilestoneState = extractMilestoneState(existing);
+    if (
+      body.milestoneState &&
+      typeof body.milestoneState === "object" &&
+      !Array.isArray(body.milestoneState)
+    ) {
+      for (const [k, v] of Object.entries(body.milestoneState)) {
+        mergedMilestoneState[k] = Boolean(v);
+      }
+    }
+    if (typeof body.milestoneProposal === "boolean")
+      mergedMilestoneState.milestoneProposal = body.milestoneProposal;
+    if (typeof body.milestoneIrb === "boolean")
+      mergedMilestoneState.milestoneIrb = body.milestoneIrb;
+    if (typeof body.milestoneEnglish === "boolean")
+      mergedMilestoneState.milestoneEnglish = body.milestoneEnglish;
+    if (typeof body.milestonePublication === "boolean")
+      mergedMilestoneState.milestonePublication = body.milestonePublication;
+    if (typeof body.milestoneDefense === "boolean")
+      mergedMilestoneState.milestoneDefense = body.milestoneDefense;
+    if (typeof body.milestoneFinalBook === "boolean")
+      mergedMilestoneState.milestoneFinalBook = body.milestoneFinalBook;
+
     const newAvg = calculateAverageProgress(nextChapters);
     const now = new Date();
 
@@ -388,30 +414,13 @@ export async function PATCH(
             typeof body.shareLinksWithPeers === "boolean"
               ? body.shareLinksWithPeers
               : existing.shareLinksWithPeers,
-          milestoneProposal:
-            typeof body.milestoneProposal === "boolean"
-              ? body.milestoneProposal
-              : existing.milestoneProposal,
-          milestoneIrb:
-            typeof body.milestoneIrb === "boolean"
-              ? body.milestoneIrb
-              : existing.milestoneIrb,
-          milestoneEnglish:
-            typeof body.milestoneEnglish === "boolean"
-              ? body.milestoneEnglish
-              : existing.milestoneEnglish,
-          milestonePublication:
-            typeof body.milestonePublication === "boolean"
-              ? body.milestonePublication
-              : existing.milestonePublication,
-          milestoneDefense:
-            typeof body.milestoneDefense === "boolean"
-              ? body.milestoneDefense
-              : existing.milestoneDefense,
-          milestoneFinalBook:
-            typeof body.milestoneFinalBook === "boolean"
-              ? body.milestoneFinalBook
-              : existing.milestoneFinalBook,
+          milestoneProposal: Boolean(mergedMilestoneState.milestoneProposal),
+          milestoneIrb: Boolean(mergedMilestoneState.milestoneIrb),
+          milestoneEnglish: Boolean(mergedMilestoneState.milestoneEnglish),
+          milestonePublication: Boolean(mergedMilestoneState.milestonePublication),
+          milestoneDefense: Boolean(mergedMilestoneState.milestoneDefense),
+          milestoneFinalBook: Boolean(mergedMilestoneState.milestoneFinalBook),
+          milestoneState: JSON.stringify(mergedMilestoneState),
           nextAction:
             typeof body.nextAction === "string"
               ? body.nextAction.trim()
@@ -497,6 +506,7 @@ export async function PATCH(
     return NextResponse.json({
       thesis: {
         ...updated,
+        milestoneState: extractMilestoneState(updated),
         averageProgress: calculateAverageProgress(updated),
       },
     });

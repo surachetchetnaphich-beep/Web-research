@@ -17,6 +17,7 @@ import {
   Plus,
   Save,
   Search,
+  Settings2,
   Shield,
   SlidersHorizontal,
   Trash2,
@@ -30,15 +31,15 @@ import type {
   FacultyBrief,
   ManagedUser,
   MeetingType,
+  MilestoneDefinition,
   SiteBranding,
   ThesisItem,
-  ThesisMilestones,
   UserRole,
 } from "@/types/thesis";
 import {
   CHAPTER_LABELS,
-  MILESTONE_ITEMS,
   calculateAverageProgress,
+  extractMilestoneState,
   formatThaiDateTime,
   getProgressColor,
   getProgressTextColor,
@@ -48,6 +49,7 @@ import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import { OverallProgressBadge } from "@/components/ProgressBars";
 import DraftLinksBar from "@/components/DraftLinksBar";
 import BrandingSettingsPanel from "@/components/BrandingSettingsPanel";
+import MilestoneConfigModal from "@/components/MilestoneConfigModal";
 
 interface AdvisorPanelClientProps {
   currentUser: AuthUser;
@@ -106,6 +108,10 @@ export default function AdvisorPanelClient({
   const [activeTab, setActiveTab] = useState<TabKey>(computeInitialTab);
   const [theses, setTheses] = useState<ThesisItem[]>(initialTheses);
   const [users, setUsers] = useState<ManagedUser[]>(initialUsers);
+  const [milestoneDefs, setMilestoneDefs] = useState<MilestoneDefinition[]>(
+    initialBranding.milestoneDefinitions
+  );
+  const [milestoneModalOpen, setMilestoneModalOpen] = useState(false);
 
   const advisorsList = useMemo<FacultyBrief[]>(() => {
     if (isAdmin) {
@@ -172,14 +178,9 @@ export default function AdvisorPanelClient({
     chapter4: selectedThesis?.chapter4 ?? 0,
     chapter5: selectedThesis?.chapter5 ?? 0,
   });
-  const [milestones, setMilestones] = useState<ThesisMilestones>({
-    milestoneProposal: selectedThesis?.milestoneProposal ?? false,
-    milestoneIrb: selectedThesis?.milestoneIrb ?? false,
-    milestoneEnglish: selectedThesis?.milestoneEnglish ?? false,
-    milestonePublication: selectedThesis?.milestonePublication ?? false,
-    milestoneDefense: selectedThesis?.milestoneDefense ?? false,
-    milestoneFinalBook: selectedThesis?.milestoneFinalBook ?? false,
-  });
+  const [milestones, setMilestones] = useState<Record<string, boolean>>(() =>
+    selectedThesis ? extractMilestoneState(selectedThesis) : {}
+  );
   const [nextAction, setNextAction] = useState(selectedThesis?.nextAction ?? "");
   const [nextMeetingAt, setNextMeetingAt] = useState(
     toLocalDateTimeInput(selectedThesis?.nextMeetingAt)
@@ -207,14 +208,7 @@ export default function AdvisorPanelClient({
       chapter4: t.chapter4,
       chapter5: t.chapter5,
     });
-    setMilestones({
-      milestoneProposal: t.milestoneProposal,
-      milestoneIrb: t.milestoneIrb,
-      milestoneEnglish: t.milestoneEnglish,
-      milestonePublication: t.milestonePublication,
-      milestoneDefense: t.milestoneDefense,
-      milestoneFinalBook: t.milestoneFinalBook,
-    });
+    setMilestones(extractMilestoneState(t));
     setNextAction(t.nextAction);
     setNextMeetingAt(toLocalDateTimeInput(t.nextMeetingAt));
     setNextMeetingType(t.nextMeetingType ?? "");
@@ -248,7 +242,7 @@ export default function AdvisorPanelClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...chapters,
-          ...milestones,
+          milestoneState: milestones,
           nextAction,
           nextMeetingAt: fromLocalDateTimeInput(nextMeetingAt),
           nextMeetingType: nextMeetingType || null,
@@ -769,14 +763,24 @@ export default function AdvisorPanelClient({
                 <p className="text-xs text-slate-500">
                   กดปุ่มด้านล่างเพื่อเพิ่มนักศึกษาคนแรกเข้าสู่กลุ่มวิจัย
                 </p>
-                <button
-                  type="button"
-                  onClick={openAddStudentModal}
-                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-                >
-                  <Plus className="h-4 w-4" />
-                  เพิ่มนักศึกษาใหม่
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={openAddStudentModal}
+                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                  >
+                    <Plus className="h-4 w-4" />
+                    เพิ่มนักศึกษาใหม่
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMilestoneModalOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+                  >
+                    <Settings2 className="h-4 w-4" />
+                    กำหนดหัวข้อเกณฑ์จบ
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -975,24 +979,34 @@ export default function AdvisorPanelClient({
 
                   {/* Graduate Milestones Checklist */}
                   <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="flex items-center gap-1.5 text-sm font-bold text-emerald-950">
                         <Award className="h-4 w-4 text-emerald-600" />
                         Checklist เกณฑ์สำเร็จการศึกษา (Graduate Milestones)
                       </h3>
-                      <span className="text-xs font-semibold text-emerald-700 tabular-nums">
-                        ผ่านแล้ว{" "}
-                        {
-                          MILESTONE_ITEMS.filter((m) => milestones[m.key])
-                            .length
-                        }
-                        /{MILESTONE_ITEMS.length}
-                      </span>
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-xs font-semibold text-emerald-700 tabular-nums">
+                          ผ่านแล้ว{" "}
+                          {
+                            milestoneDefs.filter((m) => Boolean(milestones[m.key]))
+                              .length
+                          }
+                          /{milestoneDefs.length}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setMilestoneModalOpen(true)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100/60 transition-colors"
+                        >
+                          <Settings2 className="h-3.5 w-3.5" />
+                          กำหนดหัวข้อเอง
+                        </button>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {MILESTONE_ITEMS.map((item) => {
-                        const checked = milestones[item.key];
+                      {milestoneDefs.map((item) => {
+                        const checked = Boolean(milestones[item.key]);
                         return (
                           <label
                             key={item.key}
@@ -1578,6 +1592,24 @@ export default function AdvisorPanelClient({
       {/* ================================================================= */}
       {activeTab === "branding" && isAdmin && (
         <BrandingSettingsPanel initialBranding={initialBranding} />
+      )}
+
+      {/* ================================================================= */}
+      {/* MILESTONE CONFIG MODAL (ADVISOR & ADMIN)                          */}
+      {/* ================================================================= */}
+      {milestoneModalOpen && (
+        <MilestoneConfigModal
+          initialDefinitions={milestoneDefs}
+          onClose={() => setMilestoneModalOpen(false)}
+          onSaved={(updated) => {
+            setMilestoneDefs(updated);
+            setMilestoneModalOpen(false);
+            showToast(
+              "success",
+              `บันทึกหัวข้อเกณฑ์สำเร็จการศึกษา (${updated.length} ข้อ) เรียบร้อยแล้ว`
+            );
+          }}
+        />
       )}
 
       {/* ================================================================= */}

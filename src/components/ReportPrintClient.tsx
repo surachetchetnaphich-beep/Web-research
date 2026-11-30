@@ -9,7 +9,6 @@ import {
   getDaysSince,
   getStatusMeta,
   isInactiveStudent,
-  MILESTONE_ITEMS,
 } from "@/lib/thesis-utils";
 import { downloadThesesCsv } from "@/lib/export-utils";
 
@@ -51,7 +50,9 @@ export default function ReportPrintClient({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => downloadThesesCsv(theses)}
+            onClick={() =>
+              downloadThesesCsv(theses, branding.milestoneDefinitions)
+            }
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
           >
             <Download className="h-4 w-4" />
@@ -128,7 +129,10 @@ export default function ReportPrintClient({
               <tbody className="divide-y divide-slate-200">
                 {theses.map((t, idx) => {
                   const statusLabel = getStatusMeta(t.status).label;
-                  const doneMs = countCompletedMilestones(t);
+                  const doneMs = countCompletedMilestones(
+                    t,
+                    branding.milestoneDefinitions
+                  );
                   const inactive = isInactiveStudent(t.lastAdvisorUpdate, t.status);
                   const days = getDaysSince(t.lastAdvisorUpdate);
 
@@ -174,7 +178,7 @@ export default function ReportPrintClient({
                         {t.averageProgress}%
                       </td>
                       <td className="py-2.5 px-2 text-center tabular-nums font-medium">
-                        {doneMs}/{MILESTONE_ITEMS.length}
+                        {doneMs}/{branding.milestoneDefinitions.length}
                       </td>
                       <td className="py-2.5 px-2.5 space-y-0.5">
                         <p className="font-semibold text-slate-800">{statusLabel}</p>

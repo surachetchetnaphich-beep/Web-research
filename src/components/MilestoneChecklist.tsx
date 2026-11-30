@@ -1,22 +1,26 @@
 "use client";
 
 import { CheckCircle2, Circle } from "lucide-react";
-import type { ThesisMilestones } from "@/types/thesis";
+import type { MilestoneDefinition, ThesisMilestones } from "@/types/thesis";
 import {
   countCompletedMilestones,
-  MILESTONE_ITEMS,
+  DEFAULT_MILESTONE_ITEMS,
+  extractMilestoneState,
 } from "@/lib/thesis-utils";
 
 interface MilestoneChecklistProps {
   milestones: ThesisMilestones;
+  definitions?: MilestoneDefinition[];
   compact?: boolean;
 }
 
 export default function MilestoneChecklist({
   milestones,
+  definitions = DEFAULT_MILESTONE_ITEMS,
   compact = false,
 }: MilestoneChecklistProps) {
-  const doneCount = countCompletedMilestones(milestones);
+  const state = extractMilestoneState(milestones);
+  const doneCount = countCompletedMilestones(milestones, definitions);
 
   if (compact) {
     return (
@@ -26,12 +30,12 @@ export default function MilestoneChecklist({
             เกณฑ์สำเร็จการศึกษา (Milestones)
           </span>
           <span className="font-bold text-emerald-700 tabular-nums">
-            ผ่านแล้ว {doneCount}/{MILESTONE_ITEMS.length}
+            ผ่านแล้ว {doneCount}/{definitions.length}
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {MILESTONE_ITEMS.map((item) => {
-            const done = Boolean(milestones[item.key]);
+          {definitions.map((item) => {
+            const done = Boolean(state[item.key]);
             return (
               <span
                 key={item.key}
@@ -63,13 +67,13 @@ export default function MilestoneChecklist({
           ความคืบหน้าเกณฑ์สำเร็จการศึกษาระดับปริญญาโท
         </span>
         <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700 tabular-nums">
-          ผ่านแล้ว {doneCount} / {MILESTONE_ITEMS.length} ขั้นตอน
+          ผ่านแล้ว {doneCount} / {definitions.length} ขั้นตอน
         </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        {MILESTONE_ITEMS.map((item) => {
-          const done = Boolean(milestones[item.key]);
+        {definitions.map((item) => {
+          const done = Boolean(state[item.key]);
           return (
             <div
               key={item.key}

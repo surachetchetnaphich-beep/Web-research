@@ -546,7 +546,12 @@ export default function DashboardClient({
                   <>
                     <button
                       type="button"
-                      onClick={() => downloadThesesCsv(filteredTheses)}
+                      onClick={() =>
+                        downloadThesesCsv(
+                          filteredTheses,
+                          branding.milestoneDefinitions
+                        )
+                      }
                       title="ดาวน์โหลดตารางความคืบหน้าเป็นไฟล์ Excel (.csv)"
                       className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
                     >
@@ -731,7 +736,11 @@ export default function DashboardClient({
                       />
 
                       {/* Milestones Checklist */}
-                      <MilestoneChecklist compact milestones={thesis} />
+                      <MilestoneChecklist
+                        compact
+                        milestones={thesis}
+                        definitions={branding.milestoneDefinitions}
+                      />
 
                       {/* Next Meeting (In-Class / Online + Google Calendar) */}
                       <MeetingAppointmentBox

@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/lib/settings";
 import {
   applyPeerLinkPrivacy,
   calculateAverageProgress,
+  extractMilestoneState,
 } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import DashboardClient from "@/components/DashboardClient";
@@ -104,6 +105,7 @@ export default async function HomePage() {
 
   const theses: ThesisItem[] = thesesRaw.map((t) => ({
     ...applyPeerLinkPrivacy(t, user, branding.allowPeerLinkSharing),
+    milestoneState: extractMilestoneState(t),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
     nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
     averageProgress: calculateAverageProgress(t),

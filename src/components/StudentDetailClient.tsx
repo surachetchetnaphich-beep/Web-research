@@ -20,7 +20,12 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
-import type { AuthUser, CommentItem, ThesisItem } from "@/types/thesis";
+import type {
+  AuthUser,
+  CommentItem,
+  MilestoneDefinition,
+  ThesisItem,
+} from "@/types/thesis";
 import { formatThaiDateTime, getStatusMeta } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import {
@@ -34,6 +39,7 @@ import DraftLinksBar from "@/components/DraftLinksBar";
 interface StudentDetailClientProps {
   user: AuthUser;
   initialThesis: ThesisItem;
+  milestoneDefinitions?: MilestoneDefinition[];
 }
 
 const CATEGORY_META: Record<string, { label: string; style: string }> = {
@@ -54,6 +60,7 @@ const CATEGORY_META: Record<string, { label: string; style: string }> = {
 export default function StudentDetailClient({
   user,
   initialThesis,
+  milestoneDefinitions,
 }: StudentDetailClientProps) {
   const [comments, setComments] = useState<CommentItem[]>(
     initialThesis.comments || []
@@ -322,7 +329,10 @@ export default function StudentDetailClient({
               <Award className="h-4 w-4 text-emerald-600" />
               Checklist เกณฑ์สำเร็จการศึกษา (Graduate Milestones)
             </h2>
-            <MilestoneChecklist milestones={initialThesis} />
+            <MilestoneChecklist
+              milestones={initialThesis}
+              definitions={milestoneDefinitions}
+            />
           </section>
 
           {/* Idea, Methodology, Notes */}

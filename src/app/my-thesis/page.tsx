@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
-import { calculateAverageProgress } from "@/lib/thesis-utils";
+import {
+  calculateAverageProgress,
+  extractMilestoneState,
+} from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import MyThesisClient from "@/components/MyThesisClient";
 import type { AuthUser, MeetingType, ThesisItem } from "@/types/thesis";
@@ -68,6 +71,7 @@ export default async function MyThesisPage() {
 
   const thesis: ThesisItem = {
     ...dbUser.thesis,
+    milestoneState: extractMilestoneState(dbUser.thesis),
     nextMeetingAt: dbUser.thesis.nextMeetingAt
       ? dbUser.thesis.nextMeetingAt.toISOString()
       : null,
@@ -85,6 +89,7 @@ export default async function MyThesisPage() {
         <MyThesisClient
           initialThesis={thesis}
           allowPeerLinkSharing={branding.allowPeerLinkSharing}
+          milestoneDefinitions={branding.milestoneDefinitions}
         />
       </main>
     </div>
