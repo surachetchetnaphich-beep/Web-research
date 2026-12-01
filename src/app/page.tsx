@@ -14,9 +14,11 @@ import type {
   AnnouncementItem,
   AuthUser,
   DegreeLevel,
+  LoginActivityStats,
   MeetingType,
   TargetDegree,
   ThesisItem,
+  TopActiveStudentItem,
 } from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
@@ -48,8 +50,14 @@ export default async function HomePage() {
   const isStudent = dbUser.role === "STUDENT";
   const studentDegree = (dbUser.degreeLevel || "MASTER") as DegreeLevel;
 
-  // Strict server-side isolation: MASTER and DOCTORAL students NEVER receive each other's data
-  const [thesesRaw, announcementsRaw, branding] = await Promise.all([
+  // Strict server-side isolation: MASTER and DOCTORAL students NEVER receive each other's personal data
+  const [
+    thesesRaw,
+    announcementsRaw,
+    branding,
+    studentLoginRows,
+    activeTopStudentRows,
+  ] = await Promise.all([
     prisma.thesisProfile.findMany({
       where: isStudent ? { degreeLevel: studentDegree } : undefined,
       include: {
@@ -60,6 +68,7 @@ export default async function HomePage() {
             email: true,
             studentCode: true,
             department: true,
+            loginCount: true,
             lastLoginAt: true,
             lastActiveAt: true,
           },
@@ -105,7 +114,93 @@ export default async function HomePage() {
       orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
     }),
     getSiteSettings(),
+    // Aggregate numeric login counts across both Master's and Doctoral students (no PII)
+    prisma.user.findMany({
+      where: { role: "STUDENT" },
+      select: {
+        degreeLevel: true,
+        loginCount: true,
+      },
+    }),
+    // Active students (not completed/graduated) with cumulative logins > 0, strictly isolated by degree for STUDENT
+    prisma.user.findMany({
+      where: {
+        role: "STUDENT",
+        loginCount: { gt: 0 },
+        ...(isStudent ? { degreeLevel: studentDegree } : {}),
+        OR: [{ thesis: null }, { thesis: { status: { not: "COMPLETED" } } }],
+      },
+      select: {
+        id: true,
+        name: true,
+        studentCode: true,
+        degreeLevel: true,
+        loginCount: true,
+        lastLoginAt: true,
+        lastActiveAt: true,
+        thesis: {
+          select: { id: true },
+        },
+      },
+      orderBy: [
+        { loginCount: "desc" },
+        { lastActiveAt: "desc" },
+        { lastLoginAt: "desc" },
+        { name: "asc" },
+      ],
+    }),
   ]);
+
+  let masterTotalLogins = 0;
+  let doctoralTotalLogins = 0;
+  let masterActiveStudents = 0;
+  let doctoralActiveStudents = 0;
+  let masterStudentCount = 0;
+  let doctoralStudentCount = 0;
+
+  for (const row of studentLoginRows) {
+    if (row.degreeLevel === "DOCTORAL") {
+      doctoralStudentCount += 1;
+      doctoralTotalLogins += row.loginCount;
+      if (row.loginCount > 0) doctoralActiveStudents += 1;
+    } else {
+      masterStudentCount += 1;
+      masterTotalLogins += row.loginCount;
+      if (row.loginCount > 0) masterActiveStudents += 1;
+    }
+  }
+
+  const mappedActiveTop: TopActiveStudentItem[] = activeTopStudentRows.map(
+    (s) => ({
+      id: s.id,
+      name: s.name,
+      studentCode: s.studentCode,
+      degreeLevel: (s.degreeLevel === "DOCTORAL"
+        ? "DOCTORAL"
+        : "MASTER") as DegreeLevel,
+      thesisId: s.thesis?.id ?? null,
+      loginCount: s.loginCount,
+      lastLoginAt: s.lastLoginAt ? s.lastLoginAt.toISOString() : null,
+      lastActiveAt: s.lastActiveAt ? s.lastActiveAt.toISOString() : null,
+    })
+  );
+
+  const loginActivityStats: LoginActivityStats = {
+    masterTotalLogins,
+    doctoralTotalLogins,
+    combinedTotalLogins: masterTotalLogins + doctoralTotalLogins,
+    masterActiveStudents,
+    doctoralActiveStudents,
+    masterStudentCount,
+    doctoralStudentCount,
+    topStudentsAll: mappedActiveTop.slice(0, 3),
+    topStudentsMaster: mappedActiveTop
+      .filter((s) => s.degreeLevel === "MASTER")
+      .slice(0, 3),
+    topStudentsDoctoral: mappedActiveTop
+      .filter((s) => s.degreeLevel === "DOCTORAL")
+      .slice(0, 3),
+  };
 
   const user: AuthUser = {
     id: dbUser.id,
@@ -155,6 +250,7 @@ export default async function HomePage() {
           branding={branding}
           initialTheses={theses}
           initialAnnouncements={announcements}
+          loginActivityStats={loginActivityStats}
         />
       </main>
     </div>

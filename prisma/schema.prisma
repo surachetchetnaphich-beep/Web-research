@@ -16,6 +16,7 @@ model User {
   degreeLevel  String    @default("MASTER")  // MASTER | DOCTORAL (applies to STUDENT)
   studentCode  String?
   department   String?   @default("ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ")
+  loginCount   Int       @default(0)
   lastLoginAt  DateTime?
   lastActiveAt DateTime?
   createdAt    DateTime  @default(now())

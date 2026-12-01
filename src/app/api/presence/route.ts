@@ -39,26 +39,47 @@ export async function GET() {
   const myDegree = me?.degreeLevel || "MASTER";
 
   // Strict isolation: Students only see Faculty/Admin + classmates of the SAME degreeLevel
-  const users = await prisma.user.findMany({
-    where: isStudent
-      ? {
-          OR: [
-            { role: { in: ["ADMIN", "ADVISOR", "CO_ADVISOR"] } },
-            { role: "STUDENT", degreeLevel: myDegree },
-          ],
-        }
-      : undefined,
-    select: {
-      id: true,
-      name: true,
-      role: true,
-      degreeLevel: true,
-      studentCode: true,
-      lastLoginAt: true,
-      lastActiveAt: true,
-    },
-    orderBy: [{ lastActiveAt: "desc" }, { lastLoginAt: "desc" }, { name: "asc" }],
-  });
+  const [users, studentLoginTotals] = await Promise.all([
+    prisma.user.findMany({
+      where: isStudent
+        ? {
+            OR: [
+              { role: { in: ["ADMIN", "ADVISOR", "CO_ADVISOR"] } },
+              { role: "STUDENT", degreeLevel: myDegree },
+            ],
+          }
+        : undefined,
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        degreeLevel: true,
+        studentCode: true,
+        loginCount: true,
+        lastLoginAt: true,
+        lastActiveAt: true,
+      },
+      orderBy: [{ lastActiveAt: "desc" }, { lastLoginAt: "desc" }, { name: "asc" }],
+    }),
+    // Aggregate numeric totals only (no student names) so Master's & Doctoral cumulative counts are visible together
+    prisma.user.findMany({
+      where: { role: "STUDENT" },
+      select: {
+        degreeLevel: true,
+        loginCount: true,
+      },
+    }),
+  ]);
+
+  let masterTotalLogins = 0;
+  let doctoralTotalLogins = 0;
+  for (const s of studentLoginTotals) {
+    if (s.degreeLevel === "DOCTORAL") {
+      doctoralTotalLogins += s.loginCount;
+    } else {
+      masterTotalLogins += s.loginCount;
+    }
+  }
 
   const presence = users.map((u) => {
     const online = isUserOnline(u.lastActiveAt);
@@ -68,6 +89,7 @@ export async function GET() {
       role: u.role,
       degreeLevel: u.degreeLevel,
       studentCode: u.studentCode,
+      loginCount: u.loginCount,
       lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
       lastActiveAt: u.lastActiveAt ? u.lastActiveAt.toISOString() : null,
       isOnline: online,
@@ -93,5 +115,10 @@ export async function GET() {
   return NextResponse.json({
     users: presence,
     onlineCount: presence.filter((u) => u.isOnline).length,
+    cohortLoginStats: {
+      masterTotalLogins,
+      doctoralTotalLogins,
+      combinedTotalLogins: masterTotalLogins + doctoralTotalLogins,
+    },
   });
 }

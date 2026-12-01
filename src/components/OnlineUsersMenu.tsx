@@ -14,9 +14,16 @@ interface PresenceUser {
   role: string;
   degreeLevel?: string | null;
   studentCode?: string | null;
+  loginCount?: number;
   lastLoginAt?: string | null;
   lastActiveAt?: string | null;
   isOnline: boolean;
+}
+
+interface CohortLoginStats {
+  masterTotalLogins: number;
+  doctoralTotalLogins: number;
+  combinedTotalLogins: number;
 }
 
 export default function OnlineUsersMenu({
@@ -27,6 +34,7 @@ export default function OnlineUsersMenu({
   const [open, setOpen] = useState(false);
   const [users, setUsers] = useState<PresenceUser[]>([]);
   const [onlineCount, setOnlineCount] = useState<number>(1);
+  const [cohortStats, setCohortStats] = useState<CohortLoginStats | null>(null);
   const [loading, setLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -39,6 +47,9 @@ export default function OnlineUsersMenu({
         if (Array.isArray(data.users)) {
           setUsers(data.users);
           setOnlineCount(data.onlineCount ?? 1);
+        }
+        if (data.cohortLoginStats) {
+          setCohortStats(data.cohortLoginStats);
         }
       }
     } catch {
@@ -131,6 +142,26 @@ export default function OnlineUsersMenu({
             </button>
           </div>
 
+          {/* Combined Master's & Doctoral Student Login Totals */}
+          {cohortStats && (
+            <div className="border-b border-slate-100 bg-slate-50/90 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-slate-600">
+                สะสม Login นศ.:
+              </span>
+              <div className="flex items-center gap-1.5 tabular-nums">
+                <span className="rounded-full bg-sky-100 px-2 py-0.5 font-bold text-sky-800">
+                  ป.โท {cohortStats.masterTotalLogins.toLocaleString("th-TH")}
+                </span>
+                <span className="rounded-full bg-fuchsia-100 px-2 py-0.5 font-bold text-fuchsia-800">
+                  ป.เอก {cohortStats.doctoralTotalLogins.toLocaleString("th-TH")}
+                </span>
+                <span className="rounded-full bg-indigo-600 px-2 py-0.5 font-bold text-white">
+                  รวม {cohortStats.combinedTotalLogins.toLocaleString("th-TH")} ครั้ง
+                </span>
+              </div>
+            </div>
+          )}
+
           <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
             {/* Online Now Section */}
             <div className="p-3 space-y-2 bg-emerald-50/35">
@@ -171,6 +202,11 @@ export default function OnlineUsersMenu({
                               Login: {formatRelativeThaiTime(u.lastLoginAt)}
                             </span>
                           )}
+                          {(u.loginCount ?? 0) > 0 && (
+                            <span className="rounded bg-slate-100 px-1.5 py-0 text-[9px] font-semibold text-slate-600 tabular-nums">
+                              สะสม {u.loginCount} ครั้ง
+                            </span>
+                          )}
                         </div>
                       </div>
                       <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
@@ -203,13 +239,20 @@ export default function OnlineUsersMenu({
                               {u.name}
                             </span>
                           </div>
-                          <span
-                            className={`mt-0.5 inline-block rounded-full border px-1.5 py-0 text-[9px] font-medium ${getRoleBadgeColor(
-                              u.role
-                            )}`}
-                          >
-                            {getRoleLabel(u.role, u.degreeLevel)}
-                          </span>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                            <span
+                              className={`inline-block rounded-full border px-1.5 py-0 text-[9px] font-medium ${getRoleBadgeColor(
+                                u.role
+                              )}`}
+                            >
+                              {getRoleLabel(u.role, u.degreeLevel)}
+                            </span>
+                            {(u.loginCount ?? 0) > 0 && (
+                              <span className="rounded bg-slate-100 px-1.5 py-0 text-[9px] font-semibold text-slate-600 tabular-nums">
+                                สะสม {u.loginCount} ครั้ง
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <div className="text-right shrink-0">
                           <p

@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
     await prisma.user.update({
       where: { id: user.id },
       data: {
+        loginCount: { increment: 1 },
         lastLoginAt: now,
         lastActiveAt: now,
       },

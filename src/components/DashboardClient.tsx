@@ -31,6 +31,7 @@ import {
 import type {
   AnnouncementItem,
   AuthUser,
+  LoginActivityStats,
   SiteBranding,
   ThesisItem,
 } from "@/types/thesis";
@@ -58,12 +59,14 @@ import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
 import StudentSpotlightCard from "@/components/StudentSpotlightCard";
 import ResearchLeadersStrip from "@/components/ResearchLeadersStrip";
+import LoginActivitySummary from "@/components/LoginActivitySummary";
 
 interface DashboardClientProps {
   user: AuthUser;
   branding: SiteBranding;
   initialTheses: ThesisItem[];
   initialAnnouncements: AnnouncementItem[];
+  loginActivityStats: LoginActivityStats;
 }
 
 export default function DashboardClient({
@@ -71,6 +74,7 @@ export default function DashboardClient({
   branding,
   initialTheses,
   initialAnnouncements,
+  loginActivityStats,
 }: DashboardClientProps) {
   const [search, setSearch] = useState("");
   const [degreeTab, setDegreeTab] = useState<"ALL" | "MASTER" | "DOCTORAL">("ALL");
@@ -521,6 +525,13 @@ export default function DashboardClient({
           </p>
         </div>
       </div>
+
+      {/* Cumulative Login Stats (Master + Doctoral together) & Top 3 Active Students */}
+      <LoginActivitySummary
+        user={user}
+        stats={loginActivityStats}
+        degreeTab={degreeTab}
+      />
 
       {/* Announcements & Resource Links Strip */}
       <DashboardAnnouncements

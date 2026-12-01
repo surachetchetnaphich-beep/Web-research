@@ -26,8 +26,33 @@ export interface StudentBrief {
   email: string;
   studentCode?: string | null;
   department?: string | null;
+  loginCount?: number;
   lastLoginAt?: string | null;
   lastActiveAt?: string | null;
+}
+
+export interface TopActiveStudentItem {
+  id: string;
+  name: string;
+  studentCode?: string | null;
+  degreeLevel: DegreeLevel;
+  thesisId?: string | null;
+  loginCount: number;
+  lastLoginAt?: string | null;
+  lastActiveAt?: string | null;
+}
+
+export interface LoginActivityStats {
+  masterTotalLogins: number;
+  doctoralTotalLogins: number;
+  combinedTotalLogins: number;
+  masterActiveStudents: number;
+  doctoralActiveStudents: number;
+  masterStudentCount: number;
+  doctoralStudentCount: number;
+  topStudentsAll: TopActiveStudentItem[];
+  topStudentsMaster: TopActiveStudentItem[];
+  topStudentsDoctoral: TopActiveStudentItem[];
 }
 
 export interface MeetingNoteItem {
