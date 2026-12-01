@@ -7,6 +7,7 @@ import {
   Award,
   BookOpen,
   CalendarClock,
+  Check,
   ClipboardList,
   CornerDownRight,
   FileText,
@@ -14,6 +15,7 @@ import {
   Lightbulb,
   MessageSquarePlus,
   NotebookPen,
+  Pencil,
   Printer,
   Reply,
   Send,
@@ -21,6 +23,7 @@ import {
   Star,
   Trash2,
   UserCheck,
+  X,
 } from "lucide-react";
 import type {
   AuthUser,
@@ -80,6 +83,102 @@ export default function StudentDetailClient({
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [replyContent, setReplyContent] = useState("");
   const [submittingReply, setSubmittingReply] = useState(false);
+
+  // Inline Edit state (works for both top-level comments and replies)
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingParentId, setEditingParentId] = useState<string | null>(null);
+  const [editContent, setEditContent] = useState("");
+  const [editCategory, setEditCategory] = useState("FEEDBACK");
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  function wasEdited(item: { createdAt: string; updatedAt?: string }): boolean {
+    if (!item.updatedAt) return false;
+    const diff =
+      new Date(item.updatedAt).getTime() - new Date(item.createdAt).getTime();
+    return diff > 2000;
+  }
+
+  function startEditComment(item: CommentItem, parentId: string | null = null) {
+    setError("");
+    setReplyingToId(null);
+    setEditingCommentId(item.id);
+    setEditingParentId(parentId);
+    setEditContent(item.content);
+    setEditCategory(item.category || "FEEDBACK");
+  }
+
+  function cancelEditComment() {
+    setEditingCommentId(null);
+    setEditingParentId(null);
+    setEditContent("");
+  }
+
+  async function handleSaveEdit(e: FormEvent) {
+    e.preventDefault();
+    if (!editingCommentId || !editContent.trim()) return;
+    setError("");
+    setSavingEdit(true);
+    try {
+      const payload: { content: string; category?: string } = {
+        content: editContent.trim(),
+      };
+      if (!editingParentId) {
+        payload.category = editCategory;
+      }
+
+      const res = await fetch(`/api/comments/${editingCommentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "ไม่สามารถบันทึกการแก้ไขได้");
+        return;
+      }
+
+      const updated = data.comment as CommentItem;
+      if (editingParentId) {
+        setComments((prev) =>
+          prev.map((c) =>
+            c.id === editingParentId
+              ? {
+                  ...c,
+                  replies: (c.replies || []).map((r) =>
+                    r.id === updated.id
+                      ? {
+                          ...r,
+                          content: updated.content,
+                          updatedAt: updated.updatedAt,
+                        }
+                      : r
+                  ),
+                }
+              : c
+          )
+        );
+      } else {
+        setComments((prev) =>
+          prev.map((c) =>
+            c.id === updated.id
+              ? {
+                  ...c,
+                  content: updated.content,
+                  category: updated.category,
+                  updatedAt: updated.updatedAt,
+                }
+              : c
+          )
+        );
+      }
+
+      cancelEditComment();
+    } catch {
+      setError("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
 
   const statusMeta = getStatusMeta(initialThesis.status);
   const canManageProgress = user.role === "ADMIN" || user.role === "ADVISOR";
@@ -472,6 +571,9 @@ export default function StudentDetailClient({
                 comments.map((c) => {
                   const cat = CATEGORY_META[c.category] || CATEGORY_META.FEEDBACK;
                   const canDelete = canManageProgress || c.author.id === user.id;
+                  const canEdit =
+                    c.author.id === user.id || user.role === "ADMIN";
+                  const isEditingThis = editingCommentId === c.id;
                   const isReplyingHere = replyingToId === c.id;
 
                   return (
@@ -495,15 +597,31 @@ export default function StudentDetailClient({
                           </div>
                           <span className="text-[11px] text-slate-400">
                             {formatThaiDateTime(c.createdAt)}
+                            {wasEdited(c) && (
+                              <span className="ml-1.5 text-[10px] text-slate-400 italic">
+                                (แก้ไขแล้ว)
+                              </span>
+                            )}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1">
                           <span
                             className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${cat.style}`}
                           >
                             {cat.label}
                           </span>
+                          {canEdit && !isEditingThis && (
+                            <button
+                              type="button"
+                              onClick={() => startEditComment(c, null)}
+                              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-500 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                              title="แก้ไขข้อเสนอแนะ"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              แก้ไข
+                            </button>
+                          )}
                           {canDelete && (
                             <button
                               type="button"
@@ -517,9 +635,57 @@ export default function StudentDetailClient({
                         </div>
                       </div>
 
-                      <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                        {c.content}
-                      </p>
+                      {isEditingThis ? (
+                        <form onSubmit={handleSaveEdit} className="space-y-2.5">
+                          <div className="flex flex-wrap gap-1.5">
+                            {Object.entries(CATEGORY_META).map(([key, meta]) => (
+                              <button
+                                key={key}
+                                type="button"
+                                onClick={() => setEditCategory(key)}
+                                className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                  editCategory === key
+                                    ? meta.style +
+                                      " ring-2 ring-offset-1 ring-indigo-200"
+                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                }`}
+                              >
+                                {meta.label}
+                              </button>
+                            ))}
+                          </div>
+                          <textarea
+                            rows={3}
+                            required
+                            autoFocus
+                            value={editContent}
+                            onChange={(e) => setEditContent(e.target.value)}
+                            className="w-full rounded-lg border border-indigo-300 bg-white p-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                          />
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={cancelEditComment}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                            >
+                              <X className="h-3 w-3" />
+                              ยกเลิก
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={savingEdit || !editContent.trim()}
+                              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                            >
+                              <Check className="h-3 w-3" />
+                              {savingEdit ? "กำลังบันทึก..." : "บันทึกการแก้ไข"}
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                          {c.content}
+                        </p>
+                      )}
 
                       {/* Replies Thread */}
                       {c.replies && c.replies.length > 0 && (
@@ -527,10 +693,15 @@ export default function StudentDetailClient({
                           {c.replies.map((reply) => {
                             const canDeleteReply =
                               canManageProgress || reply.author.id === user.id;
+                            const canEditReply =
+                              reply.author.id === user.id ||
+                              user.role === "ADMIN";
+                            const isEditingReply =
+                              editingCommentId === reply.id;
                             return (
                               <div
                                 key={reply.id}
-                                className="rounded-lg border border-slate-200/80 bg-white p-2.5 space-y-1"
+                                className="rounded-lg border border-slate-200/80 bg-white p-2.5 space-y-1.5"
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="flex flex-wrap items-center gap-1.5">
@@ -546,25 +717,85 @@ export default function StudentDetailClient({
                                       {getRoleLabel(reply.author.role)}
                                     </span>
                                   </div>
-                                  {canDeleteReply && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleDeleteComment(reply.id, c.id)
-                                      }
-                                      className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                                      title="ลบคำตอบกลับ"
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                    </button>
-                                  )}
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    {canEditReply && !isEditingReply && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          startEditComment(reply, c.id)
+                                        }
+                                        className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-indigo-50 hover:text-indigo-700 transition-colors"
+                                        title="แก้ไขคำตอบกลับ"
+                                      >
+                                        <Pencil className="h-2.5 w-2.5" />
+                                        แก้ไข
+                                      </button>
+                                    )}
+                                    {canDeleteReply && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleDeleteComment(reply.id, c.id)
+                                        }
+                                        className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                        title="ลบคำตอบกลับ"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
-                                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                                  {reply.content}
-                                </p>
-                                <p className="text-[10px] text-slate-400">
-                                  {formatThaiDateTime(reply.createdAt)}
-                                </p>
+                                {isEditingReply ? (
+                                  <form
+                                    onSubmit={handleSaveEdit}
+                                    className="space-y-2 pt-1"
+                                  >
+                                    <textarea
+                                      rows={2}
+                                      required
+                                      autoFocus
+                                      value={editContent}
+                                      onChange={(e) =>
+                                        setEditContent(e.target.value)
+                                      }
+                                      className="w-full rounded-lg border border-indigo-300 bg-white p-2 text-xs sm:text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                                    />
+                                    <div className="flex justify-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={cancelEditComment}
+                                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                                      >
+                                        <X className="h-3 w-3" />
+                                        ยกเลิก
+                                      </button>
+                                      <button
+                                        type="submit"
+                                        disabled={
+                                          savingEdit || !editContent.trim()
+                                        }
+                                        className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                                      >
+                                        <Check className="h-3 w-3" />
+                                        {savingEdit ? "กำลังบันทึก..." : "บันทึก"}
+                                      </button>
+                                    </div>
+                                  </form>
+                                ) : (
+                                  <>
+                                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                                      {reply.content}
+                                    </p>
+                                    <p className="text-[10px] text-slate-400">
+                                      {formatThaiDateTime(reply.createdAt)}
+                                      {wasEdited(reply) && (
+                                        <span className="ml-1.5 italic">
+                                          (แก้ไขแล้ว)
+                                        </span>
+                                      )}
+                                    </p>
+                                  </>
+                                )}
                               </div>
                             );
                           })}
@@ -578,6 +809,7 @@ export default function StudentDetailClient({
                             <button
                               type="button"
                               onClick={() => {
+                                cancelEditComment();
                                 setReplyingToId(c.id);
                                 setReplyContent("");
                               }}

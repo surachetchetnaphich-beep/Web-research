@@ -52,6 +52,7 @@ export interface CommentItem {
   content: string;
   category: string;
   createdAt: string;
+  updatedAt?: string;
   author: {
     id: string;
     name: string;

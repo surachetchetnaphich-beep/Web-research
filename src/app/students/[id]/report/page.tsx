@@ -100,9 +100,11 @@ export default async function StudentReportPage(props: {
     comments: thesisRaw.comments.map((c) => ({
       ...c,
       createdAt: c.createdAt.toISOString(),
+      updatedAt: c.updatedAt.toISOString(),
       replies: c.replies.map((r) => ({
         ...r,
         createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
       })),
     })),
   };

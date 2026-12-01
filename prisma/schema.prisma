@@ -97,6 +97,7 @@ model Comment {
   content   String
   category  String   @default("FEEDBACK") // FEEDBACK | QUESTION | SUGGESTION | REPLY
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   thesis  ThesisProfile @relation(fields: [thesisId], references: [id], onDelete: Cascade)
   author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
