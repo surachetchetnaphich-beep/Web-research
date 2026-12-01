@@ -33,10 +33,19 @@ export default function OnlineUsersMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [users, setUsers] = useState<PresenceUser[]>([]);
-  const [onlineCount, setOnlineCount] = useState<number>(1);
+  const [onlineCount, setOnlineCount] = useState<number>(0);
   const [cohortStats, setCohortStats] = useState<CohortLoginStats | null>(null);
   const [loading, setLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  function getPresenceRoleBadgeClass(role: string, degreeLevel?: string | null) {
+    if (role === "STUDENT") {
+      return degreeLevel === "DOCTORAL"
+        ? "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200"
+        : "bg-sky-50 text-sky-700 border-sky-200";
+    }
+    return getRoleBadgeColor(role);
+  }
 
   const fetchPresence = useCallback(async () => {
     setLoading(true);
@@ -46,7 +55,7 @@ export default function OnlineUsersMenu({
         const data = await res.json();
         if (Array.isArray(data.users)) {
           setUsers(data.users);
-          setOnlineCount(data.onlineCount ?? 1);
+          setOnlineCount(data.onlineCount ?? 0);
         }
         if (data.cohortLoginStats) {
           setCohortStats(data.cohortLoginStats);
@@ -112,8 +121,14 @@ export default function OnlineUsersMenu({
         }`}
       >
         <span className="relative flex h-2.5 w-2.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+          {onlineCount > 0 && (
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+          )}
+          <span
+            className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+              onlineCount > 0 ? "bg-emerald-500" : "bg-slate-300"
+            }`}
+          />
         </span>
         <Users className="h-3.5 w-3.5" />
         <span className="tabular-nums">{onlineCount}</span>
@@ -128,7 +143,7 @@ export default function OnlineUsersMenu({
                 สถานะออนไลน์ & เข้าสู่ระบบล่าสุด
               </h3>
               <p className="text-[11px] text-slate-500">
-                กำลังออนไลน์ {onlineUsers.length} คน · ทั้งหมด {users.length} บัญชี
+                กำลังออนไลน์ {onlineUsers.length} คน · อาจารย์และ นศ. ป.โท/ป.เอก {users.length} คน
               </p>
             </div>
             <button
@@ -191,8 +206,9 @@ export default function OnlineUsersMenu({
                         </div>
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <span
-                            className={`rounded-full border px-1.5 py-0 text-[9px] font-medium ${getRoleBadgeColor(
-                              u.role
+                            className={`rounded-full border px-1.5 py-0 text-[9px] font-medium ${getPresenceRoleBadgeClass(
+                              u.role,
+                              u.degreeLevel
                             )}`}
                           >
                             {getRoleLabel(u.role, u.degreeLevel)}
@@ -241,8 +257,9 @@ export default function OnlineUsersMenu({
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1">
                             <span
-                              className={`inline-block rounded-full border px-1.5 py-0 text-[9px] font-medium ${getRoleBadgeColor(
-                                u.role
+                              className={`inline-block rounded-full border px-1.5 py-0 text-[9px] font-medium ${getPresenceRoleBadgeClass(
+                                u.role,
+                                u.degreeLevel
                               )}`}
                             >
                               {getRoleLabel(u.role, u.degreeLevel)}

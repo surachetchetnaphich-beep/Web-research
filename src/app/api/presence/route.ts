@@ -27,57 +27,40 @@ export async function GET() {
   }
 
   const now = new Date();
-  const me = await prisma.user
+  await prisma.user
     .update({
       where: { id: session.id },
       data: { lastActiveAt: now },
-      select: { degreeLevel: true },
     })
     .catch(() => null);
 
-  const isStudent = session.role === "STUDENT";
-  const myDegree = me?.degreeLevel || "MASTER";
-
-  // Strict isolation: Students only see Faculty/Admin + classmates of the SAME degreeLevel
-  const [users, studentLoginTotals] = await Promise.all([
-    prisma.user.findMany({
-      where: isStudent
-        ? {
-            OR: [
-              { role: { in: ["ADMIN", "ADVISOR", "CO_ADVISOR"] } },
-              { role: "STUDENT", degreeLevel: myDegree },
-            ],
-          }
-        : undefined,
-      select: {
-        id: true,
-        name: true,
-        role: true,
-        degreeLevel: true,
-        studentCode: true,
-        loginCount: true,
-        lastLoginAt: true,
-        lastActiveAt: true,
-      },
-      orderBy: [{ lastActiveAt: "desc" }, { lastLoginAt: "desc" }, { name: "asc" }],
-    }),
-    // Aggregate numeric totals only (no student names) so Master's & Doctoral cumulative counts are visible together
-    prisma.user.findMany({
-      where: { role: "STUDENT" },
-      select: {
-        degreeLevel: true,
-        loginCount: true,
-      },
-    }),
-  ]);
+  // Presence & recent login log is shared across Master's, Doctoral students, and Advisors/Co-Advisors
+  // to encourage active participation, while ADMIN accounts are excluded from this list.
+  const users = await prisma.user.findMany({
+    where: {
+      role: { in: ["ADVISOR", "CO_ADVISOR", "STUDENT"] },
+    },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      degreeLevel: true,
+      studentCode: true,
+      loginCount: true,
+      lastLoginAt: true,
+      lastActiveAt: true,
+    },
+    orderBy: [{ lastActiveAt: "desc" }, { lastLoginAt: "desc" }, { name: "asc" }],
+  });
 
   let masterTotalLogins = 0;
   let doctoralTotalLogins = 0;
-  for (const s of studentLoginTotals) {
-    if (s.degreeLevel === "DOCTORAL") {
-      doctoralTotalLogins += s.loginCount;
+  for (const u of users) {
+    if (u.role !== "STUDENT") continue;
+    if (u.degreeLevel === "DOCTORAL") {
+      doctoralTotalLogins += u.loginCount;
     } else {
-      masterTotalLogins += s.loginCount;
+      masterTotalLogins += u.loginCount;
     }
   }
 
