@@ -23,8 +23,12 @@ import type {
   AnnouncementCategory,
   AnnouncementItem,
   AuthUser,
+  TargetDegree,
 } from "@/types/thesis";
-import { formatThaiDateTime } from "@/lib/thesis-utils";
+import {
+  formatThaiDateTime,
+  getTargetDegreeMeta,
+} from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 
 interface AnnouncementsClientProps {
@@ -87,6 +91,7 @@ export default function AnnouncementsClient({
     url: "",
     urlLabel: "",
     category: "ANNOUNCEMENT" as AnnouncementCategory,
+    targetDegree: "ALL" as TargetDegree,
     isPinned: false,
   });
   const [saving, setSaving] = useState(false);
@@ -151,6 +156,7 @@ export default function AnnouncementsClient({
       url: "",
       urlLabel: "",
       category: "ANNOUNCEMENT",
+      targetDegree: "ALL",
       isPinned: false,
     });
     setModalOpen(true);
@@ -164,6 +170,7 @@ export default function AnnouncementsClient({
       url: item.url || "",
       urlLabel: item.urlLabel || "",
       category: item.category,
+      targetDegree: item.targetDegree || "ALL",
       isPinned: item.isPinned,
     });
     setModalOpen(true);
@@ -404,6 +411,15 @@ export default function AnnouncementsClient({
                         <Icon className="h-3 w-3" />
                         {cat.label}
                       </span>
+                      {canPost && (
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            getTargetDegreeMeta(item.targetDegree).badgeClass
+                          }`}
+                        >
+                          {getTargetDegreeMeta(item.targetDegree).label}
+                        </span>
+                      )}
                     </div>
 
                     {modifiable && (
@@ -538,25 +554,47 @@ export default function AnnouncementsClient({
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  หมวดหมู่
-                </label>
-                <select
-                  value={form.category}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      category: e.target.value as AnnouncementCategory,
-                    })
-                  }
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                >
-                  <option value="ANNOUNCEMENT">ข่าวสาร / ประกาศ</option>
-                  <option value="FORM">แบบฟอร์ม / เอกสาร</option>
-                  <option value="RESOURCE">คู่มือ / แหล่งเรียนรู้</option>
-                  <option value="SCHEDULE">กำหนดการ / นัดหมาย</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    หมวดหมู่
+                  </label>
+                  <select
+                    value={form.category}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        category: e.target.value as AnnouncementCategory,
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value="ANNOUNCEMENT">ข่าวสาร / ประกาศ</option>
+                    <option value="FORM">แบบฟอร์ม / เอกสาร</option>
+                    <option value="RESOURCE">คู่มือ / แหล่งเรียนรู้</option>
+                    <option value="SCHEDULE">กำหนดการ / นัดหมาย</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    กลุ่มนักศึกษาที่มองเห็นประกาศนี้
+                  </label>
+                  <select
+                    value={form.targetDegree}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        targetDegree: e.target.value as TargetDegree,
+                      })
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value="ALL">ทุกหลักสูตร (ป.โท & ป.เอก)</option>
+                    <option value="MASTER">เฉพาะนักศึกษา ป.โท</option>
+                    <option value="DOCTORAL">เฉพาะนักศึกษา ป.เอก</option>
+                  </select>
+                </div>
               </div>
 
               <div>

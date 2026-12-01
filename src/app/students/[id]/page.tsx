@@ -6,10 +6,16 @@ import {
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   extractMilestoneState,
+  getMilestonesForDegree,
 } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import StudentDetailClient from "@/components/StudentDetailClient";
-import type { AuthUser, MeetingType, ThesisItem } from "@/types/thesis";
+import type {
+  AuthUser,
+  DegreeLevel,
+  MeetingType,
+  ThesisItem,
+} from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +35,7 @@ export default async function StudentDetailPage(props: {
         email: true,
         name: true,
         role: true,
+        degreeLevel: true,
         studentCode: true,
         department: true,
         thesis: { select: { id: true } },
@@ -89,11 +96,22 @@ export default async function StudentDetailPage(props: {
   if (!dbUser) redirect("/login");
   if (!thesisRaw) notFound();
 
+  // Strict server-side isolation: MASTER cannot view DOCTORAL student page and vice versa
+  if (
+    dbUser.role === "STUDENT" &&
+    thesisRaw.degreeLevel !== (dbUser.degreeLevel || "MASTER")
+  ) {
+    redirect("/");
+  }
+
   const user: AuthUser = {
     id: dbUser.id,
     email: dbUser.email,
     name: dbUser.name,
     role: dbUser.role as AuthUser["role"],
+    degreeLevel: (dbUser.degreeLevel === "DOCTORAL"
+      ? "DOCTORAL"
+      : "MASTER") as DegreeLevel,
     studentCode: dbUser.studentCode,
     department: dbUser.department,
     thesisId: dbUser.thesis?.id ?? null,
@@ -101,6 +119,9 @@ export default async function StudentDetailPage(props: {
 
   const thesis: ThesisItem = {
     ...applyPeerLinkPrivacy(thesisRaw, user, branding.allowPeerLinkSharing),
+    degreeLevel: (thesisRaw.degreeLevel === "DOCTORAL"
+      ? "DOCTORAL"
+      : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(thesisRaw),
     nextMeetingAt: thesisRaw.nextMeetingAt
       ? thesisRaw.nextMeetingAt.toISOString()
@@ -131,7 +152,11 @@ export default async function StudentDetailPage(props: {
         <StudentDetailClient
           user={user}
           initialThesis={thesis}
-          milestoneDefinitions={branding.milestoneDefinitions}
+          milestoneDefinitions={getMilestonesForDegree(
+            thesis.degreeLevel,
+            branding.milestoneDefinitions,
+            branding.doctoralMilestoneDefinitions
+          )}
         />
       </main>
     </div>

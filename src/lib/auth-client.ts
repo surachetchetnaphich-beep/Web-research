@@ -1,4 +1,4 @@
-export function getRoleLabel(role: string): string {
+export function getRoleLabel(role: string, degreeLevel?: string | null): string {
   switch (role) {
     case "ADMIN":
       return "ผู้ดูแลระบบ (Admin)";
@@ -7,7 +7,9 @@ export function getRoleLabel(role: string): string {
     case "CO_ADVISOR":
       return "อาจารย์ที่ปรึกษาร่วม";
     case "STUDENT":
-      return "นักศึกษาปริญญาโท";
+      return degreeLevel === "DOCTORAL"
+        ? "นักศึกษาปริญญาเอก"
+        : "นักศึกษาปริญญาโท";
     default:
       return role;
   }

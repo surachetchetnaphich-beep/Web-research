@@ -97,6 +97,21 @@ export async function GET(
     );
   }
 
+  // Strict degree-level isolation for students (MASTER cannot view DOCTORAL and vice versa)
+  if (session.role === "STUDENT") {
+    const dbMe = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: { degreeLevel: true },
+    });
+    const myDegree = dbMe?.degreeLevel || "MASTER";
+    if (thesis.degreeLevel !== myDegree) {
+      return NextResponse.json(
+        { error: "คุณไม่มีสิทธิ์เข้าถึงข้อมูลของนักศึกษาต่างระดับหลักสูตร" },
+        { status: 403 }
+      );
+    }
+  }
+
   const settings = await getSiteSettings();
 
   return NextResponse.json({
@@ -161,6 +176,7 @@ export async function PATCH(
         "nextMeetingLocation",
         "isFeatured",
         "featuredNote",
+        "degreeLevel",
         "status",
         "advisorId",
         "coAdvisorId",
@@ -352,8 +368,13 @@ export async function PATCH(
         name?: string;
         email?: string;
         studentCode?: string | null;
+        degreeLevel?: string;
         passwordHash?: string;
       } = {};
+
+      if (body.degreeLevel === "MASTER" || body.degreeLevel === "DOCTORAL") {
+        userUpdateData.degreeLevel = body.degreeLevel;
+      }
 
       if (typeof body.name === "string" && body.name.trim()) {
         userUpdateData.name = body.name.trim();
@@ -389,6 +410,10 @@ export async function PATCH(
         where: { id },
         data: {
           ...nextChapters,
+          degreeLevel:
+            body.degreeLevel === "MASTER" || body.degreeLevel === "DOCTORAL"
+              ? body.degreeLevel
+              : existing.degreeLevel,
           titleTh:
             typeof body.titleTh === "string" && body.titleTh.trim()
               ? body.titleTh.trim()

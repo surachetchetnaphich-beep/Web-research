@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const VALID_CATEGORIES = ["ANNOUNCEMENT", "FORM", "RESOURCE", "SCHEDULE"];
+const VALID_TARGET_DEGREES = ["ALL", "MASTER", "DOCTORAL"];
 
 function normalizeSafeUrl(raw: unknown): { url: string | null; error?: string } {
   if (raw === undefined || raw === null) return { url: null };
@@ -31,7 +32,18 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  let whereClause: { targetDegree?: { in: string[] } } | undefined = undefined;
+  if (session.role === "STUDENT") {
+    const dbMe = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: { degreeLevel: true },
+    });
+    const myDegree = dbMe?.degreeLevel || "MASTER";
+    whereClause = { targetDegree: { in: ["ALL", myDegree] } };
+  }
+
   const announcements = await prisma.announcement.findMany({
+    where: whereClause,
     include: {
       author: {
         select: {
@@ -72,6 +84,9 @@ export async function POST(request: NextRequest) {
     const category = VALID_CATEGORIES.includes(String(body.category))
       ? String(body.category)
       : "ANNOUNCEMENT";
+    const targetDegree = VALID_TARGET_DEGREES.includes(String(body.targetDegree))
+      ? String(body.targetDegree)
+      : "ALL";
     const isPinned = Boolean(body.isPinned);
 
     if (!title) {
@@ -93,6 +108,7 @@ export async function POST(request: NextRequest) {
         url,
         urlLabel,
         category,
+        targetDegree,
         isPinned,
         authorId: session.id,
       },

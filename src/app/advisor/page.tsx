@@ -10,6 +10,7 @@ import Navbar from "@/components/Navbar";
 import AdvisorPanelClient from "@/components/AdvisorPanelClient";
 import type {
   AuthUser,
+  DegreeLevel,
   FacultyBrief,
   ManagedUser,
   MeetingType,
@@ -97,6 +98,7 @@ export default async function AdvisorPage(props: {
               name: true,
               email: true,
               role: true,
+              degreeLevel: true,
               studentCode: true,
               department: true,
               lastLoginAt: true,
@@ -132,6 +134,9 @@ export default async function AdvisorPage(props: {
 
   const theses: ThesisItem[] = thesesRaw.map((t) => ({
     ...t,
+    degreeLevel: (t.degreeLevel === "DOCTORAL"
+      ? "DOCTORAL"
+      : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(t),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
     nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
@@ -151,6 +156,9 @@ export default async function AdvisorPage(props: {
   const users: ManagedUser[] = usersRaw.map((u) => ({
     ...u,
     role: u.role as ManagedUser["role"],
+    degreeLevel: (u.degreeLevel === "DOCTORAL"
+      ? "DOCTORAL"
+      : "MASTER") as DegreeLevel,
     lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
     lastActiveAt: u.lastActiveAt ? u.lastActiveAt.toISOString() : null,
     createdAt: u.createdAt.toISOString(),

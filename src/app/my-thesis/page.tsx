@@ -5,10 +5,16 @@ import { getSiteSettings } from "@/lib/settings";
 import {
   calculateAverageProgress,
   extractMilestoneState,
+  getMilestonesForDegree,
 } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import MyThesisClient from "@/components/MyThesisClient";
-import type { AuthUser, MeetingType, ThesisItem } from "@/types/thesis";
+import type {
+  AuthUser,
+  DegreeLevel,
+  MeetingType,
+  ThesisItem,
+} from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
 
@@ -59,11 +65,16 @@ export default async function MyThesisPage() {
     redirect("/");
   }
 
+  const studentDegree = (dbUser.degreeLevel === "DOCTORAL"
+    ? "DOCTORAL"
+    : "MASTER") as DegreeLevel;
+
   const user: AuthUser = {
     id: dbUser.id,
     email: dbUser.email,
     name: dbUser.name,
     role: "STUDENT",
+    degreeLevel: studentDegree,
     studentCode: dbUser.studentCode,
     department: dbUser.department,
     thesisId: dbUser.thesis.id,
@@ -71,6 +82,9 @@ export default async function MyThesisPage() {
 
   const thesis: ThesisItem = {
     ...dbUser.thesis,
+    degreeLevel: (dbUser.thesis.degreeLevel === "DOCTORAL"
+      ? "DOCTORAL"
+      : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(dbUser.thesis),
     nextMeetingAt: dbUser.thesis.nextMeetingAt
       ? dbUser.thesis.nextMeetingAt.toISOString()
@@ -89,7 +103,11 @@ export default async function MyThesisPage() {
         <MyThesisClient
           initialThesis={thesis}
           allowPeerLinkSharing={branding.allowPeerLinkSharing}
-          milestoneDefinitions={branding.milestoneDefinitions}
+          milestoneDefinitions={getMilestonesForDegree(
+            thesis.degreeLevel,
+            branding.milestoneDefinitions,
+            branding.doctoralMilestoneDefinitions
+          )}
         />
       </main>
     </div>

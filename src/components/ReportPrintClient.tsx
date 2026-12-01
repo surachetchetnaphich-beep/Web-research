@@ -7,6 +7,8 @@ import {
   countCompletedMilestones,
   formatThaiDateTime,
   getDaysSince,
+  getDegreeMeta,
+  getMilestonesForDegree,
   getStatusMeta,
   isInactiveStudent,
 } from "@/lib/thesis-utils";
@@ -15,6 +17,7 @@ import { downloadThesesCsv } from "@/lib/export-utils";
 interface ReportPrintClientProps {
   branding: SiteBranding;
   theses: ThesisItem[];
+  degreeFilter?: string;
   generatedAt: string;
   generatedBy: string;
 }
@@ -22,6 +25,7 @@ interface ReportPrintClientProps {
 export default function ReportPrintClient({
   branding,
   theses,
+  degreeFilter,
   generatedAt,
   generatedBy,
 }: ReportPrintClientProps) {
@@ -51,7 +55,11 @@ export default function ReportPrintClient({
           <button
             type="button"
             onClick={() =>
-              downloadThesesCsv(theses, branding.milestoneDefinitions)
+              downloadThesesCsv(
+                theses,
+                branding.milestoneDefinitions,
+                branding.doctoralMilestoneDefinitions
+              )
             }
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
           >
@@ -75,7 +83,12 @@ export default function ReportPrintClient({
         <header className="border-b-2 border-slate-800 pb-4 mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              รายงานสรุปความคืบหน้าวิทยานิพนธ์ระดับปริญญาโท
+              รายงานสรุปความคืบหน้าวิทยานิพนธ์
+              {degreeFilter === "MASTER"
+                ? " (ระดับปริญญาโท)"
+                : degreeFilter === "DOCTORAL"
+                ? " (ระดับปริญญาเอก)"
+                : "ระดับบัณฑิตศึกษา (ป.โท & ป.เอก)"}
             </h1>
             <p className="mt-1 text-sm font-semibold text-slate-700">
               {branding.siteName}
@@ -129,10 +142,13 @@ export default function ReportPrintClient({
               <tbody className="divide-y divide-slate-200">
                 {theses.map((t, idx) => {
                   const statusLabel = getStatusMeta(t.status).label;
-                  const doneMs = countCompletedMilestones(
-                    t,
-                    branding.milestoneDefinitions
+                  const defs = getMilestonesForDegree(
+                    t.degreeLevel,
+                    branding.milestoneDefinitions,
+                    branding.doctoralMilestoneDefinitions
                   );
+                  const doneMs = countCompletedMilestones(t, defs);
+                  const degreeMeta = getDegreeMeta(t.degreeLevel);
                   const inactive = isInactiveStudent(t.lastAdvisorUpdate, t.status);
                   const days = getDaysSince(t.lastAdvisorUpdate);
 
@@ -143,7 +159,7 @@ export default function ReportPrintClient({
                       </td>
                       <td className="py-2.5 px-2.5">
                         <p className="font-bold text-slate-900">
-                          {t.student.name}{" "}
+                          [{degreeMeta.short}] {t.student.name}{" "}
                           {t.student.studentCode && (
                             <span className="font-normal text-slate-500">
                               ({t.student.studentCode})
@@ -178,7 +194,7 @@ export default function ReportPrintClient({
                         {t.averageProgress}%
                       </td>
                       <td className="py-2.5 px-2 text-center tabular-nums font-medium">
-                        {doneMs}/{branding.milestoneDefinitions.length}
+                        {doneMs}/{defs.length}
                       </td>
                       <td className="py-2.5 px-2.5 space-y-0.5">
                         <p className="font-semibold text-slate-800">{statusLabel}</p>

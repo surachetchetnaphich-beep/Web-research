@@ -28,7 +28,11 @@ import type {
   MilestoneDefinition,
   ThesisItem,
 } from "@/types/thesis";
-import { formatThaiDateTime, getStatusMeta } from "@/lib/thesis-utils";
+import {
+  formatThaiDateTime,
+  getDegreeMeta,
+  getStatusMeta,
+} from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import {
   ChapterProgressBars,
@@ -212,6 +216,13 @@ export default function StudentDetailClient({
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                  getDegreeMeta(initialThesis.degreeLevel).badgeClass
+                }`}
+              >
+                {getDegreeMeta(initialThesis.degreeLevel).short}
+              </span>
               <span className="rounded-full bg-indigo-50 border border-indigo-100 px-3 py-0.5 text-xs font-semibold text-indigo-700">
                 {initialThesis.researchArea}
               </span>

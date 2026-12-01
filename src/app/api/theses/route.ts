@@ -20,12 +20,27 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const coAdvisorId = searchParams.get("coAdvisorId");
   const advisorId = searchParams.get("advisorId");
+  const degreeFilterParam = searchParams.get("degreeLevel");
+
+  let enforcedDegreeLevel: string | undefined =
+    degreeFilterParam === "MASTER" || degreeFilterParam === "DOCTORAL"
+      ? degreeFilterParam
+      : undefined;
+
+  if (session.role === "STUDENT") {
+    const dbMe = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: { degreeLevel: true },
+    });
+    enforcedDegreeLevel = dbMe?.degreeLevel || "MASTER";
+  }
 
   const [theses, settings] = await Promise.all([
     prisma.thesisProfile.findMany({
       where: {
         ...(coAdvisorId ? { coAdvisorId } : {}),
         ...(advisorId ? { advisorId } : {}),
+        ...(enforcedDegreeLevel ? { degreeLevel: enforcedDegreeLevel } : {}),
       },
       include: {
         student: {
@@ -92,6 +107,8 @@ export async function POST(request: NextRequest) {
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "password123").trim();
     const studentCode = String(body.studentCode || "").trim();
+    const degreeLevel =
+      body.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER";
     const titleTh = String(body.titleTh || "").trim();
     const titleEn = body.titleEn ? String(body.titleEn).trim() : null;
     const researchArea = String(body.researchArea || "เทคโนโลยีสารสนเทศ").trim();
@@ -158,6 +175,7 @@ export async function POST(request: NextRequest) {
           email,
           passwordHash,
           role: "STUDENT",
+          degreeLevel,
           studentCode: studentCode || null,
         },
       });
@@ -167,6 +185,7 @@ export async function POST(request: NextRequest) {
           studentId: user.id,
           advisorId: advisorId || null,
           coAdvisorId: coAdvisorId || null,
+          degreeLevel,
           titleTh,
           titleEn,
           researchArea,

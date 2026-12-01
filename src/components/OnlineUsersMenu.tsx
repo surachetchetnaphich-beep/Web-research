@@ -12,6 +12,7 @@ interface PresenceUser {
   id: string;
   name: string;
   role: string;
+  degreeLevel?: string | null;
   studentCode?: string | null;
   lastLoginAt?: string | null;
   lastActiveAt?: string | null;
@@ -163,7 +164,7 @@ export default function OnlineUsersMenu({
                               u.role
                             )}`}
                           >
-                            {getRoleLabel(u.role)}
+                            {getRoleLabel(u.role, u.degreeLevel)}
                           </span>
                           {u.lastLoginAt && (
                             <span className="text-[10px] text-slate-400">
@@ -207,7 +208,7 @@ export default function OnlineUsersMenu({
                               u.role
                             )}`}
                           >
-                            {getRoleLabel(u.role)}
+                            {getRoleLabel(u.role, u.degreeLevel)}
                           </span>
                         </div>
                         <div className="text-right shrink-0">

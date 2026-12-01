@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_BRANDING } from "@/lib/branding-client";
-import { parseMilestoneConfig } from "@/lib/thesis-utils";
+import {
+  DEFAULT_DOCTORAL_MILESTONE_ITEMS,
+  DEFAULT_MILESTONE_ITEMS,
+  parseMilestoneConfig,
+} from "@/lib/thesis-utils";
 import type { AccentColor, SiteBranding } from "@/types/thesis";
 
 const VALID_ACCENTS: AccentColor[] = [
@@ -30,7 +34,14 @@ export async function getSiteSettings(): Promise<SiteBranding> {
       logoUrl: row.logoUrl || null,
       accentColor,
       allowPeerLinkSharing: row.allowPeerLinkSharing,
-      milestoneDefinitions: parseMilestoneConfig(row.milestoneConfig),
+      milestoneDefinitions: parseMilestoneConfig(
+        row.milestoneConfig,
+        DEFAULT_MILESTONE_ITEMS
+      ),
+      doctoralMilestoneDefinitions: parseMilestoneConfig(
+        row.doctoralMilestoneConfig,
+        DEFAULT_DOCTORAL_MILESTONE_ITEMS
+      ),
     };
   } catch {
     // Safe fallback during static build or before initial migration

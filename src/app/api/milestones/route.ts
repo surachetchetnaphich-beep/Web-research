@@ -11,7 +11,10 @@ export async function GET() {
   }
 
   const settings = await getSiteSettings();
-  return NextResponse.json({ milestones: settings.milestoneDefinitions });
+  return NextResponse.json({
+    milestones: settings.milestoneDefinitions,
+    doctoralMilestones: settings.doctoralMilestoneDefinitions,
+  });
 }
 
 export async function PUT(request: NextRequest) {
@@ -28,6 +31,8 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = await request.json();
+    const degreeLevel =
+      body.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER";
     if (!Array.isArray(body.milestones)) {
       return NextResponse.json(
         { error: "ข้อมูลหัวข้อเกณฑ์จบไม่ถูกต้อง" },
@@ -74,18 +79,31 @@ export async function PUT(request: NextRequest) {
 
     const serialized = JSON.stringify(cleaned);
 
-    await prisma.siteSettings.upsert({
-      where: { id: "default" },
-      create: {
-        id: "default",
-        milestoneConfig: serialized,
-      },
-      update: {
-        milestoneConfig: serialized,
-      },
-    });
+    if (degreeLevel === "DOCTORAL") {
+      await prisma.siteSettings.upsert({
+        where: { id: "default" },
+        create: {
+          id: "default",
+          doctoralMilestoneConfig: serialized,
+        },
+        update: {
+          doctoralMilestoneConfig: serialized,
+        },
+      });
+    } else {
+      await prisma.siteSettings.upsert({
+        where: { id: "default" },
+        create: {
+          id: "default",
+          milestoneConfig: serialized,
+        },
+        update: {
+          milestoneConfig: serialized,
+        },
+      });
+    }
 
-    return NextResponse.json({ milestones: cleaned });
+    return NextResponse.json({ milestones: cleaned, degreeLevel });
   } catch (error) {
     console.error("Update milestones config error:", error);
     return NextResponse.json(

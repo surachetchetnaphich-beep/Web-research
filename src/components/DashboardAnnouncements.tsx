@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { AnnouncementItem, AuthUser } from "@/types/thesis";
 import { ANNOUNCEMENT_CATEGORIES } from "@/components/AnnouncementsClient";
-import { formatThaiDate } from "@/lib/thesis-utils";
+import { formatThaiDate, getTargetDegreeMeta } from "@/lib/thesis-utils";
 
 interface DashboardAnnouncementsProps {
   user: AuthUser;
@@ -106,6 +106,15 @@ export default function DashboardAnnouncements({
                     >
                       {cat.label}
                     </span>
+                    {canPost && (
+                      <span
+                        className={`rounded-full border px-2 py-0 text-[10px] font-semibold ${
+                          getTargetDegreeMeta(item.targetDegree).badgeClass
+                        }`}
+                      >
+                        {getTargetDegreeMeta(item.targetDegree).label}
+                      </span>
+                    )}
                     <span className="text-[11px] text-slate-400 ml-auto">
                       {formatThaiDate(item.createdAt)}
                     </span>

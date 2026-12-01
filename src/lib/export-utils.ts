@@ -1,8 +1,11 @@
 import type { MilestoneDefinition, ThesisItem } from "@/types/thesis";
 import {
   countCompletedMilestones,
+  DEFAULT_DOCTORAL_MILESTONE_ITEMS,
   DEFAULT_MILESTONE_ITEMS,
   formatThaiDateTime,
+  getDegreeMeta,
+  getMilestonesForDegree,
   getStatusMeta,
 } from "@/lib/thesis-utils";
 
@@ -17,9 +20,11 @@ function escapeCsvCell(value: unknown): string {
 export function downloadThesesCsv(
   theses: ThesisItem[],
   milestoneDefinitions: MilestoneDefinition[] = DEFAULT_MILESTONE_ITEMS,
+  doctoralMilestoneDefinitions: MilestoneDefinition[] = DEFAULT_DOCTORAL_MILESTONE_ITEMS,
   filePrefix = "thesis-progress"
 ) {
   const headers = [
+    "ระดับการศึกษา",
     "รหัสนักศึกษา",
     "ชื่อ-นามสกุล",
     "อีเมล",
@@ -44,7 +49,12 @@ export function downloadThesesCsv(
   ];
 
   const rows = theses.map((t) => {
-    const doneMilestones = countCompletedMilestones(t, milestoneDefinitions);
+    const defs = getMilestonesForDegree(
+      t.degreeLevel,
+      milestoneDefinitions,
+      doctoralMilestoneDefinitions
+    );
+    const doneMilestones = countCompletedMilestones(t, defs);
     const statusLabel = getStatusMeta(t.status).label;
     const meetingMode =
       t.nextMeetingType === "ONLINE"
@@ -54,6 +64,7 @@ export function downloadThesesCsv(
         : "-";
 
     return [
+      getDegreeMeta(t.degreeLevel).short,
       t.student.studentCode || "-",
       t.student.name,
       t.student.email,
@@ -68,7 +79,7 @@ export function downloadThesesCsv(
       t.chapter4,
       t.chapter5,
       t.averageProgress,
-      `${doneMilestones}/${milestoneDefinitions.length}`,
+      `${doneMilestones}/${defs.length}`,
       statusLabel,
       t.nextMeetingAt ? formatThaiDateTime(t.nextMeetingAt) : "-",
       meetingMode,

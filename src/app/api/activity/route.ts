@@ -22,10 +22,21 @@ export async function GET() {
   const now = new Date();
   const next7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   const isStudent = session.role === "STUDENT";
+  let studentDegree = "MASTER";
+  if (isStudent) {
+    const dbMe = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: { degreeLevel: true },
+    });
+    studentDegree = dbMe?.degreeLevel || "MASTER";
+  }
 
   const [announcements, comments, meetingNotes, upcomingMeetings] =
     await Promise.all([
       prisma.announcement.findMany({
+        where: isStudent
+          ? { targetDegree: { in: ["ALL", studentDegree] } }
+          : undefined,
         include: {
           author: { select: { id: true, name: true, role: true } },
         },

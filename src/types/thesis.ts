@@ -1,10 +1,13 @@
 export type UserRole = "ADMIN" | "ADVISOR" | "CO_ADVISOR" | "STUDENT";
+export type DegreeLevel = "MASTER" | "DOCTORAL";
+export type TargetDegree = "ALL" | "MASTER" | "DOCTORAL";
 
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
   role: UserRole;
+  degreeLevel?: DegreeLevel;
   studentCode?: string | null;
   department?: string | null;
   thesisId?: string | null;
@@ -80,6 +83,7 @@ export interface ThesisItem extends ThesisMilestones {
   studentId: string;
   advisorId?: string | null;
   coAdvisorId?: string | null;
+  degreeLevel: DegreeLevel;
   titleTh: string;
   titleEn?: string | null;
   researchArea: string;
@@ -122,6 +126,7 @@ export interface ManagedUser {
   name: string;
   email: string;
   role: UserRole;
+  degreeLevel?: DegreeLevel;
   studentCode?: string | null;
   department?: string | null;
   lastLoginAt?: string | null;
@@ -151,6 +156,7 @@ export interface AnnouncementItem {
   url?: string | null;
   urlLabel?: string | null;
   category: AnnouncementCategory;
+  targetDegree: TargetDegree;
   isPinned: boolean;
   createdAt: string;
   updatedAt: string;
@@ -172,4 +178,5 @@ export interface SiteBranding {
   accentColor: AccentColor;
   allowPeerLinkSharing: boolean;
   milestoneDefinitions: MilestoneDefinition[];
+  doctoralMilestoneDefinitions: MilestoneDefinition[];
 }

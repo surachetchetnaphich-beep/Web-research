@@ -13,7 +13,9 @@ import type {
   AnnouncementCategory,
   AnnouncementItem,
   AuthUser,
+  DegreeLevel,
   MeetingType,
+  TargetDegree,
   ThesisItem,
 } from "@/types/thesis";
 
@@ -25,20 +27,31 @@ export default async function HomePage() {
     redirect("/login");
   }
 
-  const [dbUser, thesesRaw, announcementsRaw, branding] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: session.id },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        studentCode: true,
-        department: true,
-        thesis: { select: { id: true } },
-      },
-    }),
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.id },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      degreeLevel: true,
+      studentCode: true,
+      department: true,
+      thesis: { select: { id: true } },
+    },
+  });
+
+  if (!dbUser) {
+    redirect("/login");
+  }
+
+  const isStudent = dbUser.role === "STUDENT";
+  const studentDegree = (dbUser.degreeLevel || "MASTER") as DegreeLevel;
+
+  // Strict server-side isolation: MASTER and DOCTORAL students NEVER receive each other's data
+  const [thesesRaw, announcementsRaw, branding] = await Promise.all([
     prisma.thesisProfile.findMany({
+      where: isStudent ? { degreeLevel: studentDegree } : undefined,
       include: {
         student: {
           select: {
@@ -77,6 +90,9 @@ export default async function HomePage() {
       orderBy: [{ student: { studentCode: "asc" } }],
     }),
     prisma.announcement.findMany({
+      where: isStudent
+        ? { targetDegree: { in: ["ALL", studentDegree] } }
+        : undefined,
       include: {
         author: {
           select: {
@@ -91,15 +107,12 @@ export default async function HomePage() {
     getSiteSettings(),
   ]);
 
-  if (!dbUser) {
-    redirect("/login");
-  }
-
   const user: AuthUser = {
     id: dbUser.id,
     email: dbUser.email,
     name: dbUser.name,
     role: dbUser.role as AuthUser["role"],
+    degreeLevel: studentDegree,
     studentCode: dbUser.studentCode,
     department: dbUser.department,
     thesisId: dbUser.thesis?.id ?? null,
@@ -107,10 +120,15 @@ export default async function HomePage() {
 
   const theses: ThesisItem[] = thesesRaw.map((t) => ({
     ...applyPeerLinkPrivacy(t, user, branding.allowPeerLinkSharing),
+    degreeLevel: (t.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER") as DegreeLevel,
     student: {
       ...t.student,
-      lastLoginAt: t.student.lastLoginAt ? t.student.lastLoginAt.toISOString() : null,
-      lastActiveAt: t.student.lastActiveAt ? t.student.lastActiveAt.toISOString() : null,
+      lastLoginAt: t.student.lastLoginAt
+        ? t.student.lastLoginAt.toISOString()
+        : null,
+      lastActiveAt: t.student.lastActiveAt
+        ? t.student.lastActiveAt.toISOString()
+        : null,
     },
     milestoneState: extractMilestoneState(t),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
@@ -123,6 +141,7 @@ export default async function HomePage() {
   const announcements: AnnouncementItem[] = announcementsRaw.map((a) => ({
     ...a,
     category: a.category as AnnouncementCategory,
+    targetDegree: (a.targetDegree || "ALL") as TargetDegree,
     createdAt: a.createdAt.toISOString(),
     updatedAt: a.updatedAt.toISOString(),
   }));

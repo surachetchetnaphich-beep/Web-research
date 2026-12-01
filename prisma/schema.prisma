@@ -12,7 +12,8 @@ model User {
   email        String   @unique
   passwordHash String
   name         String
-  role         String   @default("STUDENT") // ADMIN | ADVISOR | CO_ADVISOR | STUDENT
+  role         String    @default("STUDENT") // ADMIN | ADVISOR | CO_ADVISOR | STUDENT
+  degreeLevel  String    @default("MASTER")  // MASTER | DOCTORAL (applies to STUDENT)
   studentCode  String?
   department   String?   @default("ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ")
   lastLoginAt  DateTime?
@@ -31,9 +32,10 @@ model User {
 model ThesisProfile {
   id                String   @id @default(cuid())
   studentId         String   @unique
-  advisorId         String?
-  coAdvisorId       String?
-  titleTh           String
+  advisorId            String?
+  coAdvisorId          String?
+  degreeLevel          String    @default("MASTER") // MASTER | DOCTORAL
+  titleTh              String
   titleEn           String?
   researchArea      String   @default("เทคโนโลยีสารสนเทศ")
   ideaSummary          String
@@ -108,8 +110,9 @@ model Announcement {
   description String   @default("")
   url         String?
   urlLabel    String?
-  category    String   @default("ANNOUNCEMENT") // ANNOUNCEMENT | FORM | RESOURCE | SCHEDULE
-  isPinned    Boolean  @default(false)
+  category     String   @default("ANNOUNCEMENT") // ANNOUNCEMENT | FORM | RESOURCE | SCHEDULE
+  targetDegree String   @default("ALL") // ALL | MASTER | DOCTORAL
+  isPinned     Boolean  @default(false)
   authorId    String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -125,7 +128,8 @@ model SiteSettings {
   contactNote  String   @default("หากยังไม่มีบัญชีหรือลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบ (Admin)")
   logoUrl              String?
   accentColor          String   @default("indigo") // indigo | blue | teal | emerald | rose
-  allowPeerLinkSharing Boolean  @default(true)
-  milestoneConfig      String?
-  updatedAt            DateTime @updatedAt
+  allowPeerLinkSharing    Boolean  @default(true)
+  milestoneConfig         String?
+  doctoralMilestoneConfig String?
+  updatedAt               DateTime @updatedAt
 }

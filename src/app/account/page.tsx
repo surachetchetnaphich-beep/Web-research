@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
 import Navbar from "@/components/Navbar";
 import AccountSettingsClient from "@/components/AccountSettingsClient";
-import type { AuthUser } from "@/types/thesis";
+import type { AuthUser, DegreeLevel } from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +20,7 @@ export default async function AccountPage() {
         email: true,
         name: true,
         role: true,
+        degreeLevel: true,
         studentCode: true,
         department: true,
         thesis: { select: { id: true } },
@@ -35,6 +36,9 @@ export default async function AccountPage() {
     email: dbUser.email,
     name: dbUser.name,
     role: dbUser.role as AuthUser["role"],
+    degreeLevel: (dbUser.degreeLevel === "DOCTORAL"
+      ? "DOCTORAL"
+      : "MASTER") as DegreeLevel,
     studentCode: dbUser.studentCode,
     department: dbUser.department,
     thesisId: dbUser.thesis?.id ?? null,

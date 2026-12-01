@@ -7,17 +7,24 @@ import {
   extractMilestoneState,
 } from "@/lib/thesis-utils";
 import ReportPrintClient from "@/components/ReportPrintClient";
-import type { MeetingType, ThesisItem } from "@/types/thesis";
+import type { DegreeLevel, MeetingType, ThesisItem } from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
 
-export default async function ReportPage() {
+export default async function ReportPage(props: {
+  searchParams: Promise<{ degree?: string }>;
+}) {
   const session = await getCurrentUser();
   if (!session) redirect("/login");
   if (session.role === "STUDENT") redirect("/");
 
+  const sp = await props.searchParams;
+  const degreeFilter =
+    sp.degree === "MASTER" || sp.degree === "DOCTORAL" ? sp.degree : undefined;
+
   const [thesesRaw, branding] = await Promise.all([
     prisma.thesisProfile.findMany({
+      where: degreeFilter ? { degreeLevel: degreeFilter } : undefined,
       include: {
         student: {
           select: {
@@ -52,6 +59,9 @@ export default async function ReportPage() {
 
   const theses: ThesisItem[] = thesesRaw.map((t) => ({
     ...t,
+    degreeLevel: (t.degreeLevel === "DOCTORAL"
+      ? "DOCTORAL"
+      : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(t),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
     nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
@@ -64,6 +74,7 @@ export default async function ReportPage() {
     <ReportPrintClient
       branding={branding}
       theses={theses}
+      degreeFilter={degreeFilter}
       generatedAt={new Date().toISOString()}
       generatedBy={session.name}
     />

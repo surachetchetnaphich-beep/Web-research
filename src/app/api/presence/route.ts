@@ -27,18 +27,32 @@ export async function GET() {
   }
 
   const now = new Date();
-  await prisma.user
+  const me = await prisma.user
     .update({
       where: { id: session.id },
       data: { lastActiveAt: now },
+      select: { degreeLevel: true },
     })
-    .catch(() => {});
+    .catch(() => null);
 
+  const isStudent = session.role === "STUDENT";
+  const myDegree = me?.degreeLevel || "MASTER";
+
+  // Strict isolation: Students only see Faculty/Admin + classmates of the SAME degreeLevel
   const users = await prisma.user.findMany({
+    where: isStudent
+      ? {
+          OR: [
+            { role: { in: ["ADMIN", "ADVISOR", "CO_ADVISOR"] } },
+            { role: "STUDENT", degreeLevel: myDegree },
+          ],
+        }
+      : undefined,
     select: {
       id: true,
       name: true,
       role: true,
+      degreeLevel: true,
       studentCode: true,
       lastLoginAt: true,
       lastActiveAt: true,
@@ -52,6 +66,7 @@ export async function GET() {
       id: u.id,
       name: u.name,
       role: u.role,
+      degreeLevel: u.degreeLevel,
       studentCode: u.studentCode,
       lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
       lastActiveAt: u.lastActiveAt ? u.lastActiveAt.toISOString() : null,

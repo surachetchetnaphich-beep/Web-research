@@ -39,6 +39,8 @@ import {
   formatRelativeThaiTime,
   formatThaiDateTime,
   getDaysSince,
+  getDegreeMeta,
+  getMilestonesForDegree,
   getProgressColor,
   getStatusMeta,
   isInactiveStudent,
@@ -71,6 +73,7 @@ export default function DashboardClient({
   initialAnnouncements,
 }: DashboardClientProps) {
   const [search, setSearch] = useState("");
+  const [degreeTab, setDegreeTab] = useState<"ALL" | "MASTER" | "DOCTORAL">("ALL");
   const [areaFilter, setAreaFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [onlyMyAssigned, setOnlyMyAssigned] = useState(false);
@@ -91,19 +94,34 @@ export default function DashboardClient({
     [initialTheses, isStudent, user.id]
   );
 
+  const masterCount = useMemo(
+    () => initialTheses.filter((t) => t.degreeLevel !== "DOCTORAL").length,
+    [initialTheses]
+  );
+  const doctoralCount = useMemo(
+    () => initialTheses.filter((t) => t.degreeLevel === "DOCTORAL").length,
+    [initialTheses]
+  );
+
+  // Active cohort dataset (Faculty/Admin can toggle ALL / MASTER / DOCTORAL; Students already receive only their own degree from server)
+  const cohortTheses = useMemo(() => {
+    if (isStudent || degreeTab === "ALL") return initialTheses;
+    return initialTheses.filter((t) => t.degreeLevel === degreeTab);
+  }, [initialTheses, isStudent, degreeTab]);
+
   // For students, show classmates separately in the peer learning section so they never confuse peers with their own work
   const boardSourceTheses = useMemo(
     () =>
       isStudent && myOwnThesis
-        ? initialTheses.filter((t) => t.id !== myOwnThesis.id)
-        : initialTheses,
-    [initialTheses, isStudent, myOwnThesis]
+        ? cohortTheses.filter((t) => t.id !== myOwnThesis.id)
+        : cohortTheses,
+    [cohortTheses, isStudent, myOwnThesis]
   );
 
   const researchAreas = useMemo(() => {
-    const set = new Set(initialTheses.map((t) => t.researchArea));
+    const set = new Set(cohortTheses.map((t) => t.researchArea));
     return Array.from(set).sort();
-  }, [initialTheses]);
+  }, [cohortTheses]);
 
   const myAssignedCount = useMemo(() => {
     if (user.role === "ADVISOR") {
@@ -184,23 +202,23 @@ export default function DashboardClient({
   ]);
 
   const stats = useMemo(() => {
-    const total = initialTheses.length;
+    const total = cohortTheses.length;
     const avgGroup =
       total > 0
         ? Math.round(
-            initialTheses.reduce((acc, t) => acc + t.averageProgress, 0) / total
+            cohortTheses.reduce((acc, t) => acc + t.averageProgress, 0) / total
           )
         : 0;
-    const onTrackCount = initialTheses.filter(
+    const onTrackCount = cohortTheses.filter(
       (t) => t.status === "ON_TRACK" || t.status === "COMPLETED"
     ).length;
-    const attentionCount = initialTheses.filter(
+    const attentionCount = cohortTheses.filter(
       (t) => t.status === "NEEDS_ATTENTION" || t.status === "AT_RISK"
     ).length;
-    const inactiveCount = initialTheses.filter((t) =>
+    const inactiveCount = cohortTheses.filter((t) =>
       isInactiveStudent(t.lastAdvisorUpdate, t.status)
     ).length;
-    const latestUpdate = initialTheses.reduce<string | null>((latest, t) => {
+    const latestUpdate = cohortTheses.reduce<string | null>((latest, t) => {
       if (!latest) return t.lastAdvisorUpdate;
       return new Date(t.lastAdvisorUpdate) > new Date(latest)
         ? t.lastAdvisorUpdate
@@ -215,7 +233,7 @@ export default function DashboardClient({
       inactiveCount,
       latestUpdate,
     };
-  }, [initialTheses]);
+  }, [cohortTheses]);
 
   return (
     <div className="space-y-6">
@@ -230,6 +248,15 @@ export default function DashboardClient({
             {branding.academicTerm && (
               <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
                 {branding.academicTerm}
+              </span>
+            )}
+            {isStudent && (
+              <span
+                className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${
+                  getDegreeMeta(user.degreeLevel).badgeClass
+                }`}
+              >
+                กลุ่มนักศึกษา{getDegreeMeta(user.degreeLevel).full}
               </span>
             )}
           </div>
@@ -348,11 +375,60 @@ export default function DashboardClient({
         </div>
       </div>
 
+      {/* Faculty / Admin Cohort Switcher (ALL / MASTER / DOCTORAL) */}
+      {!isStudent && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <GraduationCap className="h-4 w-4 text-indigo-600" />
+            <span>เลือกระดับหลักสูตร (นักศึกษา ป.โท และ ป.เอก แยกข้อมูลกันอย่างอิสระ):</span>
+          </div>
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/70 p-1">
+            <button
+              type="button"
+              onClick={() => setDegreeTab("ALL")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                degreeTab === "ALL"
+                  ? "bg-slate-900 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              ทั้งหมด ({initialTheses.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setDegreeTab("MASTER")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                degreeTab === "MASTER"
+                  ? "bg-sky-600 text-white shadow-sm"
+                  : "text-slate-600 hover:text-sky-800"
+              }`}
+            >
+              ป.โท ({masterCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setDegreeTab("DOCTORAL")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                degreeTab === "DOCTORAL"
+                  ? "bg-fuchsia-700 text-white shadow-sm"
+                  : "text-slate-600 hover:text-fuchsia-800"
+              }`}
+            >
+              ป.เอก ({doctoralCount})
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Student's Own Thesis Spotlight (shown prominently at the top for students) */}
       {isStudent && myOwnThesis && (
         <StudentSpotlightCard
           thesis={myOwnThesis}
-          milestoneDefinitions={branding.milestoneDefinitions}
+          milestoneDefinitions={getMilestonesForDegree(
+            myOwnThesis.degreeLevel,
+            branding.milestoneDefinitions,
+            branding.doctoralMilestoneDefinitions
+          )}
         />
       )}
 
@@ -453,12 +529,13 @@ export default function DashboardClient({
       />
 
       {/* Upcoming Meetings Strip (Faculty/Admin only; Students see their own meeting in Spotlight above) */}
-      {!isStudent && <UpcomingMeetingsStrip theses={initialTheses} />}
+      {!isStudent && <UpcomingMeetingsStrip theses={cohortTheses} />}
 
       {/* Research Leaders & Recommended Role Models */}
       <ResearchLeadersStrip
-        theses={initialTheses}
+        theses={cohortTheses}
         milestoneDefinitions={branding.milestoneDefinitions}
+        doctoralMilestoneDefinitions={branding.doctoralMilestoneDefinitions}
         currentUserId={user.id}
       />
 
@@ -613,7 +690,8 @@ export default function DashboardClient({
                       onClick={() =>
                         downloadThesesCsv(
                           filteredTheses,
-                          branding.milestoneDefinitions
+                          branding.milestoneDefinitions,
+                          branding.doctoralMilestoneDefinitions
                         )
                       }
                       title="ดาวน์โหลดตารางความคืบหน้าเป็นไฟล์ Excel (.csv)"
@@ -623,7 +701,11 @@ export default function DashboardClient({
                       Excel
                     </button>
                     <Link
-                      href="/report"
+                      href={
+                        degreeTab === "ALL"
+                          ? "/report"
+                          : `/report?degree=${degreeTab}`
+                      }
                       title="เปิดหน้าพิมพ์รายงานสรุป / บันทึกเป็น PDF"
                       className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
                     >
@@ -690,6 +772,13 @@ export default function DashboardClient({
                             <h2 className="text-base font-bold text-slate-900">
                               {thesis.student.name}
                             </h2>
+                            <span
+                              className={`rounded-full border px-2 py-0 text-[10px] font-bold ${
+                                getDegreeMeta(thesis.degreeLevel).badgeClass
+                              }`}
+                            >
+                              {getDegreeMeta(thesis.degreeLevel).short}
+                            </span>
                             {thesis.isFeatured && (
                               <span
                                 title={thesis.featuredNote || "แบบอย่างที่อาจารย์แนะนำให้เข้าไปศึกษา"}
@@ -831,7 +920,11 @@ export default function DashboardClient({
                       <MilestoneChecklist
                         compact
                         milestones={thesis}
-                        definitions={branding.milestoneDefinitions}
+                        definitions={getMilestonesForDegree(
+                          thesis.degreeLevel,
+                          branding.milestoneDefinitions,
+                          branding.doctoralMilestoneDefinitions
+                        )}
                       />
 
                       {/* Next Meeting (Shown for faculty/admin or own card; hidden on classmate cards so students never confuse peer meetings with their own) */}

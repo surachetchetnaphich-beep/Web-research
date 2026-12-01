@@ -43,6 +43,7 @@ export async function GET(request: NextRequest) {
       name: true,
       email: true,
       role: true,
+      degreeLevel: true,
       studentCode: true,
       department: true,
       lastLoginAt: true,

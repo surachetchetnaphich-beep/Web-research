@@ -18,6 +18,7 @@ import type { MilestoneDefinition, ThesisItem } from "@/types/thesis";
 import {
   formatThaiDateTime,
   getDaysSince,
+  getDegreeMeta,
   getStatusMeta,
   isInactiveStudent,
 } from "@/lib/thesis-utils";
@@ -39,6 +40,7 @@ export default function StudentSpotlightCard({
   milestoneDefinitions,
 }: StudentSpotlightCardProps) {
   const statusMeta = getStatusMeta(thesis.status);
+  const degreeMeta = getDegreeMeta(thesis.degreeLevel);
   const inactive = isInactiveStudent(thesis.lastAdvisorUpdate, thesis.status);
   const inactiveDays = getDaysSince(thesis.lastAdvisorUpdate);
 
@@ -50,7 +52,12 @@ export default function StudentSpotlightCard({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold text-white shadow-sm">
               <Sparkles className="h-3.5 w-3.5" />
-              วิทยานิพนธ์ของฉัน (My Thesis)
+              วิทยานิพนธ์ของฉัน ({degreeMeta.short})
+            </span>
+            <span
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${degreeMeta.badgeClass}`}
+            >
+              {degreeMeta.full}
             </span>
             <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
               {thesis.researchArea}

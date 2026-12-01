@@ -7,7 +7,7 @@ import {
   extractMilestoneState,
 } from "@/lib/thesis-utils";
 import StudentReportPrintClient from "@/components/StudentReportPrintClient";
-import type { MeetingType, ThesisItem } from "@/types/thesis";
+import type { DegreeLevel, MeetingType, ThesisItem } from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +81,9 @@ export default async function StudentReportPage(props: {
 
   const thesis: ThesisItem = {
     ...thesisRaw,
+    degreeLevel: (thesisRaw.degreeLevel === "DOCTORAL"
+      ? "DOCTORAL"
+      : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(thesisRaw),
     nextMeetingAt: thesisRaw.nextMeetingAt
       ? thesisRaw.nextMeetingAt.toISOString()

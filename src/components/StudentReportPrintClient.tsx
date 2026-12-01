@@ -14,6 +14,8 @@ import {
   countCompletedMilestones,
   extractMilestoneState,
   formatThaiDateTime,
+  getDegreeMeta,
+  getMilestonesForDegree,
   getStatusMeta,
 } from "@/lib/thesis-utils";
 import { getRoleLabel } from "@/lib/auth-client";
@@ -34,7 +36,12 @@ export default function StudentReportPrintClient({
   const [includeNotePad, setIncludeNotePad] = useState(true);
 
   const statusMeta = getStatusMeta(thesis.status);
-  const milestoneDefs = branding.milestoneDefinitions;
+  const degreeMeta = getDegreeMeta(thesis.degreeLevel);
+  const milestoneDefs = getMilestonesForDegree(
+    thesis.degreeLevel,
+    branding.milestoneDefinitions,
+    branding.doctoralMilestoneDefinitions
+  );
   const milestoneState = extractMilestoneState(thesis);
   const doneMilestones = countCompletedMilestones(thesis, milestoneDefs);
 
@@ -87,7 +94,7 @@ export default function StudentReportPrintClient({
         <header className="border-b-2 border-slate-900 pb-4 flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-              {branding.siteName}
+              {branding.siteName} · {degreeMeta.full}
               {branding.academicTerm ? ` · ${branding.academicTerm}` : ""}
             </p>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">

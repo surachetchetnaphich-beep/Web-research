@@ -3,6 +3,7 @@ import { getCurrentUser, isAdvisorOrAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const VALID_CATEGORIES = ["ANNOUNCEMENT", "FORM", "RESOURCE", "SCHEDULE"];
+const VALID_TARGET_DEGREES = ["ALL", "MASTER", "DOCTORAL"];
 
 function normalizeSafeUrl(raw: unknown): { url: string | null; error?: string } {
   if (raw === undefined || raw === null) return { url: null };
@@ -84,6 +85,11 @@ export async function PATCH(
           VALID_CATEGORIES.includes(body.category)
             ? body.category
             : existing.category,
+        targetDegree:
+          typeof body.targetDegree === "string" &&
+          VALID_TARGET_DEGREES.includes(body.targetDegree)
+            ? body.targetDegree
+            : existing.targetDegree,
         isPinned:
           typeof body.isPinned === "boolean" ? body.isPinned : existing.isPinned,
       },

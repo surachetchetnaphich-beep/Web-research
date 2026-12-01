@@ -8,6 +8,8 @@ import type {
   AnnouncementCategory,
   AnnouncementItem,
   AuthUser,
+  DegreeLevel,
+  TargetDegree,
 } from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
@@ -16,20 +18,32 @@ export default async function AnnouncementsPage() {
   const session = await getCurrentUser();
   if (!session) redirect("/login");
 
-  const [dbUser, rawItems, branding] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: session.id },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        studentCode: true,
-        department: true,
-        thesis: { select: { id: true } },
-      },
-    }),
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.id },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      degreeLevel: true,
+      studentCode: true,
+      department: true,
+      thesis: { select: { id: true } },
+    },
+  });
+
+  if (!dbUser) redirect("/login");
+
+  const isStudent = dbUser.role === "STUDENT";
+  const studentDegree = (dbUser.degreeLevel === "DOCTORAL"
+    ? "DOCTORAL"
+    : "MASTER") as DegreeLevel;
+
+  const [rawItems, branding] = await Promise.all([
     prisma.announcement.findMany({
+      where: isStudent
+        ? { targetDegree: { in: ["ALL", studentDegree] } }
+        : undefined,
       include: {
         author: {
           select: { id: true, name: true, role: true },
@@ -40,13 +54,12 @@ export default async function AnnouncementsPage() {
     getSiteSettings(),
   ]);
 
-  if (!dbUser) redirect("/login");
-
   const user: AuthUser = {
     id: dbUser.id,
     email: dbUser.email,
     name: dbUser.name,
     role: dbUser.role as AuthUser["role"],
+    degreeLevel: studentDegree,
     studentCode: dbUser.studentCode,
     department: dbUser.department,
     thesisId: dbUser.thesis?.id ?? null,
@@ -55,6 +68,7 @@ export default async function AnnouncementsPage() {
   const announcements: AnnouncementItem[] = rawItems.map((a) => ({
     ...a,
     category: a.category as AnnouncementCategory,
+    targetDegree: (a.targetDegree || "ALL") as TargetDegree,
     createdAt: a.createdAt.toISOString(),
     updatedAt: a.updatedAt.toISOString(),
   }));

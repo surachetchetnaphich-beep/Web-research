@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import type {
   AuthUser,
+  DegreeLevel,
   FacultyBrief,
   ManagedUser,
   MeetingType,
@@ -43,6 +44,8 @@ import {
   extractMilestoneState,
   formatRelativeThaiTime,
   formatThaiDateTime,
+  getDegreeMeta,
+  getMilestonesForDegree,
   getProgressColor,
   getProgressTextColor,
   getStatusMeta,
@@ -114,7 +117,14 @@ export default function AdvisorPanelClient({
   const [milestoneDefs, setMilestoneDefs] = useState<MilestoneDefinition[]>(
     initialBranding.milestoneDefinitions
   );
-  const [milestoneModalOpen, setMilestoneModalOpen] = useState(false);
+  const [doctoralMilestoneDefs, setDoctoralMilestoneDefs] = useState<
+    MilestoneDefinition[]
+  >(initialBranding.doctoralMilestoneDefinitions);
+  const [milestoneModalDegree, setMilestoneModalDegree] =
+    useState<DegreeLevel | null>(null);
+  const [sidebarDegreeFilter, setSidebarDegreeFilter] = useState<
+    "ALL" | "MASTER" | "DOCTORAL"
+  >("ALL");
 
   const advisorsList = useMemo<FacultyBrief[]>(() => {
     if (isAdmin) {
@@ -232,16 +242,30 @@ export default function AdvisorPanelClient({
 
   const liveAverage = calculateAverageProgress(chapters);
 
+  const activeMilestoneDefs = useMemo(
+    () =>
+      getMilestonesForDegree(
+        selectedThesis?.degreeLevel,
+        milestoneDefs,
+        doctoralMilestoneDefs
+      ),
+    [selectedThesis?.degreeLevel, milestoneDefs, doctoralMilestoneDefs]
+  );
+
   const filteredSidebarTheses = useMemo(() => {
     const q = studentSearch.trim().toLowerCase();
-    if (!q) return theses;
-    return theses.filter(
-      (t) =>
+    return theses.filter((t) => {
+      if (sidebarDegreeFilter !== "ALL" && t.degreeLevel !== sidebarDegreeFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         t.student.name.toLowerCase().includes(q) ||
         (t.student.studentCode || "").toLowerCase().includes(q) ||
         t.titleTh.toLowerCase().includes(q)
-    );
-  }, [theses, studentSearch]);
+      );
+    });
+  }, [theses, studentSearch, sidebarDegreeFilter]);
 
   async function handleSaveProgress(e: FormEvent) {
     e.preventDefault();
@@ -299,6 +323,7 @@ export default function AdvisorPanelClient({
     email: "",
     password: "",
     studentCode: "",
+    degreeLevel: "MASTER" as DegreeLevel,
     advisorId: "",
     coAdvisorId: "",
     titleTh: "",
@@ -321,6 +346,8 @@ export default function AdvisorPanelClient({
       email: "",
       password: "",
       studentCode: "",
+      degreeLevel:
+        sidebarDegreeFilter === "DOCTORAL" ? "DOCTORAL" : "MASTER",
       advisorId:
         currentUser.role === "ADVISOR"
           ? currentUser.id
@@ -347,6 +374,7 @@ export default function AdvisorPanelClient({
       email: t.student.email,
       password: "",
       studentCode: t.student.studentCode || "",
+      degreeLevel: t.degreeLevel || "MASTER",
       advisorId: t.advisorId || "",
       coAdvisorId: t.coAdvisorId || "",
       titleTh: t.titleTh,
@@ -384,6 +412,7 @@ export default function AdvisorPanelClient({
             name: studentForm.name,
             email: studentForm.email,
             studentCode: studentForm.studentCode,
+            degreeLevel: studentForm.degreeLevel,
             newPassword: studentForm.password || undefined,
             advisorId: studentForm.advisorId || null,
             coAdvisorId: studentForm.coAdvisorId || null,
@@ -700,6 +729,42 @@ export default function AdvisorPanelClient({
               </button>
             </div>
 
+            <div className="inline-flex w-full rounded-xl border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setSidebarDegreeFilter("ALL")}
+                className={`flex-1 rounded-lg py-1 transition-colors ${
+                  sidebarDegreeFilter === "ALL"
+                    ? "bg-white text-slate-900 shadow-sm"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                ทั้งหมด ({theses.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarDegreeFilter("MASTER")}
+                className={`flex-1 rounded-lg py-1 transition-colors ${
+                  sidebarDegreeFilter === "MASTER"
+                    ? "bg-sky-600 text-white shadow-sm"
+                    : "text-slate-500 hover:text-sky-700"
+                }`}
+              >
+                ป.โท ({theses.filter((t) => t.degreeLevel !== "DOCTORAL").length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarDegreeFilter("DOCTORAL")}
+                className={`flex-1 rounded-lg py-1 transition-colors ${
+                  sidebarDegreeFilter === "DOCTORAL"
+                    ? "bg-fuchsia-700 text-white shadow-sm"
+                    : "text-slate-500 hover:text-fuchsia-700"
+                }`}
+              >
+                ป.เอก ({theses.filter((t) => t.degreeLevel === "DOCTORAL").length})
+              </button>
+            </div>
+
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
@@ -738,6 +803,13 @@ export default function AdvisorPanelClient({
                           />
                           <span className="text-sm font-semibold text-slate-900 truncate">
                             {t.student.name}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full border px-1.5 py-0 text-[9px] font-bold ${
+                              getDegreeMeta(t.degreeLevel).badgeClass
+                            }`}
+                          >
+                            {getDegreeMeta(t.degreeLevel).short}
                           </span>
                           {t.isFeatured && (
                             <Star className="h-3.5 w-3.5 shrink-0 text-amber-500 fill-amber-500" />
@@ -790,11 +862,19 @@ export default function AdvisorPanelClient({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMilestoneModalOpen(true)}
+                    onClick={() => setMilestoneModalDegree("MASTER")}
                     className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
                   >
                     <Settings2 className="h-4 w-4" />
-                    กำหนดหัวข้อเกณฑ์จบ
+                    กำหนดเกณฑ์จบ ป.โท
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMilestoneModalDegree("DOCTORAL")}
+                    className="inline-flex items-center gap-2 rounded-xl border border-fuchsia-300 bg-fuchsia-50 px-4 py-2 text-sm font-semibold text-fuchsia-800 hover:bg-fuchsia-100"
+                  >
+                    <Settings2 className="h-4 w-4" />
+                    กำหนดเกณฑ์จบ ป.เอก
                   </button>
                 </div>
               </div>
@@ -998,30 +1078,36 @@ export default function AdvisorPanelClient({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="flex items-center gap-1.5 text-sm font-bold text-emerald-950">
                         <Award className="h-4 w-4 text-emerald-600" />
-                        Checklist เกณฑ์สำเร็จการศึกษา (Graduate Milestones)
+                        Checklist เกณฑ์สำเร็จการศึกษา —{" "}
+                        {getDegreeMeta(selectedThesis.degreeLevel).short}
                       </h3>
                       <div className="flex items-center gap-2.5">
                         <span className="text-xs font-semibold text-emerald-700 tabular-nums">
                           ผ่านแล้ว{" "}
                           {
-                            milestoneDefs.filter((m) => Boolean(milestones[m.key]))
-                              .length
+                            activeMilestoneDefs.filter((m) =>
+                              Boolean(milestones[m.key])
+                            ).length
                           }
-                          /{milestoneDefs.length}
+                          /{activeMilestoneDefs.length}
                         </span>
                         <button
                           type="button"
-                          onClick={() => setMilestoneModalOpen(true)}
+                          onClick={() =>
+                            setMilestoneModalDegree(
+                              selectedThesis.degreeLevel || "MASTER"
+                            )
+                          }
                           className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100/60 transition-colors"
                         >
                           <Settings2 className="h-3.5 w-3.5" />
-                          กำหนดหัวข้อเอง
+                          กำหนดหัวข้อ ({getDegreeMeta(selectedThesis.degreeLevel).short})
                         </button>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {milestoneDefs.map((item) => {
+                      {activeMilestoneDefs.map((item) => {
                         const checked = Boolean(milestones[item.key]);
                         return (
                           <label
@@ -1274,7 +1360,9 @@ export default function AdvisorPanelClient({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-slate-900">
-                รายชื่อนักศึกษาปริญญาโททั้งหมด ({theses.length} คน)
+                รายชื่อนักศึกษาทั้งหมด ({theses.length} คน — ป.โท{" "}
+                {theses.filter((t) => t.degreeLevel !== "DOCTORAL").length} / ป.เอก{" "}
+                {theses.filter((t) => t.degreeLevel === "DOCTORAL").length})
               </h2>
               <p className="text-xs text-slate-500">
                 เพิ่มนักศึกษาใหม่ แก้ไขหัวข้อวิจัย มอบหมายอาจารย์ที่ปรึกษาหลัก / ที่ปรึกษาร่วม หรือลบรายชื่อ
@@ -1326,9 +1414,18 @@ export default function AdvisorPanelClient({
                     {theses.map((t) => (
                       <tr key={t.id} className="hover:bg-slate-50/70">
                         <td className="py-3.5 px-4">
-                          <p className="font-bold text-sm text-slate-900">
-                            {t.student.name}
-                          </p>
+                          <div className="flex items-center gap-2">
+                            <p className="font-bold text-sm text-slate-900">
+                              {t.student.name}
+                            </p>
+                            <span
+                              className={`rounded-full border px-2 py-0 text-[10px] font-bold ${
+                                getDegreeMeta(t.degreeLevel).badgeClass
+                              }`}
+                            >
+                              {getDegreeMeta(t.degreeLevel).short}
+                            </span>
+                          </div>
                           <p className="text-slate-500">
                             {t.student.studentCode || "-"} · {t.student.email}
                           </p>
@@ -1618,7 +1715,16 @@ export default function AdvisorPanelClient({
                             </span>
                           )}
                           {u.role === "STUDENT" && (
-                            <span>รหัส {u.studentCode || "-"}</span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                className={`rounded-full border px-1.5 py-0 text-[10px] font-bold ${
+                                  getDegreeMeta(u.degreeLevel).badgeClass
+                                }`}
+                              >
+                                {getDegreeMeta(u.degreeLevel).short}
+                              </span>
+                              <span>รหัส {u.studentCode || "-"}</span>
+                            </span>
                           )}
                           {u.role === "ADMIN" && (
                             <span>{u.department || "ผู้ดูแลระบบกลาง"}</span>
@@ -1665,18 +1771,27 @@ export default function AdvisorPanelClient({
       )}
 
       {/* ================================================================= */}
-      {/* MILESTONE CONFIG MODAL (ADVISOR & ADMIN)                          */}
+      {/* MILESTONE CONFIG MODAL (ADVISOR & ADMIN — MASTER OR DOCTORAL)     */}
       {/* ================================================================= */}
-      {milestoneModalOpen && (
+      {milestoneModalDegree && (
         <MilestoneConfigModal
-          initialDefinitions={milestoneDefs}
-          onClose={() => setMilestoneModalOpen(false)}
-          onSaved={(updated) => {
-            setMilestoneDefs(updated);
-            setMilestoneModalOpen(false);
+          degreeLevel={milestoneModalDegree}
+          initialDefinitions={
+            milestoneModalDegree === "DOCTORAL"
+              ? doctoralMilestoneDefs
+              : milestoneDefs
+          }
+          onClose={() => setMilestoneModalDegree(null)}
+          onSaved={(updated, savedDegree) => {
+            if (savedDegree === "DOCTORAL") {
+              setDoctoralMilestoneDefs(updated);
+            } else {
+              setMilestoneDefs(updated);
+            }
+            setMilestoneModalDegree(null);
             showToast(
               "success",
-              `บันทึกหัวข้อเกณฑ์สำเร็จการศึกษา (${updated.length} ข้อ) เรียบร้อยแล้ว`
+              `บันทึกหัวข้อเกณฑ์สำเร็จการศึกษา ${getDegreeMeta(savedDegree).short} (${updated.length} ข้อ) เรียบร้อยแล้ว`
             );
           }}
         />
@@ -1692,7 +1807,7 @@ export default function AdvisorPanelClient({
               <h3 className="text-lg font-bold text-slate-900">
                 {editingThesis
                   ? `แก้ไขข้อมูลนักศึกษา: ${editingThesis.student.name}`
-                  : "เพิ่มนักศึกษาปริญญาโทเข้ากลุ่มวิจัย"}
+                  : "เพิ่มนักศึกษา (ป.โท / ป.เอก) เข้ากลุ่มวิจัย"}
               </h3>
               <button
                 type="button"
@@ -1707,6 +1822,41 @@ export default function AdvisorPanelClient({
               onSubmit={handleSaveStudentForm}
               className="p-6 space-y-4 max-h-[80vh] overflow-y-auto"
             >
+              {/* Degree Level Selector */}
+              <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3.5 space-y-2">
+                <label className="block text-xs font-bold text-indigo-950">
+                  ระดับหลักสูตร (นักศึกษา ป.โท และ ป.เอก จะแยกพื้นที่มองไม่เห็นข้อมูลกัน) *
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStudentForm({ ...studentForm, degreeLevel: "MASTER" })
+                    }
+                    className={`rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold transition-colors ${
+                      studentForm.degreeLevel === "MASTER"
+                        ? "border-sky-600 bg-sky-600 text-white shadow-sm"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-sky-300"
+                    }`}
+                  >
+                    ปริญญาโท (ป.โท / Master&apos;s)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStudentForm({ ...studentForm, degreeLevel: "DOCTORAL" })
+                    }
+                    className={`rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold transition-colors ${
+                      studentForm.degreeLevel === "DOCTORAL"
+                        ? "border-fuchsia-700 bg-fuchsia-700 text-white shadow-sm"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-fuchsia-300"
+                    }`}
+                  >
+                    ปริญญาเอก (ป.เอก / Ph.D.)
+                  </button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">

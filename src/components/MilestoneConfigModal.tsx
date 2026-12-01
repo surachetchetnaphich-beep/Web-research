@@ -12,20 +12,27 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { MilestoneDefinition } from "@/types/thesis";
-import { DEFAULT_MILESTONE_ITEMS } from "@/lib/thesis-utils";
+import type { DegreeLevel, MilestoneDefinition } from "@/types/thesis";
+import {
+  DEFAULT_DOCTORAL_MILESTONE_ITEMS,
+  DEFAULT_MILESTONE_ITEMS,
+  getDegreeMeta,
+} from "@/lib/thesis-utils";
 
 interface MilestoneConfigModalProps {
+  degreeLevel: DegreeLevel;
   initialDefinitions: MilestoneDefinition[];
   onClose: () => void;
-  onSaved: (updated: MilestoneDefinition[]) => void;
+  onSaved: (updated: MilestoneDefinition[], degreeLevel: DegreeLevel) => void;
 }
 
 export default function MilestoneConfigModal({
+  degreeLevel,
   initialDefinitions,
   onClose,
   onSaved,
 }: MilestoneConfigModalProps) {
+  const degreeMeta = getDegreeMeta(degreeLevel);
   const [items, setItems] = useState<MilestoneDefinition[]>(() =>
     initialDefinitions.map((m) => ({ ...m }))
   );
@@ -83,7 +90,11 @@ export default function MilestoneConfigModal({
 
   function handleResetDefault() {
     setError("");
-    setItems(DEFAULT_MILESTONE_ITEMS.map((m) => ({ ...m })));
+    const defaults =
+      degreeLevel === "DOCTORAL"
+        ? DEFAULT_DOCTORAL_MILESTONE_ITEMS
+        : DEFAULT_MILESTONE_ITEMS;
+    setItems(defaults.map((m) => ({ ...m })));
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -108,14 +119,14 @@ export default function MilestoneConfigModal({
       const res = await fetch("/api/milestones", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ milestones: cleaned }),
+        body: JSON.stringify({ milestones: cleaned, degreeLevel }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "ไม่สามารถบันทึกหัวข้อเกณฑ์จบได้");
         return;
       }
-      onSaved(data.milestones);
+      onSaved(data.milestones, degreeLevel);
     } catch {
       setError("เกิดข้อผิดพลาดในการเชื่อมต่อ");
     } finally {
@@ -131,10 +142,10 @@ export default function MilestoneConfigModal({
             <Award className="h-5 w-5 text-emerald-600" />
             <div>
               <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                กำหนดหัวข้อเกณฑ์สำเร็จการศึกษา (Milestones)
+                กำหนดหัวข้อเกณฑ์สำเร็จการศึกษา — {degreeMeta.full}
               </h3>
               <p className="text-xs text-slate-500">
-                เพิ่ม แก้ไข เรียงลำดับ หรือลบหัวข้อได้ตามเกณฑ์ของหลักสูตร (มีผลกับนักศึกษาทุกคนในระบบ)
+                เพิ่ม แก้ไข เรียงลำดับ หรือลบหัวข้อได้ตามเกณฑ์ของหลักสูตร {degreeMeta.short} (แยกอิสระจากหลักสูตรอื่น)
               </p>
             </div>
           </div>
@@ -235,7 +246,7 @@ export default function MilestoneConfigModal({
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              คืนค่าเริ่มต้น (6 ข้อ)
+              คืนค่าเริ่มต้น ({degreeMeta.short})
             </button>
           </div>
 

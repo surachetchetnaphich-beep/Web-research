@@ -168,7 +168,7 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
                     user.role
                   )}`}
                 >
-                  {getRoleLabel(user.role)}
+                  {getRoleLabel(user.role, user.degreeLevel)}
                 </span>
               </div>
               <Settings className="h-3.5 w-3.5 text-slate-400 ml-0.5" />
@@ -214,7 +214,7 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
                 user.role
               )}`}
             >
-              {getRoleLabel(user.role)}
+              {getRoleLabel(user.role, user.degreeLevel)}
             </span>
           </div>
 

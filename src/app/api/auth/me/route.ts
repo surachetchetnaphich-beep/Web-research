@@ -15,6 +15,7 @@ export async function GET() {
       email: true,
       name: true,
       role: true,
+      degreeLevel: true,
       studentCode: true,
       department: true,
       thesis: {
@@ -33,6 +34,7 @@ export async function GET() {
       email: user.email,
       name: user.name,
       role: user.role,
+      degreeLevel: user.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER",
       studentCode: user.studentCode,
       department: user.department,
       thesisId: user.thesis?.id ?? null,

@@ -9,17 +9,23 @@ import {
   Trophy,
 } from "lucide-react";
 import type { MilestoneDefinition, ThesisItem } from "@/types/thesis";
-import { countCompletedMilestones } from "@/lib/thesis-utils";
+import {
+  countCompletedMilestones,
+  getDegreeMeta,
+  getMilestonesForDegree,
+} from "@/lib/thesis-utils";
 
 interface ResearchLeadersStripProps {
   theses: ThesisItem[];
   milestoneDefinitions: MilestoneDefinition[];
+  doctoralMilestoneDefinitions: MilestoneDefinition[];
   currentUserId: string;
 }
 
 export default function ResearchLeadersStrip({
   theses,
   milestoneDefinitions,
+  doctoralMilestoneDefinitions,
   currentUserId,
 }: ResearchLeadersStripProps) {
   if (theses.length === 0) return null;
@@ -39,8 +45,22 @@ export default function ResearchLeadersStrip({
         return b.averageProgress - a.averageProgress;
       }
       return (
-        countCompletedMilestones(b, milestoneDefinitions) -
-        countCompletedMilestones(a, milestoneDefinitions)
+        countCompletedMilestones(
+          b,
+          getMilestonesForDegree(
+            b.degreeLevel,
+            milestoneDefinitions,
+            doctoralMilestoneDefinitions
+          )
+        ) -
+        countCompletedMilestones(
+          a,
+          getMilestonesForDegree(
+            a.degreeLevel,
+            milestoneDefinitions,
+            doctoralMilestoneDefinitions
+          )
+        )
       );
     });
 
@@ -81,7 +101,13 @@ export default function ResearchLeadersStrip({
         {displayLeaders.map((entry) => {
           const { thesis } = entry;
           const isOwn = thesis.studentId === currentUserId;
-          const doneMs = countCompletedMilestones(thesis, milestoneDefinitions);
+          const defs = getMilestonesForDegree(
+            thesis.degreeLevel,
+            milestoneDefinitions,
+            doctoralMilestoneDefinitions
+          );
+          const doneMs = countCompletedMilestones(thesis, defs);
+          const degreeMeta = getDegreeMeta(thesis.degreeLevel);
 
           return (
             <div
@@ -116,6 +142,11 @@ export default function ResearchLeadersStrip({
                     <p className="text-sm font-bold text-slate-900 truncate">
                       {thesis.student.name}
                     </p>
+                    <span
+                      className={`rounded-full border px-1.5 py-0 text-[9px] font-bold shrink-0 ${degreeMeta.badgeClass}`}
+                    >
+                      {degreeMeta.short}
+                    </span>
                     {isOwn && (
                       <span className="rounded-full bg-indigo-600 px-2 py-0 text-[9px] font-semibold text-white shrink-0">
                         คุณ
@@ -138,8 +169,7 @@ export default function ResearchLeadersStrip({
                 ) : (
                   <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">
                     <Award className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                    ผ่านเกณฑ์สำเร็จการศึกษาแล้ว {doneMs}/
-                    {milestoneDefinitions.length} ขั้นตอน
+                    ผ่านเกณฑ์สำเร็จการศึกษาแล้ว {doneMs}/{defs.length} ขั้นตอน
                   </p>
                 )}
               </div>

@@ -97,14 +97,76 @@ export const DEFAULT_MILESTONE_ITEMS: MilestoneDef[] = [
   { key: "milestoneFinalBook", short: "ส่งเล่มสมบูรณ์", full: "ส่งเล่มวิทยานิพนธ์ฉบับสมบูรณ์" },
 ];
 
+export const DEFAULT_DOCTORAL_MILESTONE_ITEMS: MilestoneDef[] = [
+  { key: "phdQe", short: "สอบ QE", full: "ผ่านสอบวัดคุณสมบัติ (Qualifying Exam)" },
+  { key: "milestoneProposal", short: "สอบโครงร่าง", full: "ผ่านสอบโครงร่างดุษฎีนิพนธ์ (Proposal)" },
+  { key: "milestoneIrb", short: "จริยธรรมฯ (IRB)", full: "ผ่านจริยธรรมการวิจัย (IRB / EC)" },
+  { key: "milestoneEnglish", short: "ภาษาอังกฤษ", full: "ผ่านเกณฑ์ภาษาอังกฤษ ป.เอก" },
+  { key: "milestonePublication", short: "ตีพิมพ์นานาชาติ", full: "ตีพิมพ์วารสารระดับนานาชาติ (Scopus/ISI)" },
+  { key: "milestoneDefense", short: "สอบป้องกัน", full: "ผ่านสอบป้องกันดุษฎีนิพนธ์ (Final Defense)" },
+  { key: "milestoneFinalBook", short: "ส่งเล่มสมบูรณ์", full: "ส่งเล่มดุษฎีนิพนธ์ฉบับสมบูรณ์" },
+];
+
+export function getDegreeMeta(degree?: string | null): {
+  short: string;
+  full: string;
+  badgeClass: string;
+} {
+  if (degree === "DOCTORAL") {
+    return {
+      short: "ป.เอก",
+      full: "ปริญญาเอก (Ph.D.)",
+      badgeClass: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200",
+    };
+  }
+  return {
+    short: "ป.โท",
+    full: "ปริญญาโท (Master's)",
+    badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
+  };
+}
+
+export function getTargetDegreeMeta(target?: string | null): {
+  label: string;
+  badgeClass: string;
+} {
+  if (target === "DOCTORAL") {
+    return {
+      label: "เฉพาะ ป.เอก",
+      badgeClass: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200",
+    };
+  }
+  if (target === "MASTER") {
+    return {
+      label: "เฉพาะ ป.โท",
+      badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
+    };
+  }
+  return {
+    label: "ทุกหลักสูตร (ป.โท & ป.เอก)",
+    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+  };
+}
+
+export function getMilestonesForDegree(
+  degree: string | null | undefined,
+  masterDefs: MilestoneDef[],
+  doctoralDefs: MilestoneDef[]
+): MilestoneDef[] {
+  return degree === "DOCTORAL" ? doctoralDefs : masterDefs;
+}
+
 export const MILESTONE_ITEMS = DEFAULT_MILESTONE_ITEMS;
 
-export function parseMilestoneConfig(raw?: string | null): MilestoneDef[] {
-  if (!raw) return DEFAULT_MILESTONE_ITEMS;
+export function parseMilestoneConfig(
+  raw?: string | null,
+  fallback: MilestoneDef[] = DEFAULT_MILESTONE_ITEMS
+): MilestoneDef[] {
+  if (!raw) return fallback;
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      return DEFAULT_MILESTONE_ITEMS;
+      return fallback;
     }
     const valid = parsed
       .filter(
@@ -123,9 +185,9 @@ export function parseMilestoneConfig(raw?: string | null): MilestoneDef[] {
             ? String(item.short).trim()
             : String(item.full).trim().slice(0, 18),
       }));
-    return valid.length > 0 ? valid : DEFAULT_MILESTONE_ITEMS;
+    return valid.length > 0 ? valid : fallback;
   } catch {
-    return DEFAULT_MILESTONE_ITEMS;
+    return fallback;
   }
 }
 

@@ -1,5 +1,8 @@
 import type { AccentColor, SiteBranding } from "@/types/thesis";
-import { DEFAULT_MILESTONE_ITEMS } from "@/lib/thesis-utils";
+import {
+  DEFAULT_DOCTORAL_MILESTONE_ITEMS,
+  DEFAULT_MILESTONE_ITEMS,
+} from "@/lib/thesis-utils";
 
 export const DEFAULT_BRANDING: SiteBranding = {
   siteName: "ThesisTrack",
@@ -10,6 +13,7 @@ export const DEFAULT_BRANDING: SiteBranding = {
   accentColor: "indigo",
   allowPeerLinkSharing: true,
   milestoneDefinitions: DEFAULT_MILESTONE_ITEMS,
+  doctoralMilestoneDefinitions: DEFAULT_DOCTORAL_MILESTONE_ITEMS,
 };
 
 export const ACCENT_OPTIONS: {
