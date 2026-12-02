@@ -94,6 +94,15 @@ export interface MilestoneDefinition {
   full: string;
 }
 
+export type ChapterKey =
+  | "chapter1"
+  | "chapter2"
+  | "chapter3"
+  | "chapter4"
+  | "chapter5";
+
+export type ChapterNotes = Record<ChapterKey, string>;
+
 export interface ThesisMilestones {
   milestoneProposal: boolean;
   milestoneIrb: boolean;
@@ -126,6 +135,7 @@ export interface ThesisItem extends ThesisMilestones {
   chapter3: number;
   chapter4: number;
   chapter5: number;
+  chapterNotes?: ChapterNotes;
   averageProgress: number;
   nextAction: string;
   nextMeetingAt?: string | null;

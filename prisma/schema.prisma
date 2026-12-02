@@ -51,6 +51,7 @@ model ThesisProfile {
   chapter3             Int       @default(0)
   chapter4             Int       @default(0)
   chapter5             Int       @default(0)
+  chapterNotes         String    @default("{}")
   milestoneProposal    Boolean   @default(false)
   milestoneIrb         Boolean   @default(false)
   milestoneEnglish     Boolean   @default(false)

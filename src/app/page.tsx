@@ -6,6 +6,7 @@ import {
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   extractMilestoneState,
+  parseChapterNotes,
 } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import DashboardClient from "@/components/DashboardClient";
@@ -226,6 +227,7 @@ export default async function HomePage() {
         : null,
     },
     milestoneState: extractMilestoneState(t),
+    chapterNotes: parseChapterNotes(t.chapterNotes),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
     nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
     averageProgress: calculateAverageProgress(t),

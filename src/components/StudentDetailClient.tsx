@@ -37,10 +37,8 @@ import {
   getStatusMeta,
 } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
-import {
-  ChapterProgressBars,
-  OverallProgressBadge,
-} from "@/components/ProgressBars";
+import { OverallProgressBadge } from "@/components/ProgressBars";
+import ChapterNotesProgress from "@/components/ChapterNotesProgress";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
@@ -458,7 +456,13 @@ export default function StudentDetailClient({
             <h2 className="text-base font-bold text-slate-900 mb-4">
               ความคืบหน้ารายบท (Chapter 1–5 Progress)
             </h2>
-            <ChapterProgressBars progress={initialThesis} detailed />
+            <ChapterNotesProgress
+              thesisId={initialThesis.id}
+              progress={initialThesis}
+              initialChapterNotes={initialThesis.chapterNotes}
+              editable={isOwnerStudent || canManageProgress}
+              detailed
+            />
           </section>
 
           {/* Graduate Milestones */}

@@ -1,3 +1,63 @@
+export type ChapterKey =
+  | "chapter1"
+  | "chapter2"
+  | "chapter3"
+  | "chapter4"
+  | "chapter5";
+
+export type ChapterNotes = Record<ChapterKey, string>;
+
+export const CHAPTER_KEYS: ChapterKey[] = [
+  "chapter1",
+  "chapter2",
+  "chapter3",
+  "chapter4",
+  "chapter5",
+];
+
+export const EMPTY_CHAPTER_NOTES: ChapterNotes = {
+  chapter1: "",
+  chapter2: "",
+  chapter3: "",
+  chapter4: "",
+  chapter5: "",
+};
+
+export function parseChapterNotes(raw?: string | null): ChapterNotes {
+  const result: ChapterNotes = { ...EMPTY_CHAPTER_NOTES };
+  if (!raw || typeof raw !== "string") return result;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      for (const key of CHAPTER_KEYS) {
+        const val = (parsed as Record<string, unknown>)[key];
+        if (typeof val === "string") {
+          result[key] = val;
+        }
+      }
+    }
+  } catch {
+    // ignore malformed JSON
+  }
+  return result;
+}
+
+export function mergeChapterNotes(
+  existingRaw: string | null | undefined,
+  patch: unknown
+): ChapterNotes {
+  const merged = parseChapterNotes(existingRaw);
+  if (patch && typeof patch === "object" && !Array.isArray(patch)) {
+    for (const key of CHAPTER_KEYS) {
+      const val = (patch as Record<string, unknown>)[key];
+      if (typeof val === "string") {
+        merged[key] = val;
+      }
+    }
+  }
+  return merged;
+}
+
 export interface ChapterProgress {
   chapter1: number;
   chapter2: number;

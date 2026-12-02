@@ -19,10 +19,8 @@ import {
 } from "lucide-react";
 import type { MilestoneDefinition, ThesisItem } from "@/types/thesis";
 import { formatThaiDateTime } from "@/lib/thesis-utils";
-import {
-  ChapterProgressBars,
-  OverallProgressBadge,
-} from "@/components/ProgressBars";
+import { OverallProgressBadge } from "@/components/ProgressBars";
+import ChapterNotesProgress from "@/components/ChapterNotesProgress";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
 
@@ -151,7 +149,12 @@ export default function MyThesisClient({
           </div>
         </div>
 
-        <ChapterProgressBars progress={initialThesis} />
+        <ChapterNotesProgress
+          thesisId={initialThesis.id}
+          progress={initialThesis}
+          initialChapterNotes={initialThesis.chapterNotes}
+          editable
+        />
 
         <div className="pt-2 border-t border-slate-100">
           <MilestoneChecklist

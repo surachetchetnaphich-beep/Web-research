@@ -22,10 +22,8 @@ import {
   getStatusMeta,
   isInactiveStudent,
 } from "@/lib/thesis-utils";
-import {
-  ChapterProgressBars,
-  OverallProgressBadge,
-} from "@/components/ProgressBars";
+import { OverallProgressBadge } from "@/components/ProgressBars";
+import ChapterNotesProgress from "@/components/ChapterNotesProgress";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
@@ -163,7 +161,12 @@ export default function StudentSpotlightCard({
               เฉลี่ยรวม {thesis.averageProgress}%
             </span>
           </div>
-          <ChapterProgressBars progress={thesis} />
+          <ChapterNotesProgress
+            thesisId={thesis.id}
+            progress={thesis}
+            initialChapterNotes={thesis.chapterNotes}
+            editable
+          />
         </div>
 
         <div className="lg:col-span-5 rounded-xl border border-emerald-100 bg-white p-4">

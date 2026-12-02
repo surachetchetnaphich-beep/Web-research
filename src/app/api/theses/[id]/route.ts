@@ -8,7 +8,9 @@ import {
   calculateAverageProgress,
   clampPercentage,
   extractMilestoneState,
+  mergeChapterNotes,
   normalizeSafeHttpUrl,
+  parseChapterNotes,
 } from "@/lib/thesis-utils";
 
 export async function GET(
@@ -118,6 +120,7 @@ export async function GET(
     thesis: {
       ...applyPeerLinkPrivacy(thesis, session, settings.allowPeerLinkSharing),
       milestoneState: extractMilestoneState(thesis),
+      chapterNotes: parseChapterNotes(thesis.chapterNotes),
       averageProgress: calculateAverageProgress(thesis),
     },
   });
@@ -243,6 +246,12 @@ export async function PATCH(
               typeof body.studentNotes === "string"
                 ? body.studentNotes
                 : existing.studentNotes,
+            chapterNotes:
+              body.chapterNotes !== undefined
+                ? JSON.stringify(
+                    mergeChapterNotes(existing.chapterNotes, body.chapterNotes)
+                  )
+                : existing.chapterNotes,
             manuscriptUrl: manuscript.url,
             slidesUrl: slides.url,
             repositoryUrl: repository.url,
@@ -282,6 +291,8 @@ export async function PATCH(
       return NextResponse.json({
         thesis: {
           ...updated,
+          milestoneState: extractMilestoneState(updated),
+          chapterNotes: parseChapterNotes(updated.chapterNotes),
           averageProgress: calculateAverageProgress(updated),
         },
       });
@@ -448,6 +459,12 @@ export async function PATCH(
           milestoneDefense: Boolean(mergedMilestoneState.milestoneDefense),
           milestoneFinalBook: Boolean(mergedMilestoneState.milestoneFinalBook),
           milestoneState: JSON.stringify(mergedMilestoneState),
+          chapterNotes:
+            body.chapterNotes !== undefined
+              ? JSON.stringify(
+                  mergeChapterNotes(existing.chapterNotes, body.chapterNotes)
+                )
+              : existing.chapterNotes,
           nextAction:
             typeof body.nextAction === "string"
               ? body.nextAction.trim()
@@ -542,6 +559,7 @@ export async function PATCH(
       thesis: {
         ...updated,
         milestoneState: extractMilestoneState(updated),
+        chapterNotes: parseChapterNotes(updated.chapterNotes),
         averageProgress: calculateAverageProgress(updated),
       },
     });

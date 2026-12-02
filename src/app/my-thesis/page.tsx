@@ -6,6 +6,7 @@ import {
   calculateAverageProgress,
   extractMilestoneState,
   getMilestonesForDegree,
+  parseChapterNotes,
 } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import MyThesisClient from "@/components/MyThesisClient";
@@ -86,6 +87,7 @@ export default async function MyThesisPage() {
       ? "DOCTORAL"
       : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(dbUser.thesis),
+    chapterNotes: parseChapterNotes(dbUser.thesis.chapterNotes),
     nextMeetingAt: dbUser.thesis.nextMeetingAt
       ? dbUser.thesis.nextMeetingAt.toISOString()
       : null,

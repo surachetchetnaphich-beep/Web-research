@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/lib/settings";
 import {
   calculateAverageProgress,
   extractMilestoneState,
+  parseChapterNotes,
 } from "@/lib/thesis-utils";
 import ReportPrintClient from "@/components/ReportPrintClient";
 import type { DegreeLevel, MeetingType, ThesisItem } from "@/types/thesis";
@@ -63,6 +64,7 @@ export default async function ReportPage(props: {
       ? "DOCTORAL"
       : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(t),
+    chapterNotes: parseChapterNotes(t.chapterNotes),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
     nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
     averageProgress: calculateAverageProgress(t),

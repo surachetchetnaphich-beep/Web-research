@@ -239,13 +239,14 @@ export default function StudentReportPrintClient({
               </span>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {CHAPTER_LABELS.map((ch) => {
                 const val = thesis[ch.key];
+                const noteText = (thesis.chapterNotes?.[ch.key] || "").trim();
                 return (
                   <div key={ch.key} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-700">{ch.full}</span>
+                      <span className="font-medium text-slate-700">{ch.full}</span>
                       <span className="font-bold tabular-nums text-slate-900">
                         {val}%
                       </span>
@@ -256,6 +257,11 @@ export default function StudentReportPrintClient({
                         style={{ width: `${val}%` }}
                       />
                     </div>
+                    {noteText && (
+                      <p className="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 text-[11px] text-slate-700 leading-relaxed whitespace-pre-line">
+                        {noteText}
+                      </p>
+                    )}
                   </div>
                 );
               })}

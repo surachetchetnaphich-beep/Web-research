@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/lib/settings";
 import {
   calculateAverageProgress,
   extractMilestoneState,
+  parseChapterNotes,
 } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
 import AdvisorPanelClient from "@/components/AdvisorPanelClient";
@@ -138,6 +139,7 @@ export default async function AdvisorPage(props: {
       ? "DOCTORAL"
       : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(t),
+    chapterNotes: parseChapterNotes(t.chapterNotes),
     nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
     nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
     averageProgress: calculateAverageProgress(t),

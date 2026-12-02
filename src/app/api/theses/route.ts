@@ -9,6 +9,7 @@ import {
   clampPercentage,
   extractMilestoneState,
   normalizeSafeHttpUrl,
+  parseChapterNotes,
 } from "@/lib/thesis-utils";
 
 export async function GET(request: NextRequest) {
@@ -83,6 +84,7 @@ export async function GET(request: NextRequest) {
   const data = theses.map((t) => ({
     ...applyPeerLinkPrivacy(t, session, settings.allowPeerLinkSharing),
     milestoneState: extractMilestoneState(t),
+    chapterNotes: parseChapterNotes(t.chapterNotes),
     averageProgress: calculateAverageProgress(t),
   }));
 
