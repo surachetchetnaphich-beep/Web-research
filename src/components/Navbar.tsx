@@ -23,6 +23,7 @@ import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import { DEFAULT_BRANDING, getAccentTheme } from "@/lib/branding-client";
 import NotificationBell from "@/components/NotificationBell";
 import OnlineUsersMenu from "@/components/OnlineUsersMenu";
+import FloatingChatButton from "@/components/FloatingChatButton";
 
 interface NavbarProps {
   user: AuthUser;
@@ -123,12 +124,13 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
   }
 
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between gap-4">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+        <div className="flex h-16 items-center justify-between gap-2 lg:gap-4">
           {/* Brand */}
-          <div className="flex items-center gap-5 min-w-0">
-            <Link href="/" className="flex items-center gap-2.5 group min-w-0">
+          <div className="flex items-center gap-3 lg:gap-4 min-w-0">
+            <Link href="/" className="flex items-center gap-2 group min-w-0 shrink-0">
               {branding.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -145,18 +147,18 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
               )}
               <div className="leading-tight min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="block text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate max-w-[180px] lg:max-w-[220px]">
+                  <span className="block text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate max-w-[140px] xl:max-w-[190px]">
                     {branding.siteName}
                   </span>
                 </div>
-                <span className="hidden sm:block text-[11px] font-medium text-slate-500 truncate max-w-[210px]">
+                <span className="hidden xl:block text-[11px] font-medium text-slate-500 truncate max-w-[190px]">
                   {branding.academicTerm || branding.siteSubtitle}
                 </span>
               </div>
             </Link>
 
             {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-1 shrink-0">
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active =
@@ -167,13 +169,13 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`relative flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`relative flex items-center gap-1.5 rounded-lg px-2 xl:px-2.5 py-2 text-xs xl:text-sm font-medium transition-colors whitespace-nowrap ${
                       active
                         ? theme.activeNavClass
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4 shrink-0" />
                     {item.label}
                     {item.badge > 0 && (
                       <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
@@ -187,24 +189,41 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
           </div>
 
           {/* Right User Panel */}
-          <div className="hidden md:flex items-center gap-2 shrink-0">
+          <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
+            <Link
+              href="/chat"
+              title="เปิดห้องแชตสนทนา"
+              aria-label="เปิดห้องแชตสนทนา"
+              className={`relative inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+                pathname.startsWith("/chat")
+                  ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
+              }`}
+            >
+              <MessageCircle className="h-4 w-4" />
+              {unreadChatCount > 0 && (
+                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
+                  {unreadChatCount > 99 ? "99+" : unreadChatCount}
+                </span>
+              )}
+            </Link>
             <OnlineUsersMenu currentUserId={user.id} />
             <NotificationBell userId={user.id} />
 
             <Link
               href="/account"
               title="ตั้งค่าบัญชีและเปลี่ยนรหัสผ่าน"
-              className={`flex items-center gap-2.5 rounded-xl border px-3 py-1.5 transition-colors ${
+              className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 transition-colors ${
                 pathname === "/account"
                   ? "border-indigo-300 bg-indigo-50/70"
                   : "border-slate-200 bg-slate-50/70 hover:border-indigo-200 hover:bg-indigo-50/40"
               }`}
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 text-indigo-700">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 shrink-0">
                 <UserCheck className="h-4 w-4" />
               </div>
-              <div className="leading-tight">
-                <p className="text-xs font-semibold text-slate-800 max-w-[160px] truncate">
+              <div className="leading-tight hidden xl:block">
+                <p className="text-xs font-semibold text-slate-800 max-w-[130px] truncate">
                   {user.name}
                 </p>
                 <span
@@ -215,22 +234,23 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
                   {getRoleLabel(user.role, user.degreeLevel)}
                 </span>
               </div>
-              <Settings className="h-3.5 w-3.5 text-slate-400 ml-0.5" />
+              <Settings className="h-3.5 w-3.5 text-slate-400" />
             </Link>
 
             <button
               type="button"
               onClick={handleLogout}
               disabled={loggingOut}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors disabled:opacity-50"
+              title="ออกจากระบบ"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors disabled:opacity-50"
             >
               <LogOut className="h-3.5 w-3.5" />
-              ออกจากระบบ
+              <span className="hidden xl:inline">ออกจากระบบ</span>
             </button>
           </div>
 
-          {/* Mobile Presence + Chat + Bell + Menu Button */}
-          <div className="flex md:hidden items-center gap-1.5">
+          {/* Mobile & Tablet Presence + Chat + Bell + Menu Button */}
+          <div className="flex lg:hidden items-center gap-1.5">
             <Link
               href="/chat"
               aria-label="แชตสนทนา"
@@ -257,9 +277,9 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
         </div>
       </div>
 
-      {/* Mobile Dropdown */}
+      {/* Mobile & Tablet Dropdown */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 pb-4 pt-3 space-y-3">
+        <div className="lg:hidden border-t border-slate-200 bg-white px-4 pb-4 pt-3 space-y-3">
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
             <div>
               <p className="text-sm font-semibold text-slate-800">{user.name}</p>
@@ -331,5 +351,7 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
         </div>
       )}
     </header>
+    <FloatingChatButton unreadCount={unreadChatCount} />
+    </>
   );
 }
