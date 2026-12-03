@@ -11,7 +11,6 @@ import {
   LogOut,
   Megaphone,
   Menu,
-  MessageCircle,
   Settings,
   Shield,
   SlidersHorizontal,
@@ -71,13 +70,6 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
       icon: LayoutDashboard,
       show: true,
       badge: 0,
-    },
-    {
-      href: "/chat",
-      label: "แชตสนทนา",
-      icon: MessageCircle,
-      show: true,
-      badge: unreadChatCount,
     },
     {
       href: "/announcements",
@@ -190,23 +182,6 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
 
           {/* Right User Panel */}
           <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
-            <Link
-              href="/chat"
-              title="เปิดห้องแชตสนทนา"
-              aria-label="เปิดห้องแชตสนทนา"
-              className={`relative inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
-                pathname.startsWith("/chat")
-                  ? "border-indigo-300 bg-indigo-50 text-indigo-700"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
-              }`}
-            >
-              <MessageCircle className="h-4 w-4" />
-              {unreadChatCount > 0 && (
-                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
-                  {unreadChatCount > 99 ? "99+" : unreadChatCount}
-                </span>
-              )}
-            </Link>
             <OnlineUsersMenu currentUserId={user.id} />
             <NotificationBell userId={user.id} />
 
@@ -249,20 +224,8 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
             </button>
           </div>
 
-          {/* Mobile & Tablet Presence + Chat + Bell + Menu Button */}
+          {/* Mobile & Tablet Presence + Bell + Menu Button */}
           <div className="flex lg:hidden items-center gap-1.5">
-            <Link
-              href="/chat"
-              aria-label="แชตสนทนา"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
-            >
-              <MessageCircle className="h-4 w-4" />
-              {unreadChatCount > 0 && (
-                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
-                  {unreadChatCount > 99 ? "99+" : unreadChatCount}
-                </span>
-              )}
-            </Link>
             <OnlineUsersMenu currentUserId={user.id} />
             <NotificationBell userId={user.id} />
             <button
