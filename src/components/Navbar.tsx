@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BookOpen,
   GraduationCap,
@@ -11,6 +11,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  MessageCircle,
   Settings,
   Shield,
   SlidersHorizontal,
@@ -33,6 +34,32 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    async function loadUnread() {
+      try {
+        const res = await fetch("/api/chat/unread");
+        if (res.ok && active) {
+          const data = await res.json();
+          setUnreadChatCount(Number(data.unreadCount) || 0);
+        }
+      } catch {
+        // silent fail
+      }
+    }
+    loadUnread();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadUnread();
+      }
+    }, 25000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [pathname]);
 
   const theme = getAccentTheme(branding.accentColor);
 
@@ -42,33 +69,45 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
       label: "ภาพรวมกลุ่มวิจัย",
       icon: LayoutDashboard,
       show: true,
+      badge: 0,
+    },
+    {
+      href: "/chat",
+      label: "แชตสนทนา",
+      icon: MessageCircle,
+      show: true,
+      badge: unreadChatCount,
     },
     {
       href: "/announcements",
       label: "ข่าวสาร & ลิงก์",
       icon: Megaphone,
       show: true,
+      badge: 0,
     },
     {
       href: "/advisor",
       label:
         user.role === "ADMIN"
-          ? "แผงควบคุมผู้ดูแลระบบ (Admin)"
-          : "จัดการความคืบหน้า (อาจารย์)",
+          ? "แผงควบคุม (Admin)"
+          : "จัดการนักศึกษา",
       icon: user.role === "ADMIN" ? Shield : SlidersHorizontal,
       show: user.role === "ADMIN" || user.role === "ADVISOR",
+      badge: 0,
     },
     {
       href: "/my-thesis",
-      label: "โปรไฟล์และบันทึกของฉัน",
+      label: "โปรไฟล์ของฉัน",
       icon: BookOpen,
       show: user.role === "STUDENT",
+      badge: 0,
     },
     {
       href: "/guide",
       label: "คู่มือใช้งาน",
       icon: HelpCircle,
       show: true,
+      badge: 0,
     },
   ].filter((item) => item.show);
 
@@ -128,7 +167,7 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`relative flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
                       active
                         ? theme.activeNavClass
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -136,6 +175,11 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
                   >
                     <Icon className="h-4 w-4" />
                     {item.label}
+                    {item.badge > 0 && (
+                      <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                        {item.badge > 99 ? "99+" : item.badge}
+                      </span>
+                    )}
                   </Link>
                 );
               })}
@@ -185,8 +229,20 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
             </button>
           </div>
 
-          {/* Mobile Presence + Bell + Menu Button */}
+          {/* Mobile Presence + Chat + Bell + Menu Button */}
           <div className="flex md:hidden items-center gap-1.5">
+            <Link
+              href="/chat"
+              aria-label="แชตสนทนา"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {unreadChatCount > 0 && (
+                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
+                  {unreadChatCount > 99 ? "99+" : unreadChatCount}
+                </span>
+              )}
+            </Link>
             <OnlineUsersMenu currentUserId={user.id} />
             <NotificationBell userId={user.id} />
             <button
@@ -230,14 +286,21 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                  className={`flex items-center justify-between gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
                     active
                       ? theme.activeNavClass
                       : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </span>
+                  {item.badge > 0 && (
+                    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}

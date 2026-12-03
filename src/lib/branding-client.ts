@@ -14,6 +14,7 @@ export const DEFAULT_BRANDING: SiteBranding = {
   allowPeerLinkSharing: true,
   milestoneDefinitions: DEFAULT_MILESTONE_ITEMS,
   doctoralMilestoneDefinitions: DEFAULT_DOCTORAL_MILESTONE_ITEMS,
+  chatRetentionDays: 30,
 };
 
 export const ACCENT_OPTIONS: {

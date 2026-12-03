@@ -42,6 +42,8 @@ export async function getSiteSettings(): Promise<SiteBranding> {
         row.doctoralMilestoneConfig,
         DEFAULT_DOCTORAL_MILESTONE_ITEMS
       ),
+      chatRetentionDays:
+        typeof row.chatRetentionDays === "number" ? row.chatRetentionDays : 30,
     };
   } catch {
     // Safe fallback during static build or before initial migration

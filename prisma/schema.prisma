@@ -25,9 +25,11 @@ model User {
   thesis          ThesisProfile?  @relation("StudentThesis")
   advisedTheses   ThesisProfile[] @relation("MainAdvisorTheses")
   coAdvisedTheses ThesisProfile[] @relation("CoAdvisorTheses")
-  meetingNotes    MeetingNote[]
-  comments        Comment[]
-  announcements   Announcement[]
+  meetingNotes     MeetingNote[]
+  comments         Comment[]
+  announcements    Announcement[]
+  sentMessages     ChatMessage[]   @relation("SentChatMessages")
+  receivedMessages ChatMessage[]   @relation("ReceivedChatMessages")
 }
 
 model ThesisProfile {
@@ -134,5 +136,24 @@ model SiteSettings {
   allowPeerLinkSharing    Boolean  @default(true)
   milestoneConfig         String?
   doctoralMilestoneConfig String?
+  chatRetentionDays       Int      @default(30) // 0 = keep forever; >0 = auto-delete logs older than N days
   updatedAt               DateTime @updatedAt
+}
+
+model ChatMessage {
+  id              String    @id @default(cuid())
+  senderId        String
+  receiverId      String
+  content         String    @default("")
+  attachmentUrl   String?
+  attachmentLabel String?
+  readAt          DateTime?
+  createdAt       DateTime  @default(now())
+
+  sender   User @relation("SentChatMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedChatMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, receiverId, createdAt])
+  @@index([receiverId, readAt])
+  @@index([createdAt])
 }

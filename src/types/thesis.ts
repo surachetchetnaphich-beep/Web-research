@@ -215,4 +215,40 @@ export interface SiteBranding {
   allowPeerLinkSharing: boolean;
   milestoneDefinitions: MilestoneDefinition[];
   doctoralMilestoneDefinitions: MilestoneDefinition[];
+  chatRetentionDays?: number;
+}
+
+export interface ChatContactItem {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  degreeLevel?: DegreeLevel;
+  studentCode?: string | null;
+  department?: string | null;
+  thesisId?: string | null;
+  thesisTitle?: string | null;
+  relationLabel?: string | null;
+  isOnline: boolean;
+  lastActiveAt?: string | null;
+  lastLoginAt?: string | null;
+  unreadCount: number;
+  lastMessage?: {
+    id: string;
+    content: string;
+    hasAttachment: boolean;
+    createdAt: string;
+    isMine: boolean;
+  } | null;
+}
+
+export interface ChatMessageItem {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  content: string;
+  attachmentUrl?: string | null;
+  attachmentLabel?: string | null;
+  readAt?: string | null;
+  createdAt: string;
 }

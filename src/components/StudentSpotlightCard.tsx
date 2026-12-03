@@ -227,6 +227,13 @@ export default function StudentSpotlightCard({
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
+            href={thesis.advisor ? `/chat?peer=${thesis.advisor.id}` : "/chat"}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100 transition-colors"
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            แชตกับอาจารย์
+          </Link>
+          <Link
             href="/my-thesis"
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
           >

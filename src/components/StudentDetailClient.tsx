@@ -278,6 +278,28 @@ export default function StudentDetailClient({
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canComment && (
+            <Link
+              href={`/chat?peer=${initialThesis.studentId}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-teal-800 hover:bg-teal-100 transition-colors"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              ทักแชตนักศึกษา
+            </Link>
+          )}
+          {isOwnerStudent && (
+            <Link
+              href={
+                initialThesis.advisor
+                  ? `/chat?peer=${initialThesis.advisor.id}`
+                  : "/chat"
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-teal-800 hover:bg-teal-100 transition-colors"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              แชตกับอาจารย์
+            </Link>
+          )}
           {(canComment || isOwnerStudent) && (
             <Link
               href={`/students/${initialThesis.id}/report`}
