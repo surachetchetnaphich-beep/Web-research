@@ -560,6 +560,100 @@ export default function AdvisorPanelClient({
     showToast("success", `ปรับสิทธิ์ของ ${data.user.name} เรียบร้อยแล้ว`);
   }
 
+  async function handleDegreeLevelChange(
+    userId: string,
+    newDegree: DegreeLevel
+  ) {
+    const res = await fetch(`/api/users/${userId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ degreeLevel: newDegree }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast("error", data.error || "ไม่สามารถเปลี่ยนระดับการศึกษาได้");
+      return;
+    }
+    await refreshUsersList();
+    setTheses((prev) =>
+      prev.map((t) =>
+        t.studentId === userId ? { ...t, degreeLevel: newDegree } : t
+      )
+    );
+    showToast(
+      "success",
+      `เปลี่ยนระดับของ ${data.user.name} เป็น ${getDegreeMeta(newDegree).full} เรียบร้อยแล้ว`
+    );
+  }
+
+  // Inline Edit/Delete Meeting Notes in Tab 1
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [editNoteSummary, setEditNoteSummary] = useState("");
+  const [editNoteNextAction, setEditNoteNextAction] = useState("");
+  const [savingNoteEdit, setSavingNoteEdit] = useState(false);
+
+  async function handleSaveMeetingNoteEdit(e: FormEvent, thesisId: string) {
+    e.preventDefault();
+    if (!editingNoteId || !editNoteSummary.trim()) return;
+    setSavingNoteEdit(true);
+    try {
+      const res = await fetch(`/api/meeting-notes/${editingNoteId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary: editNoteSummary.trim(),
+          nextAction: editNoteNextAction.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast("error", data.error || "ไม่สามารถแก้ไขบันทึกได้");
+        return;
+      }
+      setTheses((prev) =>
+        prev.map((t) =>
+          t.id === thesisId
+            ? {
+                ...t,
+                meetingNotes: (t.meetingNotes || []).map((m) =>
+                  m.id === editingNoteId ? data.meetingNote : m
+                ),
+              }
+            : t
+        )
+      );
+      setEditingNoteId(null);
+      showToast("success", "บันทึกการแก้ไขประวัติการให้คำปรึกษาแล้ว");
+    } finally {
+      setSavingNoteEdit(false);
+    }
+  }
+
+  async function handleDeleteMeetingNote(noteId: string, thesisId: string) {
+    if (!window.confirm("ยืนยันการลบบันทึกการให้คำปรึกษารายการนี้?")) return;
+    const res = await fetch(`/api/meeting-notes/${noteId}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      showToast("error", "ไม่สามารถลบบันทึกการให้คำปรึกษาได้");
+      return;
+    }
+    setTheses((prev) =>
+      prev.map((t) =>
+        t.id === thesisId
+          ? {
+              ...t,
+              meetingNotes: (t.meetingNotes || []).filter(
+                (m) => m.id !== noteId
+              ),
+            }
+          : t
+      )
+    );
+    if (editingNoteId === noteId) setEditingNoteId(null);
+    showToast("success", "ลบบันทึกการให้คำปรึกษาแล้ว");
+  }
+
   async function handleResetUserPassword(u: ManagedUser) {
     const newPassword = window.prompt(
       `ตั้งรหัสผ่านใหม่สำหรับ ${u.name} (${u.email})\n(อย่างน้อย 6 ตัวอักษร):`
@@ -1322,27 +1416,116 @@ export default function AdvisorPanelClient({
                     </p>
                   ) : (
                     <div className="space-y-3">
-                      {selectedThesis.meetingNotes.map((mn) => (
-                        <div
-                          key={mn.id}
-                          className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 space-y-1"
-                        >
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-semibold text-indigo-700">
-                              {formatThaiDateTime(mn.meetingDate)}
-                            </span>
-                            <span className="rounded-full bg-white border border-slate-200 px-2 py-0.5 font-semibold text-slate-700 tabular-nums">
-                              เฉลี่ย {mn.snapshotAvg}%
-                            </span>
+                      {selectedThesis.meetingNotes.map((mn) => {
+                        const isEditingNote = editingNoteId === mn.id;
+                        return (
+                          <div
+                            key={mn.id}
+                            className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 space-y-1.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span className="font-semibold text-indigo-700">
+                                {formatThaiDateTime(mn.meetingDate)}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span className="rounded-full bg-white border border-slate-200 px-2 py-0.5 font-semibold text-slate-700 tabular-nums">
+                                  เฉลี่ย {mn.snapshotAvg}%
+                                </span>
+                                {!isEditingNote && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingNoteId(mn.id);
+                                      setEditNoteSummary(mn.summary);
+                                      setEditNoteNextAction(
+                                        mn.nextAction || ""
+                                      );
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
+                                  >
+                                    <Edit3 className="h-3 w-3" />
+                                    แก้ไข
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleDeleteMeetingNote(
+                                      mn.id,
+                                      selectedThesis.id
+                                    )
+                                  }
+                                  className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                  title="ลบบันทึกนี้"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            {isEditingNote ? (
+                              <form
+                                onSubmit={(e) =>
+                                  handleSaveMeetingNoteEdit(
+                                    e,
+                                    selectedThesis.id
+                                  )
+                                }
+                                className="space-y-2 pt-1"
+                              >
+                                <textarea
+                                  rows={2}
+                                  required
+                                  value={editNoteSummary}
+                                  onChange={(e) =>
+                                    setEditNoteSummary(e.target.value)
+                                  }
+                                  className="w-full rounded-lg border border-indigo-300 bg-white p-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                                />
+                                <input
+                                  type="text"
+                                  value={editNoteNextAction}
+                                  onChange={(e) =>
+                                    setEditNoteNextAction(e.target.value)
+                                  }
+                                  placeholder="Next Action (ไม่บังคับ)"
+                                  className="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-amber-500 focus:outline-none"
+                                />
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingNoteId(null)}
+                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                                  >
+                                    ยกเลิก
+                                  </button>
+                                  <button
+                                    type="submit"
+                                    disabled={
+                                      savingNoteEdit || !editNoteSummary.trim()
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                                  >
+                                    <Save className="h-3 w-3" />
+                                    {savingNoteEdit ? "กำลังบันทึก..." : "บันทึก"}
+                                  </button>
+                                </div>
+                              </form>
+                            ) : (
+                              <>
+                                <p className="text-sm text-slate-700 whitespace-pre-line">
+                                  {mn.summary}
+                                </p>
+                                {mn.nextAction && (
+                                  <p className="text-xs text-amber-800">
+                                    <strong>Next Action:</strong> {mn.nextAction}
+                                  </p>
+                                )}
+                              </>
+                            )}
                           </div>
-                          <p className="text-sm text-slate-700">{mn.summary}</p>
-                          {mn.nextAction && (
-                            <p className="text-xs text-amber-800">
-                              <strong>Next Action:</strong> {mn.nextAction}
-                            </p>
-                          )}
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </section>
@@ -1715,14 +1898,27 @@ export default function AdvisorPanelClient({
                             </span>
                           )}
                           {u.role === "STUDENT" && (
-                            <span className="inline-flex items-center gap-1.5">
-                              <span
-                                className={`rounded-full border px-1.5 py-0 text-[10px] font-bold ${
+                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                              <select
+                                value={
+                                  u.degreeLevel === "DOCTORAL"
+                                    ? "DOCTORAL"
+                                    : "MASTER"
+                                }
+                                onChange={(e) =>
+                                  handleDegreeLevelChange(
+                                    u.id,
+                                    e.target.value as DegreeLevel
+                                  )
+                                }
+                                title="เปลี่ยนระดับหลักสูตร (ป.โท / ป.เอก)"
+                                className={`rounded-full border px-2 py-0.5 text-[10px] font-bold cursor-pointer focus:outline-none ${
                                   getDegreeMeta(u.degreeLevel).badgeClass
                                 }`}
                               >
-                                {getDegreeMeta(u.degreeLevel).short}
-                              </span>
+                                <option value="MASTER">ป.โท</option>
+                                <option value="DOCTORAL">ป.เอก</option>
+                              </select>
                               <span>รหัส {u.studentCode || "-"}</span>
                             </span>
                           )}

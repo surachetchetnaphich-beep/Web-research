@@ -32,6 +32,7 @@ export async function PATCH(
       name?: string;
       email?: string;
       role?: string;
+      degreeLevel?: string;
       department?: string;
       studentCode?: string | null;
       passwordHash?: string;
@@ -63,6 +64,9 @@ export async function PATCH(
       }
       updateData.role = body.role;
     }
+    if (body.degreeLevel === "MASTER" || body.degreeLevel === "DOCTORAL") {
+      updateData.degreeLevel = body.degreeLevel;
+    }
     if (typeof body.department === "string") {
       updateData.department = body.department.trim();
     }
@@ -73,18 +77,31 @@ export async function PATCH(
       updateData.passwordHash = await bcrypt.hash(body.password.trim(), 10);
     }
 
-    const user = await prisma.user.update({
-      where: { id },
-      data: updateData,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        department: true,
-        studentCode: true,
-        createdAt: true,
-      },
+    const user = await prisma.$transaction(async (tx) => {
+      const updatedUser = await tx.user.update({
+        where: { id },
+        data: updateData,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          degreeLevel: true,
+          department: true,
+          studentCode: true,
+          createdAt: true,
+        },
+      });
+
+      // Keep ThesisProfile.degreeLevel strictly synced when Admin changes a student's degreeLevel
+      if (updateData.degreeLevel) {
+        await tx.thesisProfile.updateMany({
+          where: { studentId: id },
+          data: { degreeLevel: updateData.degreeLevel },
+        });
+      }
+
+      return updatedUser;
     });
 
     return NextResponse.json({ user });

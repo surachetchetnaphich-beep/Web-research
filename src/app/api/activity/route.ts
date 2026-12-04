@@ -5,7 +5,13 @@ import { formatThaiDateTime } from "@/lib/thesis-utils";
 
 export interface ActivityNotification {
   id: string;
-  type: "ANNOUNCEMENT" | "COMMENT" | "REPLY" | "MEETING_NOTE" | "UPCOMING_MEETING";
+  type:
+    | "ANNOUNCEMENT"
+    | "COMMENT"
+    | "REPLY"
+    | "MEETING_NOTE"
+    | "UPCOMING_MEETING"
+    | "CHAT";
   title: string;
   subtitle: string;
   href: string;
@@ -31,7 +37,7 @@ export async function GET() {
     studentDegree = dbMe?.degreeLevel || "MASTER";
   }
 
-  const [announcements, comments, meetingNotes, upcomingMeetings] =
+  const [announcements, comments, meetingNotes, upcomingMeetings, incomingChats] =
     await Promise.all([
       prisma.announcement.findMany({
         where: isStudent
@@ -84,6 +90,16 @@ export async function GET() {
         },
         orderBy: { nextMeetingAt: "asc" },
         take: 6,
+      }),
+      prisma.chatMessage.findMany({
+        where: {
+          receiverId: session.id,
+        },
+        include: {
+          sender: { select: { id: true, name: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 8,
       }),
     ]);
 
@@ -140,6 +156,22 @@ export async function GET() {
       href: `/students/${mn.thesis.id}`,
       timestamp: mn.createdAt.toISOString(),
       actorName: mn.author.name,
+    });
+  }
+
+  for (const chat of incomingChats) {
+    items.push({
+      id: `chat-${chat.id}`,
+      type: "CHAT",
+      title: `ข้อความแชตจาก ${chat.sender.name}${!chat.readAt ? " (ใหม่)" : ""}`,
+      subtitle:
+        chat.content ||
+        (chat.attachmentUrl
+          ? `แนบลิงก์เอกสาร: ${chat.attachmentLabel || chat.attachmentUrl}`
+          : "ข้อความใหม่"),
+      href: `/chat?peer=${chat.senderId}`,
+      timestamp: chat.createdAt.toISOString(),
+      actorName: chat.sender.name,
     });
   }
 

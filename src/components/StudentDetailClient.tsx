@@ -28,6 +28,7 @@ import {
 import type {
   AuthUser,
   CommentItem,
+  MeetingNoteItem,
   MilestoneDefinition,
   ThesisItem,
 } from "@/types/thesis";
@@ -72,6 +73,55 @@ export default function StudentDetailClient({
   const [comments, setComments] = useState<CommentItem[]>(
     initialThesis.comments || []
   );
+  const [meetingNotes, setMeetingNotes] = useState<MeetingNoteItem[]>(
+    initialThesis.meetingNotes || []
+  );
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [editNoteSummary, setEditNoteSummary] = useState("");
+  const [editNoteNextAction, setEditNoteNextAction] = useState("");
+  const [savingNoteEdit, setSavingNoteEdit] = useState(false);
+
+  function startEditNote(mn: MeetingNoteItem) {
+    setEditingNoteId(mn.id);
+    setEditNoteSummary(mn.summary);
+    setEditNoteNextAction(mn.nextAction || "");
+  }
+
+  async function handleSaveNoteEdit(e: FormEvent) {
+    e.preventDefault();
+    if (!editingNoteId || !editNoteSummary.trim()) return;
+    setSavingNoteEdit(true);
+    try {
+      const res = await fetch(`/api/meeting-notes/${editingNoteId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary: editNoteSummary.trim(),
+          nextAction: editNoteNextAction.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.meetingNote) {
+        setMeetingNotes((prev) =>
+          prev.map((m) => (m.id === editingNoteId ? data.meetingNote : m))
+        );
+        setEditingNoteId(null);
+      }
+    } finally {
+      setSavingNoteEdit(false);
+    }
+  }
+
+  async function handleDeleteNote(noteId: string) {
+    if (!window.confirm("ยืนยันการลบบันทึกการให้คำปรึกษารายการนี้?")) return;
+    const res = await fetch(`/api/meeting-notes/${noteId}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setMeetingNotes((prev) => prev.filter((m) => m.id !== noteId));
+      if (editingNoteId === noteId) setEditingNoteId(null);
+    }
+  }
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("FEEDBACK");
   const [submitting, setSubmitting] = useState(false);
@@ -904,39 +954,115 @@ export default function StudentDetailClient({
               ประวัติการให้คำปรึกษา (Meeting Notes)
             </h2>
 
-            {!initialThesis.meetingNotes ||
-            initialThesis.meetingNotes.length === 0 ? (
+            {meetingNotes.length === 0 ? (
               <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
                 ยังไม่มีประวัติบันทึกการให้คำปรึกษา
               </p>
             ) : (
               <div className="space-y-4">
-                {initialThesis.meetingNotes.map((mn) => (
-                  <div
-                    key={mn.id}
-                    className="relative pl-4 border-l-2 border-indigo-200 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-indigo-700">
-                        {formatThaiDateTime(mn.meetingDate)}
-                      </span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
-                        ความคืบหน้า ณ วันนั้น: {mn.snapshotAvg}%
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-700 leading-relaxed">
-                      {mn.summary}
-                    </p>
-                    {mn.nextAction && (
-                      <p className="text-xs text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5">
-                        <strong>เป้าหมายถัดไป:</strong> {mn.nextAction}
+                {meetingNotes.map((mn) => {
+                  const canEditNote =
+                    canManageProgress || mn.author.id === user.id;
+                  const isEditingThisNote = editingNoteId === mn.id;
+                  return (
+                    <div
+                      key={mn.id}
+                      className="relative pl-4 border-l-2 border-indigo-200 space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-indigo-700">
+                          {formatThaiDateTime(mn.meetingDate)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 tabular-nums">
+                            ความคืบหน้า ณ วันนั้น: {mn.snapshotAvg}%
+                          </span>
+                          {canEditNote && !isEditingThisNote && (
+                            <button
+                              type="button"
+                              onClick={() => startEditNote(mn)}
+                              className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
+                              title="แก้ไขบันทึกการให้คำปรึกษา"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              แก้ไข
+                            </button>
+                          )}
+                          {canEditNote && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteNote(mn.id)}
+                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              title="ลบบันทึกการให้คำปรึกษา"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {isEditingThisNote ? (
+                        <form
+                          onSubmit={handleSaveNoteEdit}
+                          className="space-y-2 pt-1"
+                        >
+                          <textarea
+                            rows={3}
+                            required
+                            autoFocus
+                            value={editNoteSummary}
+                            onChange={(e) => setEditNoteSummary(e.target.value)}
+                            className="w-full rounded-lg border border-indigo-300 bg-white p-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                          />
+                          <input
+                            type="text"
+                            value={editNoteNextAction}
+                            onChange={(e) =>
+                              setEditNoteNextAction(e.target.value)
+                            }
+                            placeholder="เป้าหมายถัดไป (Next Action — ไม่บังคับ)"
+                            className="w-full rounded-lg border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 text-xs text-slate-800 focus:border-amber-500 focus:bg-white focus:outline-none"
+                          />
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingNoteId(null)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                            >
+                              <X className="h-3 w-3" />
+                              ยกเลิก
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={
+                                savingNoteEdit || !editNoteSummary.trim()
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                            >
+                              <Check className="h-3 w-3" />
+                              {savingNoteEdit ? "กำลังบันทึก..." : "บันทึก"}
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <>
+                          <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                            {mn.summary}
+                          </p>
+                          {mn.nextAction && (
+                            <p className="text-xs text-amber-800 bg-amber-50 rounded-lg px-2.5 py-1.5">
+                              <strong>เป้าหมายถัดไป:</strong> {mn.nextAction}
+                            </p>
+                          )}
+                        </>
+                      )}
+
+                      <p className="text-[11px] text-slate-400">
+                        บันทึกโดย {mn.author.name}
                       </p>
-                    )}
-                    <p className="text-[11px] text-slate-400">
-                      บันทึกโดย {mn.author.name}
-                    </p>
-                  </div>
-                ))}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </section>

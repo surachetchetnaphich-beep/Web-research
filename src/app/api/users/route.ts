@@ -87,6 +87,8 @@ export async function POST(request: NextRequest) {
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "").trim();
     const role = String(body.role || "ADVISOR");
+    const degreeLevel =
+      body.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER";
     const department = String(body.department || "").trim();
     const studentCode = body.studentCode ? String(body.studentCode).trim() : null;
 
@@ -117,6 +119,7 @@ export async function POST(request: NextRequest) {
         email,
         passwordHash,
         role,
+        degreeLevel,
         department: department || "ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ",
         studentCode,
       },
@@ -125,6 +128,7 @@ export async function POST(request: NextRequest) {
         name: true,
         email: true,
         role: true,
+        degreeLevel: true,
         department: true,
         studentCode: true,
         createdAt: true,

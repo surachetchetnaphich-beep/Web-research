@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
+  Database,
+  Download,
   GraduationCap,
   Image as ImageIcon,
   Lock,
@@ -326,6 +328,32 @@ export default function BrandingSettingsPanel({
               <p className="pt-2 text-[10px] text-slate-400">{contactNote}</p>
             </div>
           </div>
+        </div>
+
+        {/* Full System JSON Backup Card (Admin only) */}
+        <div className="rounded-2xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 shadow-sm space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+              <Database className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                สำรองข้อมูลระบบทั้งหมด (Full JSON Backup)
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">
+                ดาวน์โหลดข้อมูลบัญชีผู้ใช้ (ไม่รวมรหัสผ่าน), หัวข้อวิทยานิพนธ์ ป.โท/ป.เอก, บันทึกรายบท 1–5, เกณฑ์จบ, Meeting Notes, ข้อเสนอแนะ และข่าวสารทั้งหมดเก็บไว้ในเครื่องเป็นไฟล์ JSON
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="/api/admin/backup"
+            download
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition-colors"
+          >
+            <Download className="h-4 w-4" />
+            ดาวน์โหลดไฟล์สำรองข้อมูล (.json)
+          </a>
         </div>
       </div>
     </div>

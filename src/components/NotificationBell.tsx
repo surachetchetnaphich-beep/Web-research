@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CheckCheck,
   Megaphone,
+  MessageCircle,
   MessageSquare,
   NotebookPen,
   Reply,
@@ -15,7 +16,13 @@ import { formatThaiDateTime } from "@/lib/thesis-utils";
 
 interface ActivityItem {
   id: string;
-  type: "ANNOUNCEMENT" | "COMMENT" | "REPLY" | "MEETING_NOTE" | "UPCOMING_MEETING";
+  type:
+    | "ANNOUNCEMENT"
+    | "COMMENT"
+    | "REPLY"
+    | "MEETING_NOTE"
+    | "UPCOMING_MEETING"
+    | "CHAT";
   title: string;
   subtitle: string;
   href: string;
@@ -117,6 +124,11 @@ export default function NotificationBell({ userId }: { userId: string }) {
           icon: MessageSquare,
           bg: "bg-teal-100 text-teal-700",
         };
+      case "CHAT":
+        return {
+          icon: MessageCircle,
+          bg: "bg-violet-100 text-violet-700",
+        };
       case "MEETING_NOTE":
       default:
         return {
@@ -155,7 +167,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
                 ความเคลื่อนไหวล่าสุด
               </h3>
               <p className="text-[11px] text-slate-500">
-                ข่าวสาร ข้อเสนอแนะ คำตอบกลับ และวันนัดหมาย
+                ข้อความแชต ข่าวสาร ข้อเสนอแนะ คำตอบกลับ และวันนัดหมาย
               </p>
             </div>
             {unreadCount > 0 && (

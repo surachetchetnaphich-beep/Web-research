@@ -6,6 +6,12 @@ import {
   signSessionToken,
   UserRole,
 } from "@/lib/auth";
+import {
+  checkLoginRateLimit,
+  clearLoginRateLimit,
+  getClientIp,
+  recordFailedLogin,
+} from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,6 +26,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const clientIp = getClientIp(request.headers);
+    const rateCheck = checkLoginRateLimit(clientIp, email);
+    if (!rateCheck.allowed) {
+      const waitMinutes = Math.max(1, Math.ceil(rateCheck.retryAfterSeconds / 60));
+      return NextResponse.json(
+        {
+          error: `กรอกรหัสผ่านผิดเกินจำนวนครั้งที่กำหนด เพื่อความปลอดภัยกรุณารออีกประมาณ ${waitMinutes} นาที แล้วลองใหม่อีกครั้ง`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateCheck.retryAfterSeconds) },
+        }
+      );
+    }
+
     const user = await prisma.user.findUnique({
       where: { email },
       include: {
@@ -30,6 +51,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (!user) {
+      recordFailedLogin(clientIp, email);
       return NextResponse.json(
         { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" },
         { status: 401 }
@@ -38,11 +60,19 @@ export async function POST(request: NextRequest) {
 
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
+      const { remainingAttempts } = recordFailedLogin(clientIp, email);
       return NextResponse.json(
-        { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" },
+        {
+          error:
+            remainingAttempts > 0
+              ? `อีเมลหรือรหัสผ่านไม่ถูกต้อง (ลองได้อีก ${remainingAttempts} ครั้ง)`
+              : "อีเมลหรือรหัสผ่านไม่ถูกต้อง ระบบระงับการลองเข้าสู่ระบบชั่วคราว 15 นาทีเพื่อความปลอดภัย",
+        },
         { status: 401 }
       );
     }
+
+    clearLoginRateLimit(clientIp, email);
 
     const now = new Date();
     await prisma.user.update({
