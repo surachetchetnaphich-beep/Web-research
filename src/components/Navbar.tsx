@@ -11,6 +11,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  Search,
   Settings,
   Shield,
   SlidersHorizontal,
@@ -23,6 +24,7 @@ import { DEFAULT_BRANDING, getAccentTheme } from "@/lib/branding-client";
 import NotificationBell from "@/components/NotificationBell";
 import OnlineUsersMenu from "@/components/OnlineUsersMenu";
 import FloatingChatButton from "@/components/FloatingChatButton";
+import GlobalSearchModal from "@/components/GlobalSearchModal";
 
 interface NavbarProps {
   user: AuthUser;
@@ -35,6 +37,19 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Global Ctrl+K / Cmd+K shortcut for Global Search
+  useEffect(() => {
+    function handleShortcut(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -182,6 +197,19 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
 
           {/* Right User Panel */}
           <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              title="ค้นหาภาพรวมทั้งระบบ (Ctrl+K)"
+              aria-label="ค้นหาภาพรวมทั้งระบบ"
+              className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-500 hover:border-indigo-300 hover:bg-white hover:text-indigo-700 transition-colors"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">ค้นหา...</span>
+              <kbd className="hidden xl:inline-block rounded border border-slate-200 bg-white px-1.5 py-0 text-[10px] font-semibold text-slate-400">
+                Ctrl K
+              </kbd>
+            </button>
             <OnlineUsersMenu currentUserId={user.id} />
             <NotificationBell userId={user.id} />
 
@@ -224,8 +252,16 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
             </button>
           </div>
 
-          {/* Mobile & Tablet Presence + Bell + Menu Button */}
+          {/* Mobile & Tablet Search + Presence + Bell + Menu Button */}
           <div className="flex lg:hidden items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="ค้นหาภาพรวมทั้งระบบ"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
+            >
+              <Search className="h-4 w-4" />
+            </button>
             <OnlineUsersMenu currentUserId={user.id} />
             <NotificationBell userId={user.id} />
             <button
@@ -315,6 +351,11 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
       )}
     </header>
     <FloatingChatButton unreadCount={unreadChatCount} />
+    <GlobalSearchModal
+      open={searchOpen}
+      onClose={() => setSearchOpen(false)}
+      userRole={user.role}
+    />
     </>
   );
 }
