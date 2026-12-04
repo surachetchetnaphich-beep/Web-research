@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
+  ChevronDown,
   GraduationCap,
   HelpCircle,
   LayoutDashboard,
@@ -31,13 +32,18 @@ interface NavbarProps {
   branding?: SiteBranding;
 }
 
-export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProps) {
+export default function Navbar({
+  user,
+  branding = DEFAULT_BRANDING,
+}: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   // Global Ctrl+K / Cmd+K shortcut for Global Search
   useEffect(() => {
@@ -51,6 +57,23 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
     return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
+  // Close profile dropdown on click outside
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(e.target as Node)
+      ) {
+        setProfileOpen(false);
+      }
+    }
+    if (profileOpen) {
+      document.addEventListener("mousedown", handleOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [profileOpen]);
+
+  // Poll unread chat count for the Floating Chat Button
   useEffect(() => {
     let active = true;
     async function loadUnread() {
@@ -78,44 +101,31 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
 
   const theme = getAccentTheme(branding.accentColor);
 
+  // Compact 3 primary nav items so the top bar always has generous breathing room
   const navItems = [
     {
       href: "/",
-      label: "ภาพรวมกลุ่มวิจัย",
+      label: "ภาพรวม",
       icon: LayoutDashboard,
       show: true,
-      badge: 0,
     },
     {
       href: "/announcements",
       label: "ข่าวสาร & ลิงก์",
       icon: Megaphone,
       show: true,
-      badge: 0,
     },
     {
       href: "/advisor",
-      label:
-        user.role === "ADMIN"
-          ? "แผงควบคุม (Admin)"
-          : "จัดการนักศึกษา",
+      label: user.role === "ADMIN" ? "ผู้ดูแลระบบ" : "จัดการนักศึกษา",
       icon: user.role === "ADMIN" ? Shield : SlidersHorizontal,
       show: user.role === "ADMIN" || user.role === "ADVISOR",
-      badge: 0,
     },
     {
       href: "/my-thesis",
-      label: "โปรไฟล์ของฉัน",
+      label: "งานของฉัน",
       icon: BookOpen,
       show: user.role === "STUDENT",
-      badge: 0,
-    },
-    {
-      href: "/guide",
-      label: "คู่มือใช้งาน",
-      icon: HelpCircle,
-      show: true,
-      badge: 0,
     },
   ].filter((item) => item.show);
 
@@ -132,40 +142,216 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
 
   return (
     <>
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between gap-2 lg:gap-4">
-          {/* Brand */}
-          <div className="flex items-center gap-3 lg:gap-4 min-w-0">
-            <Link href="/" className="flex items-center gap-2 group min-w-0 shrink-0">
-              {branding.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={branding.logoUrl}
-                  alt={branding.siteName}
-                  className="h-9 w-9 shrink-0 rounded-xl object-contain border border-slate-200 bg-white p-1 shadow-sm"
-                />
-              ) : (
-                <div
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm transition-colors ${theme.brandBgClass} ${theme.brandHoverClass}`}
-                >
-                  <GraduationCap className="h-5 w-5" />
-                </div>
-              )}
-              <div className="leading-tight min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="block text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate max-w-[140px] xl:max-w-[190px]">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between gap-3">
+            {/* Left: Brand + 3 Clean Primary Nav Links */}
+            <div className="flex items-center gap-4 lg:gap-6 min-w-0">
+              <Link
+                href="/"
+                className="flex items-center gap-2.5 group min-w-0 shrink-0"
+              >
+                {branding.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={branding.logoUrl}
+                    alt={branding.siteName}
+                    className="h-9 w-9 shrink-0 rounded-xl object-contain border border-slate-200 bg-white p-1 shadow-sm"
+                  />
+                ) : (
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm transition-colors ${theme.brandBgClass} ${theme.brandHoverClass}`}
+                  >
+                    <GraduationCap className="h-5 w-5" />
+                  </div>
+                )}
+                <div className="leading-tight min-w-0">
+                  <span className="block text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate max-w-[150px] sm:max-w-[200px]">
                     {branding.siteName}
                   </span>
+                  <span className="hidden xl:block text-[11px] font-medium text-slate-500 truncate max-w-[200px]">
+                    {branding.academicTerm || branding.siteSubtitle}
+                  </span>
                 </div>
-                <span className="hidden xl:block text-[11px] font-medium text-slate-500 truncate max-w-[190px]">
-                  {branding.academicTerm || branding.siteSubtitle}
-                </span>
-              </div>
-            </Link>
+              </Link>
 
-            {/* Desktop Nav */}
-            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0">
+              {/* Desktop Primary Nav (3 compact items) */}
+              <nav className="hidden md:flex items-center gap-1 shrink-0">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active =
+                    item.href === "/"
+                      ? pathname === "/"
+                      : pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
+                        active
+                          ? theme.activeNavClass
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Right: 3 Compact Utility Icons + Consolidated Profile Dropdown */}
+            <div className="hidden md:flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                title="ค้นหาภาพรวมทั้งระบบ (Ctrl+K)"
+                aria-label="ค้นหาภาพรวมทั้งระบบ"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-indigo-300 hover:bg-indigo-50/40 hover:text-indigo-700 transition-colors"
+              >
+                <Search className="h-4 w-4" />
+                <span className="hidden lg:inline">ค้นหา</span>
+              </button>
+
+              <OnlineUsersMenu currentUserId={user.id} />
+              <NotificationBell userId={user.id} />
+
+              {/* Consolidated Profile Dropdown (Account + Guide + Logout) */}
+              <div ref={profileRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen((prev) => !prev)}
+                  aria-label="เมนูบัญชีผู้ใช้"
+                  className={`flex h-9 items-center gap-2 rounded-xl border px-2.5 transition-colors ${
+                    profileOpen || pathname === "/account" || pathname === "/guide"
+                      ? "border-indigo-300 bg-indigo-50/70"
+                      : "border-slate-200 bg-slate-50/70 hover:border-indigo-200 hover:bg-indigo-50/40"
+                  }`}
+                >
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 shrink-0">
+                    <UserCheck className="h-3.5 w-3.5" />
+                  </div>
+                  <span className="hidden lg:block text-xs font-semibold text-slate-800 max-w-[120px] truncate">
+                    {user.name}
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                      profileOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {profileOpen && (
+                  <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
+                    <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-3 space-y-1">
+                      <p className="text-sm font-bold text-slate-900 truncate">
+                        {user.name}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {user.email}
+                      </p>
+                      <span
+                        className={`inline-block rounded-full border px-2 py-0 text-[10px] font-medium ${getRoleBadgeColor(
+                          user.role
+                        )}`}
+                      >
+                        {getRoleLabel(user.role, user.degreeLevel)}
+                      </span>
+                    </div>
+
+                    <div className="p-1.5 space-y-0.5">
+                      <Link
+                        href="/account"
+                        onClick={() => setProfileOpen(false)}
+                        className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                          pathname === "/account"
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        <Settings className="h-4 w-4 text-slate-500" />
+                        ตั้งค่าบัญชี & เปลี่ยนรหัสผ่าน
+                      </Link>
+
+                      <Link
+                        href="/guide"
+                        onClick={() => setProfileOpen(false)}
+                        className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                          pathname === "/guide"
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        <HelpCircle className="h-4 w-4 text-slate-500" />
+                        คู่มือการใช้งานระบบ
+                      </Link>
+                    </div>
+
+                    <div className="border-t border-slate-100 p-1.5">
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        disabled={loggingOut}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors disabled:opacity-50"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        {loggingOut ? "กำลังออกจากระบบ..." : "ออกจากระบบ"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Mobile Search + Presence + Bell + Menu Button */}
+            <div className="flex md:hidden items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="ค้นหาภาพรวมทั้งระบบ"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
+              >
+                <Search className="h-4 w-4" />
+              </button>
+              <OnlineUsersMenu currentUserId={user.id} />
+              <NotificationBell userId={user.id} />
+              <button
+                type="button"
+                onClick={() => setMobileOpen(!mobileOpen)}
+                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+                aria-label="Toggle Menu"
+              >
+                {mobileOpen ? (
+                  <X className="h-5 w-5" />
+                ) : (
+                  <Menu className="h-5 w-5" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Dropdown */}
+        {mobileOpen && (
+          <div className="md:hidden border-t border-slate-200 bg-white px-4 pb-4 pt-3 space-y-3">
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-800 truncate">
+                  {user.name}
+                </p>
+                <p className="text-xs text-slate-500 truncate">{user.email}</p>
+              </div>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium shrink-0 ${getRoleBadgeColor(
+                  user.role
+                )}`}
+              >
+                {getRoleLabel(user.role, user.degreeLevel)}
+              </span>
+            </div>
+
+            <div className="space-y-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active =
@@ -176,186 +362,64 @@ export default function Navbar({ user, branding = DEFAULT_BRANDING }: NavbarProp
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`relative flex items-center gap-1.5 rounded-lg px-2 xl:px-2.5 py-2 text-xs xl:text-sm font-medium transition-colors whitespace-nowrap ${
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
                       active
                         ? theme.activeNavClass
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        : "text-slate-600 hover:bg-slate-100"
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className="h-4 w-4" />
                     {item.label}
-                    {item.badge > 0 && (
-                      <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
-                        {item.badge > 99 ? "99+" : item.badge}
-                      </span>
-                    )}
                   </Link>
                 );
               })}
-            </nav>
-          </div>
 
-          {/* Right User Panel */}
-          <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              title="ค้นหาภาพรวมทั้งระบบ (Ctrl+K)"
-              aria-label="ค้นหาภาพรวมทั้งระบบ"
-              className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-500 hover:border-indigo-300 hover:bg-white hover:text-indigo-700 transition-colors"
-            >
-              <Search className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">ค้นหา...</span>
-              <kbd className="hidden xl:inline-block rounded border border-slate-200 bg-white px-1.5 py-0 text-[10px] font-semibold text-slate-400">
-                Ctrl K
-              </kbd>
-            </button>
-            <OnlineUsersMenu currentUserId={user.id} />
-            <NotificationBell userId={user.id} />
+              <Link
+                href="/guide"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                  pathname === "/guide"
+                    ? theme.activeNavClass
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <HelpCircle className="h-4 w-4" />
+                คู่มือการใช้งานระบบ
+              </Link>
 
-            <Link
-              href="/account"
-              title="ตั้งค่าบัญชีและเปลี่ยนรหัสผ่าน"
-              className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 transition-colors ${
-                pathname === "/account"
-                  ? "border-indigo-300 bg-indigo-50/70"
-                  : "border-slate-200 bg-slate-50/70 hover:border-indigo-200 hover:bg-indigo-50/40"
-              }`}
-            >
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 shrink-0">
-                <UserCheck className="h-4 w-4" />
-              </div>
-              <div className="leading-tight hidden xl:block">
-                <p className="text-xs font-semibold text-slate-800 max-w-[130px] truncate">
-                  {user.name}
-                </p>
-                <span
-                  className={`inline-block mt-0.5 rounded-full border px-2 py-0 text-[10px] font-medium ${getRoleBadgeColor(
-                    user.role
-                  )}`}
-                >
-                  {getRoleLabel(user.role, user.degreeLevel)}
-                </span>
-              </div>
-              <Settings className="h-3.5 w-3.5 text-slate-400" />
-            </Link>
+              <Link
+                href="/account"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                  pathname === "/account"
+                    ? theme.activeNavClass
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <Settings className="h-4 w-4" />
+                ตั้งค่าบัญชีและรหัสผ่าน
+              </Link>
+            </div>
 
             <button
               type="button"
               onClick={handleLogout}
               disabled={loggingOut}
-              title="ออกจากระบบ"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">ออกจากระบบ</span>
+              <LogOut className="h-4 w-4" />
+              ออกจากระบบ
             </button>
           </div>
-
-          {/* Mobile & Tablet Search + Presence + Bell + Menu Button */}
-          <div className="flex lg:hidden items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="ค้นหาภาพรวมทั้งระบบ"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
-            >
-              <Search className="h-4 w-4" />
-            </button>
-            <OnlineUsersMenu currentUserId={user.id} />
-            <NotificationBell userId={user.id} />
-            <button
-              type="button"
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
-              aria-label="Toggle Menu"
-            >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile & Tablet Dropdown */}
-      {mobileOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white px-4 pb-4 pt-3 space-y-3">
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-            <div>
-              <p className="text-sm font-semibold text-slate-800">{user.name}</p>
-              <p className="text-xs text-slate-500">{user.email}</p>
-            </div>
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${getRoleBadgeColor(
-                user.role
-              )}`}
-            >
-              {getRoleLabel(user.role, user.degreeLevel)}
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
-                    active
-                      ? theme.activeNavClass
-                      : "text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </span>
-                  {item.badge > 0 && (
-                    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">
-                      {item.badge > 99 ? "99+" : item.badge}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-
-            <Link
-              href="/account"
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
-                pathname === "/account"
-                  ? theme.activeNavClass
-                  : "text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              <Settings className="h-4 w-4" />
-              ตั้งค่าบัญชีและรหัสผ่าน
-            </Link>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700"
-          >
-            <LogOut className="h-4 w-4" />
-            ออกจากระบบ
-          </button>
-        </div>
-      )}
-    </header>
-    <FloatingChatButton unreadCount={unreadChatCount} />
-    <GlobalSearchModal
-      open={searchOpen}
-      onClose={() => setSearchOpen(false)}
-      userRole={user.role}
-    />
+        )}
+      </header>
+      <FloatingChatButton unreadCount={unreadChatCount} />
+      <GlobalSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        userRole={user.role}
+      />
     </>
   );
 }
