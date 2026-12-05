@@ -11,7 +11,8 @@ export interface ActivityNotification {
     | "REPLY"
     | "MEETING_NOTE"
     | "UPCOMING_MEETING"
-    | "CHAT";
+    | "CHAT"
+    | "FEEDBACK";
   title: string;
   subtitle: string;
   href: string;
@@ -28,6 +29,7 @@ export async function GET() {
   const now = new Date();
   const next7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   const isStudent = session.role === "STUDENT";
+  const isAdmin = session.role === "ADMIN";
   let studentDegree = "MASTER";
   if (isStudent) {
     const dbMe = await prisma.user.findUnique({
@@ -37,8 +39,14 @@ export async function GET() {
     studentDegree = dbMe?.degreeLevel || "MASTER";
   }
 
-  const [announcements, comments, meetingNotes, upcomingMeetings, incomingChats] =
-    await Promise.all([
+  const [
+    announcements,
+    comments,
+    meetingNotes,
+    upcomingMeetings,
+    incomingChats,
+    recentFeedback,
+  ] = await Promise.all([
       prisma.announcement.findMany({
         where: isStudent
           ? { targetDegree: { in: ["ALL", studentDegree] } }
@@ -101,6 +109,15 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
         take: 8,
       }),
+      isAdmin
+        ? prisma.feedbackEntry.findMany({
+            include: {
+              author: { select: { name: true } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 6,
+          })
+        : Promise.resolve([]),
     ]);
 
   const items: ActivityNotification[] = [];
@@ -172,6 +189,28 @@ export async function GET() {
       href: `/chat?peer=${chat.senderId}`,
       timestamp: chat.createdAt.toISOString(),
       actorName: chat.sender.name,
+    });
+  }
+
+  for (const fb of recentFeedback) {
+    const senderLabel = fb.isAnonymous
+      ? "ผู้ส่งไม่ระบุตัวตน"
+      : fb.author?.name || "ผู้ใช้งาน";
+    items.push({
+      id: `fb-${fb.id}`,
+      type: "FEEDBACK",
+      title:
+        fb.type === "EVALUATION"
+          ? `แบบประเมินระบบใหม่ (${fb.ratingOverall ?? "-"}/5 ★) — ${senderLabel}`
+          : `แจ้งปัญหาวิจัย: ${fb.title}`,
+      subtitle:
+        fb.message ||
+        (fb.type === "EVALUATION"
+          ? `ความสะดวก ${fb.ratingUsability}/5 · ติดตามงาน ${fb.ratingTracking}/5`
+          : `โดย ${senderLabel}`),
+      href: "/feedback",
+      timestamp: fb.createdAt.toISOString(),
+      actorName: senderLabel,
     });
   }
 

@@ -9,6 +9,7 @@ import {
   Megaphone,
   MessageCircle,
   MessageSquare,
+  MessageSquareHeart,
   NotebookPen,
   Reply,
 } from "lucide-react";
@@ -22,7 +23,8 @@ interface ActivityItem {
     | "REPLY"
     | "MEETING_NOTE"
     | "UPCOMING_MEETING"
-    | "CHAT";
+    | "CHAT"
+    | "FEEDBACK";
   title: string;
   subtitle: string;
   href: string;
@@ -128,6 +130,11 @@ export default function NotificationBell({ userId }: { userId: string }) {
         return {
           icon: MessageCircle,
           bg: "bg-violet-100 text-violet-700",
+        };
+      case "FEEDBACK":
+        return {
+          icon: MessageSquareHeart,
+          bg: "bg-rose-100 text-rose-700",
         };
       case "MEETING_NOTE":
       default:

@@ -284,6 +284,9 @@ export async function PATCH(
               include: { author: { select: { id: true, name: true, role: true } } },
               orderBy: { createdAt: "desc" },
             },
+            _count: {
+              select: { comments: true, meetingNotes: true },
+            },
           },
         });
       });
@@ -573,6 +576,9 @@ export async function PATCH(
           comments: {
             include: { author: { select: { id: true, name: true, role: true } } },
             orderBy: { createdAt: "desc" },
+          },
+          _count: {
+            select: { comments: true, meetingNotes: true },
           },
         },
       });

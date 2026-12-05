@@ -135,6 +135,7 @@ export default function ReportPrintClient({
                   <th className="py-2.5 px-1.5 text-center w-10">บ.5</th>
                   <th className="py-2.5 px-2 text-center w-14">เฉลี่ย</th>
                   <th className="py-2.5 px-2 text-center w-16">เกณฑ์จบ</th>
+                  <th className="py-2.5 px-1.5 text-center w-12">เข้าพบ</th>
                   <th className="py-2.5 px-2.5 w-36">วันนัดพบ / สถานะ</th>
                   <th className="py-2.5 px-2.5 w-52">สิ่งที่ต้องเตรียมครั้งต่อไป</th>
                 </tr>
@@ -195,6 +196,9 @@ export default function ReportPrintClient({
                       </td>
                       <td className="py-2.5 px-2 text-center tabular-nums font-medium">
                         {doneMs}/{defs.length}
+                      </td>
+                      <td className="py-2.5 px-1.5 text-center tabular-nums font-semibold text-slate-700">
+                        {t._count?.meetingNotes ?? 0}
                       </td>
                       <td className="py-2.5 px-2.5 space-y-0.5">
                         <p className="font-semibold text-slate-800">{statusLabel}</p>

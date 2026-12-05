@@ -34,6 +34,7 @@ export default async function ReportPage(props: {
             email: true,
             studentCode: true,
             department: true,
+            loginCount: true,
           },
         },
         advisor: {
@@ -51,6 +52,9 @@ export default async function ReportPage(props: {
             email: true,
             department: true,
           },
+        },
+        _count: {
+          select: { comments: true, meetingNotes: true },
         },
       },
       orderBy: [{ student: { studentCode: "asc" } }],
