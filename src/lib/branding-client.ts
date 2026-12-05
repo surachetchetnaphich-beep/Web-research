@@ -15,6 +15,7 @@ export const DEFAULT_BRANDING: SiteBranding = {
   milestoneDefinitions: DEFAULT_MILESTONE_ITEMS,
   doctoralMilestoneDefinitions: DEFAULT_DOCTORAL_MILESTONE_ITEMS,
   chatRetentionDays: 30,
+  mentorThresholdPercent: 50,
 };
 
 export const ACCENT_OPTIONS: {

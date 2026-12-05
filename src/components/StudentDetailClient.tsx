@@ -48,6 +48,7 @@ import ChapterNotesProgress from "@/components/ChapterNotesProgress";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
+import MentorBadge from "@/components/MentorBadge";
 
 interface StudentDetailClientProps {
   user: AuthUser;
@@ -396,6 +397,17 @@ export default function StudentDetailClient({
               พิมพ์ / บันทึก PDF สรุป
             </Link>
           )}
+          {user.role === "STUDENT" &&
+            !isOwnerStudent &&
+            initialThesis.mentorInfo?.isMentor && (
+              <Link
+                href={`/mentor?ask=${initialThesis.studentId}`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-violet-800 hover:bg-violet-100 transition-colors"
+              >
+                <Award className="h-4 w-4" />
+                ขอคำแนะนำจาก Mentor ท่านนี้
+              </Link>
+            )}
           {canManageProgress && (
             <Link
               href={`/advisor?student=${initialThesis.id}`}
@@ -429,6 +441,11 @@ export default function StudentDetailClient({
               >
                 {getDegreeMeta(initialThesis.degreeLevel).short}
               </span>
+              <MentorBadge
+                mentorInfo={initialThesis.mentorInfo}
+                size="sm"
+                showBestCount
+              />
               <span className="rounded-full bg-indigo-50 border border-indigo-100 px-3 py-0.5 text-xs font-semibold text-indigo-700">
                 {initialThesis.researchArea}
               </span>

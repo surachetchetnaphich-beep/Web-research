@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  Award,
   BookOpen,
   ChevronDown,
   GraduationCap,
@@ -115,6 +116,12 @@ export default function Navbar({
       href: "/announcements",
       label: "ข่าวสาร & ลิงก์",
       icon: Megaphone,
+      show: true,
+    },
+    {
+      href: "/mentor",
+      label: "Mentor",
+      icon: Award,
       show: true,
     },
     {

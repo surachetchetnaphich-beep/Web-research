@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
+import { getMentorDirectory } from "@/lib/mentor-server";
 import {
   applyChapterLinksPrivacy,
   applyPeerLinkPrivacy,
@@ -229,6 +230,11 @@ export default async function HomePage() {
     thesisId: dbUser.thesis?.id ?? null,
   };
 
+  const mentorDirectory = await getMentorDirectory(
+    branding.mentorThresholdPercent,
+    isStudent ? studentDegree : undefined
+  );
+
   const theses: ThesisItem[] = thesesRaw.map((t) => {
     const { thesisAdvisors, ...rest } = t;
     const adv = extractThesisAdvisors({
@@ -242,6 +248,7 @@ export default async function HomePage() {
       coAdvisor: adv.coAdvisor,
       advisors: adv.advisors,
       coAdvisors: adv.coAdvisors,
+      mentorInfo: mentorDirectory.byStudentId.get(t.studentId),
       degreeLevel: (t.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER") as DegreeLevel,
       student: {
         ...t.student,

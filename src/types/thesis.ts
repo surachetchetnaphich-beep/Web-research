@@ -165,6 +165,7 @@ export interface ThesisItem extends ThesisMilestones {
   coAdvisor?: FacultyBrief | null;
   advisors?: FacultyBrief[];
   coAdvisors?: FacultyBrief[];
+  mentorInfo?: ThesisMentorInfo;
   _count?: {
     comments: number;
     meetingNotes: number;
@@ -232,6 +233,7 @@ export interface SiteBranding {
   milestoneDefinitions: MilestoneDefinition[];
   doctoralMilestoneDefinitions: MilestoneDefinition[];
   chatRetentionDays?: number;
+  mentorThresholdPercent: number;
 }
 
 export interface ChatContactItem {
@@ -303,4 +305,75 @@ export interface FeedbackEntryItem {
     role: string;
     studentCode?: string | null;
   } | null;
+}
+
+export interface ThesisMentorInfo {
+  isMentor: boolean;
+  isBestMentor: boolean;
+  bestAnswerCount: number;
+  answerCount: number;
+}
+
+export interface MentorProfileItem {
+  userId: string;
+  thesisId: string;
+  name: string;
+  studentCode?: string | null;
+  degreeLevel: DegreeLevel;
+  researchArea: string;
+  titleTh: string;
+  averageProgress: number;
+  isMentor: boolean;
+  isBestMentor: boolean;
+  bestAnswerCount: number;
+  answerCount: number;
+}
+
+export interface MentorAnswerItem {
+  id: string;
+  questionId: string;
+  mentorId: string;
+  content: string;
+  isBest: boolean;
+  createdAt: string;
+  updatedAt: string;
+  mentor: {
+    id: string;
+    name: string;
+    studentCode?: string | null;
+    degreeLevel: DegreeLevel;
+    thesisId?: string | null;
+    averageProgress: number;
+    isMentor: boolean;
+    isBestMentor: boolean;
+    bestAnswerCount: number;
+  };
+}
+
+export interface MentorQuestionItem {
+  id: string;
+  askerId: string;
+  targetMentorId?: string | null;
+  degreeLevel: DegreeLevel;
+  chapter: string;
+  title: string;
+  content: string;
+  status: "OPEN" | "RESOLVED";
+  bestAnswerId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  asker: {
+    id: string;
+    name: string;
+    studentCode?: string | null;
+    degreeLevel: DegreeLevel;
+    thesisId?: string | null;
+    averageProgress: number;
+  };
+  targetMentor?: {
+    id: string;
+    name: string;
+    studentCode?: string | null;
+  } | null;
+  answers: MentorAnswerItem[];
 }

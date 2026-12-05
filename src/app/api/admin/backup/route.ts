@@ -31,6 +31,8 @@ export async function GET() {
       announcements,
       chatMessageCount,
       feedbackEntries,
+      mentorQuestions,
+      mentorAnswers,
     ] = await Promise.all([
       prisma.siteSettings.findUnique({ where: { id: "default" } }),
       prisma.user.findMany({
@@ -69,6 +71,12 @@ export async function GET() {
       prisma.feedbackEntry.findMany({
         orderBy: { createdAt: "desc" },
       }),
+      prisma.mentorQuestion.findMany({
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.mentorAnswer.findMany({
+        orderBy: { createdAt: "desc" },
+      }),
     ]);
 
     const now = new Date();
@@ -95,6 +103,8 @@ export async function GET() {
         totalAnnouncements: announcements.length,
         storedChatMessages: chatMessageCount,
         totalFeedbackEntries: feedbackEntries.length,
+        totalMentorQuestions: mentorQuestions.length,
+        totalMentorAnswers: mentorAnswers.length,
       },
       siteSettings,
       users,
@@ -110,6 +120,8 @@ export async function GET() {
       comments,
       announcements,
       feedbackEntries,
+      mentorQuestions,
+      mentorAnswers,
     };
 
     return new NextResponse(JSON.stringify(payload, null, 2), {

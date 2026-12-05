@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  Award,
   CheckCircle2,
   Database,
   Download,
@@ -37,6 +38,9 @@ export default function BrandingSettingsPanel({
   const [allowPeerLinkSharing, setAllowPeerLinkSharing] = useState(
     initialBranding.allowPeerLinkSharing
   );
+  const [mentorThresholdPercent, setMentorThresholdPercent] = useState<number>(
+    initialBranding.mentorThresholdPercent ?? 50
+  );
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
@@ -60,6 +64,7 @@ export default function BrandingSettingsPanel({
           logoUrl,
           accentColor,
           allowPeerLinkSharing,
+          mentorThresholdPercent,
         }),
       });
       const data = await res.json();
@@ -232,6 +237,57 @@ export default function BrandingSettingsPanel({
               </p>
             </div>
           </label>
+        </div>
+
+        {/* Peer Mentor Threshold Setting */}
+        <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-violet-900">
+              <Award className="h-4 w-4 text-violet-600" />
+              เกณฑ์ % ความคืบหน้าสำหรับเครื่องหมาย Mentor (พี่เลี้ยงวิจัย)
+            </div>
+            <span className="rounded-full bg-violet-600 px-3 py-0.5 text-xs font-extrabold text-white tabular-nums">
+              ≥ {mentorThresholdPercent}%
+            </span>
+          </div>
+
+          <div className="rounded-xl border border-violet-200/80 bg-white p-3.5 space-y-2.5">
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={10}
+                max={100}
+                step={5}
+                value={mentorThresholdPercent}
+                onChange={(e) =>
+                  setMentorThresholdPercent(Number(e.target.value))
+                }
+                className="thesis-slider flex-1 bg-slate-200"
+              />
+              <div className="flex items-center gap-1 shrink-0">
+                <input
+                  type="number"
+                  min={10}
+                  max={100}
+                  value={mentorThresholdPercent}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (!Number.isNaN(n)) {
+                      setMentorThresholdPercent(Math.max(10, Math.min(100, n)));
+                    }
+                  }}
+                  className="w-16 rounded-lg border border-slate-300 px-2 py-1 text-center text-sm font-bold tabular-nums focus:border-violet-500 focus:outline-none"
+                />
+                <span className="text-xs font-semibold text-slate-500">%</span>
+              </div>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              นักศึกษาที่มีความคืบหน้าเฉลี่ยรวม <strong>≥ {mentorThresholdPercent}%</strong> จะได้รับเครื่องหมาย{" "}
+              <strong>Mentor</strong> อัตโนมัติ ส่วนนักศึกษาที่ต่ำกว่า{" "}
+              <strong>{mentorThresholdPercent}%</strong> จะเปิดช่องทางขอคำแนะนำจาก Mentor ได้ และ Mentor ที่ได้รับเลือกเป็นคำแนะนำที่เป็นประโยชน์สูงสุดมากที่สุดในกลุ่มจะได้เครื่องหมาย{" "}
+              <strong>The Best Mentor</strong>
+            </p>
+          </div>
         </div>
 
         <div className="flex justify-end pt-3 border-t border-slate-100">

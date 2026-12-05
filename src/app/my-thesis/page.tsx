@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
+import { getMentorDirectory } from "@/lib/mentor-server";
 import {
   calculateAverageProgress,
   extractMilestoneState,
@@ -96,6 +97,11 @@ export default async function MyThesisPage() {
     thesisId: dbUser.thesis.id,
   };
 
+  const mentorDirectory = await getMentorDirectory(
+    branding.mentorThresholdPercent,
+    studentDegree
+  );
+
   const { thesisAdvisors: myLinks, ...myThesisRest } = dbUser.thesis;
   const myAdv = extractThesisAdvisors({
     advisor: dbUser.thesis.advisor,
@@ -109,6 +115,7 @@ export default async function MyThesisPage() {
     coAdvisor: myAdv.coAdvisor,
     advisors: myAdv.advisors,
     coAdvisors: myAdv.coAdvisors,
+    mentorInfo: mentorDirectory.byStudentId.get(dbUser.thesis.studentId),
     degreeLevel: (dbUser.thesis.degreeLevel === "DOCTORAL"
       ? "DOCTORAL"
       : "MASTER") as DegreeLevel,

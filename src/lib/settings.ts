@@ -44,6 +44,10 @@ export async function getSiteSettings(): Promise<SiteBranding> {
       ),
       chatRetentionDays:
         typeof row.chatRetentionDays === "number" ? row.chatRetentionDays : 30,
+      mentorThresholdPercent:
+        typeof row.mentorThresholdPercent === "number"
+          ? Math.max(10, Math.min(100, Math.round(row.mentorThresholdPercent)))
+          : 50,
     };
   } catch {
     // Safe fallback during static build or before initial migration

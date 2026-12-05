@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
+  Award,
   BookOpen,
   CalendarClock,
   CheckCircle2,
@@ -65,6 +66,7 @@ import DraftLinksBar from "@/components/DraftLinksBar";
 import StudentSpotlightCard from "@/components/StudentSpotlightCard";
 import ResearchLeadersStrip from "@/components/ResearchLeadersStrip";
 import LoginActivitySummary from "@/components/LoginActivitySummary";
+import MentorBadge from "@/components/MentorBadge";
 
 interface DashboardClientProps {
   user: AuthUser;
@@ -810,6 +812,7 @@ export default function DashboardClient({
                             >
                               {getDegreeMeta(thesis.degreeLevel).short}
                             </span>
+                            <MentorBadge mentorInfo={thesis.mentorInfo} />
                             {thesis.isFeatured && (
                               <span
                                 title={thesis.featuredNote || "แบบอย่างที่อาจารย์แนะนำให้เข้าไปศึกษา"}
@@ -1000,6 +1003,19 @@ export default function DashboardClient({
                       </div>
 
                       <div className="flex items-center gap-2">
+                        {isStudent &&
+                          myOwnThesis &&
+                          !myOwnThesis.mentorInfo?.isMentor &&
+                          thesis.mentorInfo?.isMentor &&
+                          !isOwn && (
+                            <Link
+                              href={`/mentor?ask=${thesis.studentId}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-800 hover:bg-violet-100 transition-colors"
+                            >
+                              <Award className="h-3 w-3" />
+                              ขอคำแนะนำ
+                            </Link>
+                          )}
                         {canManageThesisItem(thesis) && (
                           <Link
                             href={`/advisor?student=${thesis.id}`}
@@ -1052,10 +1068,11 @@ export default function DashboardClient({
                           className="hover:bg-indigo-50/30 transition-colors align-top"
                         >
                           <td className="py-3.5 px-4 max-w-xs">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-bold text-slate-900 text-sm">
                                 {thesis.student.name}
                               </span>
+                              <MentorBadge mentorInfo={thesis.mentorInfo} />
                               <span
                                 className={`inline-block h-2 w-2 rounded-full ${statusMeta.dotClass}`}
                                 title={statusMeta.label}

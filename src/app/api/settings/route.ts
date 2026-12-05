@@ -36,6 +36,14 @@ export async function PATCH(request: NextRequest) {
       typeof body.allowPeerLinkSharing === "boolean"
         ? body.allowPeerLinkSharing
         : true;
+    const rawThreshold =
+      body.mentorThresholdPercent !== undefined
+        ? Number(body.mentorThresholdPercent)
+        : undefined;
+    const mentorThresholdPercent =
+      rawThreshold !== undefined && Number.isFinite(rawThreshold)
+        ? Math.max(10, Math.min(100, Math.round(rawThreshold)))
+        : undefined;
 
     if (!siteName) {
       return NextResponse.json(
@@ -63,6 +71,7 @@ export async function PATCH(request: NextRequest) {
         logoUrl,
         accentColor,
         allowPeerLinkSharing,
+        mentorThresholdPercent: mentorThresholdPercent ?? 50,
       },
       update: {
         siteName,
@@ -75,6 +84,9 @@ export async function PATCH(request: NextRequest) {
         logoUrl,
         accentColor,
         allowPeerLinkSharing,
+        ...(mentorThresholdPercent !== undefined
+          ? { mentorThresholdPercent }
+          : {}),
       },
     });
 
@@ -87,6 +99,7 @@ export async function PATCH(request: NextRequest) {
         logoUrl: updated.logoUrl,
         accentColor: updated.accentColor,
         allowPeerLinkSharing: updated.allowPeerLinkSharing,
+        mentorThresholdPercent: updated.mentorThresholdPercent,
       },
     });
   } catch (error) {

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { formatThaiDateTime } from "@/lib/thesis-utils";
+import { getSiteSettings } from "@/lib/settings";
+import { calculateAverageProgress, formatThaiDateTime } from "@/lib/thesis-utils";
 
 export interface ActivityNotification {
   id: string;
@@ -12,7 +13,8 @@ export interface ActivityNotification {
     | "MEETING_NOTE"
     | "UPCOMING_MEETING"
     | "CHAT"
-    | "FEEDBACK";
+    | "FEEDBACK"
+    | "MENTOR";
   title: string;
   subtitle: string;
   href: string;
@@ -31,12 +33,31 @@ export async function GET() {
   const isStudent = session.role === "STUDENT";
   const isAdmin = session.role === "ADMIN";
   let studentDegree = "MASTER";
+  let isStudentMentor = false;
   if (isStudent) {
-    const dbMe = await prisma.user.findUnique({
-      where: { id: session.id },
-      select: { degreeLevel: true },
-    });
+    const [dbMe, settings] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: session.id },
+        select: {
+          degreeLevel: true,
+          thesis: {
+            select: {
+              chapter1: true,
+              chapter2: true,
+              chapter3: true,
+              chapter4: true,
+              chapter5: true,
+            },
+          },
+        },
+      }),
+      getSiteSettings(),
+    ]);
     studentDegree = dbMe?.degreeLevel || "MASTER";
+    if (dbMe?.thesis) {
+      isStudentMentor =
+        calculateAverageProgress(dbMe.thesis) >= settings.mentorThresholdPercent;
+    }
   }
 
   const [
@@ -46,6 +67,9 @@ export async function GET() {
     upcomingMeetings,
     incomingChats,
     recentFeedback,
+    mentorQuestions,
+    mentorReplies,
+    myBestAnswers,
   ] = await Promise.all([
       prisma.announcement.findMany({
         where: isStudent
@@ -116,6 +140,46 @@ export async function GET() {
             },
             orderBy: { createdAt: "desc" },
             take: 6,
+          })
+        : Promise.resolve([]),
+      isStudent && isStudentMentor
+        ? prisma.mentorQuestion.findMany({
+            where: {
+              degreeLevel: studentDegree,
+              status: "OPEN",
+              askerId: { not: session.id },
+            },
+            include: {
+              asker: { select: { name: true } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 5,
+          })
+        : Promise.resolve([]),
+      isStudent
+        ? prisma.mentorAnswer.findMany({
+            where: {
+              question: { askerId: session.id },
+            },
+            include: {
+              mentor: { select: { name: true } },
+              question: { select: { id: true, title: true } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 5,
+          })
+        : Promise.resolve([]),
+      isStudent && isStudentMentor
+        ? prisma.mentorAnswer.findMany({
+            where: {
+              mentorId: session.id,
+              isBest: true,
+            },
+            include: {
+              question: { select: { id: true, title: true, updatedAt: true } },
+            },
+            orderBy: { updatedAt: "desc" },
+            take: 4,
           })
         : Promise.resolve([]),
     ]);
@@ -211,6 +275,44 @@ export async function GET() {
       href: "/feedback",
       timestamp: fb.createdAt.toISOString(),
       actorName: senderLabel,
+    });
+  }
+
+  for (const mq of mentorQuestions) {
+    const directed = mq.targetMentorId === session.id;
+    items.push({
+      id: `mentor-q-${mq.id}`,
+      type: "MENTOR",
+      title: directed
+        ? `คำขอคำแนะนำถึงคุณโดยตรงจาก ${mq.asker.name}`
+        : `คำขอคำแนะนำจาก ${mq.asker.name}`,
+      subtitle: mq.title,
+      href: "/mentor",
+      timestamp: mq.createdAt.toISOString(),
+      actorName: mq.asker.name,
+    });
+  }
+
+  for (const ma of mentorReplies) {
+    items.push({
+      id: `mentor-a-${ma.id}`,
+      type: "MENTOR",
+      title: `Mentor ${ma.mentor.name} ตอบคำถามวิจัยของคุณ`,
+      subtitle: `${ma.question.title}: ${ma.content}`,
+      href: "/mentor",
+      timestamp: ma.createdAt.toISOString(),
+      actorName: ma.mentor.name,
+    });
+  }
+
+  for (const best of myBestAnswers) {
+    items.push({
+      id: `mentor-best-${best.id}`,
+      type: "MENTOR",
+      title: "คำแนะนำของคุณได้รับเลือกเป็นประโยชน์สูงสุด! 🏆",
+      subtitle: best.question.title,
+      href: "/mentor",
+      timestamp: best.question.updatedAt.toISOString(),
     });
   }
 

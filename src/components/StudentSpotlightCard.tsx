@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   ArrowUpRight,
+  Award,
   BookOpen,
   CalendarClock,
   ClipboardList,
@@ -30,6 +31,7 @@ import ChapterNotesProgress from "@/components/ChapterNotesProgress";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
+import MentorBadge from "@/components/MentorBadge";
 
 interface StudentSpotlightCardProps {
   thesis: ThesisItem;
@@ -62,6 +64,11 @@ export default function StudentSpotlightCard({
             >
               {degreeMeta.full}
             </span>
+            <MentorBadge
+              mentorInfo={thesis.mentorInfo}
+              size="sm"
+              showBestCount
+            />
             <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
               {thesis.researchArea}
             </span>
@@ -244,6 +251,15 @@ export default function StudentSpotlightCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/mentor"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100 transition-colors"
+          >
+            <Award className="h-3.5 w-3.5" />
+            {thesis.mentorInfo?.isMentor
+              ? "กระดาน Mentor (ตอบคำถามเพื่อน)"
+              : "ขอคำแนะนำจาก Mentor"}
+          </Link>
           <Link
             href={thesis.advisor ? `/chat?peer=${thesis.advisor.id}` : "/chat"}
             className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100 transition-colors"

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Award,
   Bell,
   CalendarClock,
   CheckCheck,
@@ -24,7 +25,8 @@ interface ActivityItem {
     | "MEETING_NOTE"
     | "UPCOMING_MEETING"
     | "CHAT"
-    | "FEEDBACK";
+    | "FEEDBACK"
+    | "MENTOR";
   title: string;
   subtitle: string;
   href: string;
@@ -135,6 +137,11 @@ export default function NotificationBell({ userId }: { userId: string }) {
         return {
           icon: MessageSquareHeart,
           bg: "bg-rose-100 text-rose-700",
+        };
+      case "MENTOR":
+        return {
+          icon: Award,
+          bg: "bg-amber-100 text-amber-800",
         };
       case "MEETING_NOTE":
       default:

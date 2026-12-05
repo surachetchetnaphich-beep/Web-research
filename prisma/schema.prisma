@@ -29,9 +29,12 @@ model User {
   meetingNotes             MeetingNote[]
   comments                 Comment[]
   announcements            Announcement[]
-  sentMessages             ChatMessage[]   @relation("SentChatMessages")
-  receivedMessages         ChatMessage[]   @relation("ReceivedChatMessages")
-  feedbackEntries          FeedbackEntry[] @relation("UserFeedbackEntries")
+  sentMessages             ChatMessage[]    @relation("SentChatMessages")
+  receivedMessages         ChatMessage[]    @relation("ReceivedChatMessages")
+  feedbackEntries          FeedbackEntry[]  @relation("UserFeedbackEntries")
+  mentorAskedQuestions     MentorQuestion[] @relation("MentorAskedQuestions")
+  mentorTargetedQuestions  MentorQuestion[] @relation("MentorTargetedQuestions")
+  mentorAnswers            MentorAnswer[]   @relation("MentorGivenAnswers")
 }
 
 model ThesisProfile {
@@ -157,6 +160,7 @@ model SiteSettings {
   milestoneConfig         String?
   doctoralMilestoneConfig String?
   chatRetentionDays       Int      @default(30) // 0 = keep forever; >0 = auto-delete logs older than N days
+  mentorThresholdPercent  Int      @default(50) // Minimum average % progress to earn the Mentor badge
   updatedAt               DateTime @updatedAt
 }
 
@@ -202,4 +206,42 @@ model FeedbackEntry {
   @@index([type, createdAt])
   @@index([status, createdAt])
   @@index([authorId, createdAt])
+}
+
+model MentorQuestion {
+  id             String   @id @default(cuid())
+  askerId        String
+  targetMentorId String?
+  degreeLevel    String   @default("MASTER") // MASTER | DOCTORAL
+  chapter        String   @default("GENERAL") // GENERAL | chapter1..chapter5
+  title          String
+  content        String
+  status         String   @default("OPEN") // OPEN | RESOLVED
+  bestAnswerId   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  asker        User           @relation("MentorAskedQuestions", fields: [askerId], references: [id], onDelete: Cascade)
+  targetMentor User?          @relation("MentorTargetedQuestions", fields: [targetMentorId], references: [id], onDelete: SetNull)
+  answers      MentorAnswer[]
+
+  @@index([degreeLevel, createdAt])
+  @@index([askerId])
+  @@index([targetMentorId])
+}
+
+model MentorAnswer {
+  id         String   @id @default(cuid())
+  questionId String
+  mentorId   String
+  content    String
+  isBest     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question MentorQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  mentor   User           @relation("MentorGivenAnswers", fields: [mentorId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, createdAt])
+  @@index([mentorId, isBest])
 }
