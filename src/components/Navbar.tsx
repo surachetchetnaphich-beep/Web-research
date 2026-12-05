@@ -119,12 +119,6 @@ export default function Navbar({
       show: true,
     },
     {
-      href: "/mentor",
-      label: "Mentor",
-      icon: Award,
-      show: true,
-    },
-    {
       href: "/advisor",
       label:
         user.role === "ADMIN"
@@ -233,16 +227,19 @@ export default function Navbar({
 
               <OnlineUsersMenu currentUserId={user.id} />
               <NotificationBell userId={user.id} />
-              <ThemeToggle />
 
-              {/* Consolidated Profile Dropdown (Account + Guide + Logout) */}
+              {/* Consolidated Profile Dropdown (Mentor + Dark Mode + Account + Guide + Feedback + Logout) */}
               <div ref={profileRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setProfileOpen((prev) => !prev)}
                   aria-label="เมนูบัญชีผู้ใช้"
                   className={`flex h-9 items-center gap-2 rounded-xl border px-2.5 transition-colors ${
-                    profileOpen || pathname === "/account" || pathname === "/guide"
+                    profileOpen ||
+                    pathname === "/account" ||
+                    pathname === "/guide" ||
+                    pathname === "/mentor" ||
+                    pathname === "/feedback"
                       ? "border-indigo-300 bg-indigo-50/70"
                       : "border-slate-200 bg-slate-50/70 hover:border-indigo-200 hover:bg-indigo-50/40"
                   }`}
@@ -279,6 +276,21 @@ export default function Navbar({
                     </div>
 
                     <div className="p-1.5 space-y-0.5">
+                      <Link
+                        href="/mentor"
+                        onClick={() => setProfileOpen(false)}
+                        className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                          pathname === "/mentor"
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        <Award className="h-4 w-4 text-violet-600" />
+                        พี่เลี้ยงวิจัย (Mentor)
+                      </Link>
+
+                      <ThemeToggle variant="menu-row" />
+
                       <Link
                         href="/account"
                         onClick={() => setProfileOpen(false)}
@@ -349,7 +361,6 @@ export default function Navbar({
               </button>
               <OnlineUsersMenu currentUserId={user.id} />
               <NotificationBell userId={user.id} />
-              <ThemeToggle />
               <button
                 type="button"
                 onClick={() => setMobileOpen(!mobileOpen)}
@@ -408,6 +419,24 @@ export default function Navbar({
                   </Link>
                 );
               })}
+
+              <Link
+                href="/mentor"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                  pathname === "/mentor"
+                    ? theme.activeNavClass
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <Award className="h-4 w-4" />
+                พี่เลี้ยงวิจัย (Mentor)
+              </Link>
+
+              <ThemeToggle
+                variant="menu-row"
+                className="rounded-lg py-2.5 text-sm font-medium"
+              />
 
               <Link
                 href="/guide"

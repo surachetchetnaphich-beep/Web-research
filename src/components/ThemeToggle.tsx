@@ -8,11 +8,13 @@ const SYNC_EVENT = "thesistrack-theme-change";
 
 interface ThemeToggleProps {
   showLabel?: boolean;
+  variant?: "button" | "menu-row";
   className?: string;
 }
 
 export default function ThemeToggle({
   showLabel = false,
+  variant = "button",
   className = "",
 }: ThemeToggleProps) {
   const [isDark, setIsDark] = useState(false);
@@ -52,6 +54,38 @@ export default function ThemeToggle({
     }
     setIsDark(nextDark);
     window.dispatchEvent(new Event(SYNC_EVENT));
+  }
+
+  if (variant === "menu-row") {
+    return (
+      <button
+        type="button"
+        onClick={toggleTheme}
+        className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors ${className}`}
+      >
+        <span className="inline-flex items-center gap-2.5">
+          {mounted && isDark ? (
+            <Sun className="h-4 w-4 text-amber-400 shrink-0" />
+          ) : (
+            <Moon className="h-4 w-4 text-slate-500 shrink-0" />
+          )}
+          <span>
+            {mounted && isDark
+              ? "สลับเป็นโหมดกลางวัน (Light)"
+              : "สลับเป็นโหมดกลางคืน (Dark)"}
+          </span>
+        </span>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+            mounted && isDark
+              ? "bg-amber-100 text-amber-800"
+              : "bg-slate-100 text-slate-600"
+          }`}
+        >
+          {mounted && isDark ? "Dark" : "Light"}
+        </span>
+      </button>
+    );
   }
 
   return (
