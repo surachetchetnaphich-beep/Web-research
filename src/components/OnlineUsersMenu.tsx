@@ -238,7 +238,7 @@ export default function OnlineUsersMenu({
                               </span>
                             ) : null;
                           })()}
-                          {(u.loginCount ?? 0) > 0 && (
+                          {u.role === "STUDENT" && (u.loginCount ?? 0) > 0 && (
                             <span className="rounded bg-slate-100 px-1.5 py-0 text-[9px] font-semibold text-slate-600 tabular-nums">
                               สะสม {u.loginCount} ครั้ง
                             </span>
@@ -287,7 +287,7 @@ export default function OnlineUsersMenu({
                             >
                               {getRoleLabel(u.role, u.degreeLevel)}
                             </span>
-                            {(u.loginCount ?? 0) > 0 && (
+                            {u.role === "STUDENT" && (u.loginCount ?? 0) > 0 && (
                               <span className="rounded bg-slate-100 px-1.5 py-0 text-[9px] font-semibold text-slate-600 tabular-nums">
                                 สะสม {u.loginCount} ครั้ง
                               </span>

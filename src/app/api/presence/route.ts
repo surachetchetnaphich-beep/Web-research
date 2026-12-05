@@ -66,7 +66,7 @@ export async function GET() {
       role: u.role,
       degreeLevel: u.degreeLevel,
       studentCode: u.studentCode,
-      loginCount: u.loginCount,
+      loginCount: u.role === "STUDENT" ? u.loginCount : undefined,
       lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
       lastActiveAt: u.lastActiveAt ? u.lastActiveAt.toISOString() : null,
       isOnline: online,
