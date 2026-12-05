@@ -16,7 +16,11 @@ export async function PATCH(
     where: { id: noteId },
     include: {
       thesis: {
-        select: { advisorId: true, coAdvisorId: true },
+        select: {
+          advisorId: true,
+          coAdvisorId: true,
+          thesisAdvisors: { select: { userId: true } },
+        },
       },
     },
   });
@@ -30,7 +34,8 @@ export async function PATCH(
   const isSupervisedCoAdvisor =
     session.role === "CO_ADVISOR" &&
     (existing.thesis.coAdvisorId === session.id ||
-      existing.thesis.advisorId === session.id);
+      existing.thesis.advisorId === session.id ||
+      existing.thesis.thesisAdvisors.some((ta) => ta.userId === session.id));
 
   if (
     !isAdvisorOrAdmin(session.role) &&
@@ -114,7 +119,11 @@ export async function DELETE(
     where: { id: noteId },
     include: {
       thesis: {
-        select: { advisorId: true, coAdvisorId: true },
+        select: {
+          advisorId: true,
+          coAdvisorId: true,
+          thesisAdvisors: { select: { userId: true } },
+        },
       },
     },
   });
@@ -128,7 +137,8 @@ export async function DELETE(
   const isSupervisedCoAdvisor =
     session.role === "CO_ADVISOR" &&
     (existing.thesis.coAdvisorId === session.id ||
-      existing.thesis.advisorId === session.id);
+      existing.thesis.advisorId === session.id ||
+      existing.thesis.thesisAdvisors.some((ta) => ta.userId === session.id));
 
   if (
     !isAdvisorOrAdmin(session.role) &&

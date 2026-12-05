@@ -16,9 +16,12 @@ import {
 } from "lucide-react";
 import type { MilestoneDefinition, ThesisItem } from "@/types/thesis";
 import {
+  formatAdvisorNames,
   formatThaiDateTime,
+  getCoAdvisors,
   getDaysSince,
   getDegreeMeta,
+  getMainAdvisors,
   getStatusMeta,
   isInactiveStudent,
 } from "@/lib/thesis-utils";
@@ -39,6 +42,8 @@ export default function StudentSpotlightCard({
 }: StudentSpotlightCardProps) {
   const statusMeta = getStatusMeta(thesis.status);
   const degreeMeta = getDegreeMeta(thesis.degreeLevel);
+  const mainAdvisors = getMainAdvisors(thesis);
+  const coAdvisors = getCoAdvisors(thesis);
   const inactive = isInactiveStudent(thesis.lastAdvisorUpdate, thesis.status);
   const inactiveDays = getDaysSince(thesis.lastAdvisorUpdate);
 
@@ -87,19 +92,21 @@ export default function StudentSpotlightCard({
               <strong className="text-slate-900">{thesis.student.name}</strong>
               {thesis.student.studentCode && ` (${thesis.student.studentCode})`}
             </span>
-            {thesis.advisor && (
+            {mainAdvisors.length > 0 && (
               <span className="inline-flex items-center gap-1">
-                <UserCheck className="h-3.5 w-3.5 text-indigo-600" />
+                <UserCheck className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
                 ที่ปรึกษาหลัก:{" "}
-                <strong className="text-slate-800">{thesis.advisor.name}</strong>
+                <strong className="text-slate-800">
+                  {formatAdvisorNames(mainAdvisors)}
+                </strong>
               </span>
             )}
-            {thesis.coAdvisor && (
+            {coAdvisors.length > 0 && (
               <span className="inline-flex items-center gap-1">
-                <UserCheck className="h-3.5 w-3.5 text-teal-600" />
+                <UserCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
                 ที่ปรึกษาร่วม:{" "}
                 <strong className="text-slate-800">
-                  {thesis.coAdvisor.name}
+                  {formatAdvisorNames(coAdvisors)}
                 </strong>
               </span>
             )}

@@ -498,3 +498,177 @@ export function getStatusMeta(status: string): {
       };
   }
 }
+
+export interface MinimalFaculty {
+  id: string;
+  name: string;
+  email: string;
+  department?: string | null;
+  role?: "ADMIN" | "ADVISOR" | "CO_ADVISOR" | "STUDENT";
+}
+
+export interface RawThesisAdvisorLink {
+  role: string;
+  user: MinimalFaculty;
+}
+
+export function extractThesisAdvisors(thesis: {
+  advisor?: MinimalFaculty | null;
+  coAdvisor?: MinimalFaculty | null;
+  thesisAdvisors?: RawThesisAdvisorLink[] | null;
+}): {
+  advisors: MinimalFaculty[];
+  coAdvisors: MinimalFaculty[];
+  advisor: MinimalFaculty | null;
+  coAdvisor: MinimalFaculty | null;
+} {
+  const mainList: MinimalFaculty[] = [];
+  const coList: MinimalFaculty[] = [];
+  const mainIds = new Set<string>();
+  const coIds = new Set<string>();
+
+  if (Array.isArray(thesis.thesisAdvisors) && thesis.thesisAdvisors.length > 0) {
+    for (const link of thesis.thesisAdvisors) {
+      if (!link?.user?.id) continue;
+      if (link.role === "MAIN") {
+        if (!mainIds.has(link.user.id)) {
+          mainIds.add(link.user.id);
+          mainList.push(link.user);
+        }
+      } else if (link.role === "CO") {
+        if (!coIds.has(link.user.id)) {
+          coIds.add(link.user.id);
+          coList.push(link.user);
+        }
+      }
+    }
+  } else {
+    if (thesis.advisor?.id) {
+      mainIds.add(thesis.advisor.id);
+      mainList.push(thesis.advisor);
+    }
+    if (thesis.coAdvisor?.id && !mainIds.has(thesis.coAdvisor.id)) {
+      coIds.add(thesis.coAdvisor.id);
+      coList.push(thesis.coAdvisor);
+    }
+  }
+
+  // Ensure no faculty member appears in both main and co simultaneously (MAIN takes priority)
+  const cleanCoList = coList.filter((u) => !mainIds.has(u.id));
+
+  return {
+    advisors: mainList,
+    coAdvisors: cleanCoList,
+    advisor: mainList[0] ?? null,
+    coAdvisor: cleanCoList[0] ?? null,
+  };
+}
+
+export function getMainAdvisors<T extends MinimalFaculty>(thesis: {
+  advisors?: T[];
+  advisor?: T | null;
+}): T[] {
+  if (Array.isArray(thesis.advisors)) return thesis.advisors;
+  return thesis.advisor ? [thesis.advisor] : [];
+}
+
+export function getCoAdvisors<T extends MinimalFaculty>(thesis: {
+  coAdvisors?: T[];
+  coAdvisor?: T | null;
+}): T[] {
+  if (Array.isArray(thesis.coAdvisors)) return thesis.coAdvisors;
+  return thesis.coAdvisor ? [thesis.coAdvisor] : [];
+}
+
+export function formatAdvisorNames(
+  list: Array<{ name: string }>,
+  fallback = "-"
+): string {
+  if (!list || list.length === 0) return fallback;
+  return list.map((a) => a.name).join(", ");
+}
+
+export function isThesisSupervisedBy(
+  thesis: {
+    advisorId?: string | null;
+    coAdvisorId?: string | null;
+    advisor?: { id: string } | null;
+    coAdvisor?: { id: string } | null;
+    advisors?: Array<{ id: string }>;
+    coAdvisors?: Array<{ id: string }>;
+    thesisAdvisors?: Array<{ userId?: string; user?: { id: string } }>;
+  },
+  userId: string,
+  roleFilter?: "MAIN" | "CO"
+): boolean {
+  if (!userId) return false;
+  if (roleFilter === "MAIN") {
+    if (thesis.advisors && thesis.advisors.length > 0) {
+      return thesis.advisors.some((a) => a.id === userId);
+    }
+    return thesis.advisorId === userId || thesis.advisor?.id === userId;
+  }
+  if (roleFilter === "CO") {
+    if (thesis.coAdvisors && thesis.coAdvisors.length > 0) {
+      return thesis.coAdvisors.some((a) => a.id === userId);
+    }
+    return thesis.coAdvisorId === userId || thesis.coAdvisor?.id === userId;
+  }
+
+  if (thesis.advisorId === userId || thesis.coAdvisorId === userId) return true;
+  if (thesis.advisor?.id === userId || thesis.coAdvisor?.id === userId) return true;
+  if (thesis.advisors?.some((a) => a.id === userId)) return true;
+  if (thesis.coAdvisors?.some((a) => a.id === userId)) return true;
+  if (
+    thesis.thesisAdvisors?.some(
+      (ta) => ta.userId === userId || ta.user?.id === userId
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function normalizeAdvisorIdLists(params: {
+  advisorIds?: unknown;
+  coAdvisorIds?: unknown;
+  advisorId?: unknown;
+  coAdvisorId?: unknown;
+}): {
+  advisorIds: string[];
+  coAdvisorIds: string[];
+  primaryAdvisorId: string | null;
+  primaryCoAdvisorId: string | null;
+} {
+  const parseList = (arr: unknown, single: unknown): string[] => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    if (Array.isArray(arr)) {
+      for (const item of arr) {
+        const id = typeof item === "string" ? item.trim() : "";
+        if (id && !seen.has(id)) {
+          seen.add(id);
+          out.push(id);
+        }
+      }
+    } else if (typeof single === "string" && single.trim()) {
+      const id = single.trim();
+      seen.add(id);
+      out.push(id);
+    }
+    return out;
+  };
+
+  const mainIds = parseList(params.advisorIds, params.advisorId);
+  const mainSet = new Set(mainIds);
+  const coIds = parseList(params.coAdvisorIds, params.coAdvisorId).filter(
+    (id) => !mainSet.has(id)
+  );
+
+  return {
+    advisorIds: mainIds,
+    coAdvisorIds: coIds,
+    primaryAdvisorId: mainIds[0] ?? null,
+    primaryCoAdvisorId: coIds[0] ?? null,
+  };
+}

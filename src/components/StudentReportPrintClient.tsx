@@ -13,8 +13,11 @@ import {
   CHAPTER_LABELS,
   countCompletedMilestones,
   extractMilestoneState,
+  formatAdvisorNames,
   formatThaiDateTime,
+  getCoAdvisors,
   getDegreeMeta,
+  getMainAdvisors,
   getMilestonesForDegree,
   getStatusMeta,
 } from "@/lib/thesis-utils";
@@ -131,13 +134,13 @@ export default function StudentReportPrintClient({
             <p>
               <span className="text-slate-500">อาจารย์ที่ปรึกษาหลัก:</span>{" "}
               <strong className="text-slate-900">
-                {thesis.advisor?.name || "-"}
+                {formatAdvisorNames(getMainAdvisors(thesis))}
               </strong>
             </p>
             <p>
               <span className="text-slate-500">อาจารย์ที่ปรึกษาร่วม:</span>{" "}
               <strong className="text-slate-900">
-                {thesis.coAdvisor?.name || "-"}
+                {formatAdvisorNames(getCoAdvisors(thesis))}
               </strong>
             </p>
           </div>

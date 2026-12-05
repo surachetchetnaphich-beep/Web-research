@@ -8,6 +8,8 @@ import {
   calculateAverageProgress,
   clampPercentage,
   extractMilestoneState,
+  extractThesisAdvisors,
+  normalizeAdvisorIdLists,
   normalizeSafeHttpUrl,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
@@ -39,8 +41,22 @@ export async function GET(request: NextRequest) {
   const [theses, settings] = await Promise.all([
     prisma.thesisProfile.findMany({
       where: {
-        ...(coAdvisorId ? { coAdvisorId } : {}),
-        ...(advisorId ? { advisorId } : {}),
+        ...(coAdvisorId
+          ? {
+              OR: [
+                { coAdvisorId },
+                { thesisAdvisors: { some: { userId: coAdvisorId, role: "CO" } } },
+              ],
+            }
+          : {}),
+        ...(advisorId
+          ? {
+              OR: [
+                { advisorId },
+                { thesisAdvisors: { some: { userId: advisorId, role: "MAIN" } } },
+              ],
+            }
+          : {}),
         ...(enforcedDegreeLevel ? { degreeLevel: enforcedDegreeLevel } : {}),
       },
       include: {
@@ -69,6 +85,19 @@ export async function GET(request: NextRequest) {
             department: true,
           },
         },
+        thesisAdvisors: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                department: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        },
         _count: {
           select: {
             comments: true,
@@ -81,12 +110,24 @@ export async function GET(request: NextRequest) {
     getSiteSettings(),
   ]);
 
-  const data = theses.map((t) => ({
-    ...applyPeerLinkPrivacy(t, session, settings.allowPeerLinkSharing),
-    milestoneState: extractMilestoneState(t),
-    chapterNotes: parseChapterNotes(t.chapterNotes),
-    averageProgress: calculateAverageProgress(t),
-  }));
+  const data = theses.map((t) => {
+    const { thesisAdvisors, ...rest } = t;
+    const adv = extractThesisAdvisors({
+      advisor: t.advisor,
+      coAdvisor: t.coAdvisor,
+      thesisAdvisors,
+    });
+    return {
+      ...applyPeerLinkPrivacy(rest, session, settings.allowPeerLinkSharing),
+      advisor: adv.advisor,
+      coAdvisor: adv.coAdvisor,
+      advisors: adv.advisors,
+      coAdvisors: adv.coAdvisors,
+      milestoneState: extractMilestoneState(t),
+      chapterNotes: parseChapterNotes(t.chapterNotes),
+      averageProgress: calculateAverageProgress(t),
+    };
+  });
 
   return NextResponse.json({ theses: data });
 }
@@ -128,12 +169,18 @@ export async function POST(request: NextRequest) {
     const nextMeetingLocation = body.nextMeetingLocation
       ? String(body.nextMeetingLocation).trim()
       : null;
-    const advisorId = body.advisorId
-      ? String(body.advisorId)
-      : session.role === "ADVISOR"
-      ? session.id
-      : null;
-    const coAdvisorId = body.coAdvisorId ? String(body.coAdvisorId) : null;
+    const hasExplicitAdvisorIds =
+      Array.isArray(body.advisorIds) || body.advisorId !== undefined;
+    const normalizedAdvisors = normalizeAdvisorIdLists({
+      advisorIds: body.advisorIds,
+      coAdvisorIds: body.coAdvisorIds,
+      advisorId: hasExplicitAdvisorIds
+        ? body.advisorId
+        : session.role === "ADVISOR"
+        ? session.id
+        : null,
+      coAdvisorId: body.coAdvisorId,
+    });
     const status = String(body.status || "ON_TRACK");
 
     if (!name || !email || !titleTh || !ideaSummary || !methodology) {
@@ -182,11 +229,22 @@ export async function POST(request: NextRequest) {
         },
       });
 
+      const advisorLinks = [
+        ...normalizedAdvisors.advisorIds.map((userId) => ({
+          userId,
+          role: "MAIN",
+        })),
+        ...normalizedAdvisors.coAdvisorIds.map((userId) => ({
+          userId,
+          role: "CO",
+        })),
+      ];
+
       const thesis = await tx.thesisProfile.create({
         data: {
           studentId: user.id,
-          advisorId: advisorId || null,
-          coAdvisorId: coAdvisorId || null,
+          advisorId: normalizedAdvisors.primaryAdvisorId,
+          coAdvisorId: normalizedAdvisors.primaryCoAdvisorId,
           degreeLevel,
           titleTh,
           titleEn,
@@ -208,6 +266,13 @@ export async function POST(request: NextRequest) {
           nextMeetingLocation,
           status,
           lastAdvisorUpdate: new Date(),
+          ...(advisorLinks.length > 0
+            ? {
+                thesisAdvisors: {
+                  create: advisorLinks,
+                },
+              }
+            : {}),
         },
         include: {
           student: {
@@ -235,6 +300,19 @@ export async function POST(request: NextRequest) {
               department: true,
             },
           },
+          thesisAdvisors: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  department: true,
+                },
+              },
+            },
+            orderBy: { createdAt: "asc" },
+          },
           meetingNotes: {
             include: {
               author: { select: { id: true, name: true, role: true } },
@@ -250,11 +328,23 @@ export async function POST(request: NextRequest) {
       return thesis;
     });
 
+    const { thesisAdvisors: createdLinks, ...createdRest } = created;
+    const createdAdv = extractThesisAdvisors({
+      advisor: created.advisor,
+      coAdvisor: created.coAdvisor,
+      thesisAdvisors: createdLinks,
+    });
+
     return NextResponse.json(
       {
         thesis: {
-          ...created,
+          ...createdRest,
+          advisor: createdAdv.advisor,
+          coAdvisor: createdAdv.coAdvisor,
+          advisors: createdAdv.advisors,
+          coAdvisors: createdAdv.coAdvisors,
           milestoneState: extractMilestoneState(created),
+          chapterNotes: parseChapterNotes(created.chapterNotes),
           averageProgress: calculateAverageProgress(created),
         },
       },

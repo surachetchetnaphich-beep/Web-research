@@ -18,6 +18,7 @@ export interface FacultyBrief {
   name: string;
   email: string;
   department?: string | null;
+  role?: UserRole;
 }
 
 export interface StudentBrief {
@@ -150,6 +151,8 @@ export interface ThesisItem extends ThesisMilestones {
   student: StudentBrief;
   advisor?: FacultyBrief | null;
   coAdvisor?: FacultyBrief | null;
+  advisors?: FacultyBrief[];
+  coAdvisors?: FacultyBrief[];
   _count?: {
     comments: number;
     meetingNotes: number;

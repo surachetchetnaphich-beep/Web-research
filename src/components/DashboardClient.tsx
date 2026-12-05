@@ -37,14 +37,18 @@ import type {
 } from "@/types/thesis";
 import {
   CHAPTER_LABELS,
+  formatAdvisorNames,
   formatRelativeThaiTime,
   formatThaiDateTime,
+  getCoAdvisors,
   getDaysSince,
   getDegreeMeta,
+  getMainAdvisors,
   getMilestonesForDegree,
   getProgressColor,
   getStatusMeta,
   isInactiveStudent,
+  isThesisSupervisedBy,
   isUserOnline,
 } from "@/lib/thesis-utils";
 import { downloadThesesCsv } from "@/lib/export-utils";
@@ -89,8 +93,7 @@ export default function DashboardClient({
   const canManageProgress = user.role === "ADMIN" || user.role === "ADVISOR";
   const canManageThesisItem = (t: ThesisItem) =>
     canManageProgress ||
-    (user.role === "CO_ADVISOR" &&
-      (t.coAdvisorId === user.id || t.advisorId === user.id));
+    (user.role === "CO_ADVISOR" && isThesisSupervisedBy(t, user.id));
   const canExportReport = user.role !== "STUDENT";
   const isStudent = user.role === "STUDENT";
 
@@ -132,13 +135,9 @@ export default function DashboardClient({
   }, [cohortTheses]);
 
   const myAssignedCount = useMemo(() => {
-    if (user.role === "ADVISOR") {
-      return initialTheses.filter((t) => t.advisorId === user.id).length;
-    }
-    if (user.role === "CO_ADVISOR") {
-      return initialTheses.filter(
-        (t) => t.coAdvisorId === user.id || t.advisorId === user.id
-      ).length;
+    if (user.role === "ADVISOR" || user.role === "CO_ADVISOR") {
+      return initialTheses.filter((t) => isThesisSupervisedBy(t, user.id))
+        .length;
     }
     return 0;
   }, [initialTheses, user.id, user.role]);
@@ -146,11 +145,11 @@ export default function DashboardClient({
   const filteredTheses = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = boardSourceTheses.filter((t) => {
-      if (user.role === "ADVISOR" && onlyMyAssigned) {
-        if (t.advisorId !== user.id) return false;
-      }
-      if (user.role === "CO_ADVISOR" && onlyMyAssigned) {
-        if (t.coAdvisorId !== user.id && t.advisorId !== user.id) return false;
+      if (
+        (user.role === "ADVISOR" || user.role === "CO_ADVISOR") &&
+        onlyMyAssigned
+      ) {
+        if (!isThesisSupervisedBy(t, user.id)) return false;
       }
       if (areaFilter !== "ALL" && t.researchArea !== areaFilter) return false;
       if (statusFilter === "INACTIVE_14") {
@@ -168,8 +167,8 @@ export default function DashboardClient({
           t.ideaSummary,
           t.methodology,
           t.nextAction,
-          t.advisor?.name || "",
-          t.coAdvisor?.name || "",
+          ...getMainAdvisors(t).map((a) => a.name),
+          ...getCoAdvisors(t).map((a) => a.name),
         ]
           .join(" ")
           .toLowerCase();
@@ -759,8 +758,10 @@ export default function DashboardClient({
                 const statusMeta = getStatusMeta(thesis.status);
                 const isOwn = thesis.studentId === user.id;
                 const isMyAdvisee =
-                  (user.role === "ADVISOR" && thesis.advisorId === user.id) ||
-                  (user.role === "CO_ADVISOR" && thesis.coAdvisorId === user.id);
+                  (user.role === "ADVISOR" || user.role === "CO_ADVISOR") &&
+                  isThesisSupervisedBy(thesis, user.id);
+                const mainAdvisors = getMainAdvisors(thesis);
+                const coAdvisors = getCoAdvisors(thesis);
                 const inactive = isInactiveStudent(
                   thesis.lastAdvisorUpdate,
                   thesis.status
@@ -856,18 +857,18 @@ export default function DashboardClient({
                             )}
                           </div>
 
-                          {(thesis.advisor || thesis.coAdvisor) && (
+                          {(mainAdvisors.length > 0 || coAdvisors.length > 0) && (
                             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                              {thesis.advisor && (
+                              {mainAdvisors.length > 0 && (
                                 <span className="inline-flex items-center gap-1">
-                                  <UserCheck className="h-3.5 w-3.5 text-indigo-600" />
-                                  หลัก: {thesis.advisor.name}
+                                  <UserCheck className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                                  หลัก: {formatAdvisorNames(mainAdvisors)}
                                 </span>
                               )}
-                              {thesis.coAdvisor && (
+                              {coAdvisors.length > 0 && (
                                 <span className="inline-flex items-center gap-1">
-                                  <UserCheck className="h-3.5 w-3.5 text-teal-600" />
-                                  ร่วม: {thesis.coAdvisor.name}
+                                  <UserCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+                                  ร่วม: {formatAdvisorNames(coAdvisors)}
                                 </span>
                               )}
                             </div>
@@ -1061,11 +1062,15 @@ export default function DashboardClient({
                             </p>
                             <p className="mt-1 text-[11px] text-slate-400">
                               {thesis.researchArea}
-                              {thesis.advisor
-                                ? ` · หลัก: ${thesis.advisor.name}`
+                              {getMainAdvisors(thesis).length > 0
+                                ? ` · หลัก: ${formatAdvisorNames(
+                                    getMainAdvisors(thesis)
+                                  )}`
                                 : ""}
-                              {thesis.coAdvisor
-                                ? ` · ร่วม: ${thesis.coAdvisor.name}`
+                              {getCoAdvisors(thesis).length > 0
+                                ? ` · ร่วม: ${formatAdvisorNames(
+                                    getCoAdvisors(thesis)
+                                  )}`
                                 : ""}
                             </p>
                           </td>

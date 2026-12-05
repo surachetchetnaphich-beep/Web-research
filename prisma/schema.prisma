@@ -22,15 +22,16 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  thesis          ThesisProfile?  @relation("StudentThesis")
-  advisedTheses   ThesisProfile[] @relation("MainAdvisorTheses")
-  coAdvisedTheses ThesisProfile[] @relation("CoAdvisorTheses")
-  meetingNotes     MeetingNote[]
-  comments         Comment[]
-  announcements    Announcement[]
-  sentMessages     ChatMessage[]   @relation("SentChatMessages")
-  receivedMessages ChatMessage[]   @relation("ReceivedChatMessages")
-  feedbackEntries  FeedbackEntry[] @relation("UserFeedbackEntries")
+  thesis                   ThesisProfile?  @relation("StudentThesis")
+  advisedTheses            ThesisProfile[] @relation("MainAdvisorTheses")
+  coAdvisedTheses          ThesisProfile[] @relation("CoAdvisorTheses")
+  thesisAdvisorAssignments ThesisAdvisor[] @relation("ThesisAdvisorAssignments")
+  meetingNotes             MeetingNote[]
+  comments                 Comment[]
+  announcements            Announcement[]
+  sentMessages             ChatMessage[]   @relation("SentChatMessages")
+  receivedMessages         ChatMessage[]   @relation("ReceivedChatMessages")
+  feedbackEntries          FeedbackEntry[] @relation("UserFeedbackEntries")
 }
 
 model ThesisProfile {
@@ -73,11 +74,27 @@ model ThesisProfile {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  student      User          @relation("StudentThesis", fields: [studentId], references: [id], onDelete: Cascade)
-  advisor      User?         @relation("MainAdvisorTheses", fields: [advisorId], references: [id], onDelete: SetNull)
-  coAdvisor    User?         @relation("CoAdvisorTheses", fields: [coAdvisorId], references: [id], onDelete: SetNull)
-  meetingNotes MeetingNote[]
-  comments     Comment[]
+  student        User            @relation("StudentThesis", fields: [studentId], references: [id], onDelete: Cascade)
+  advisor        User?           @relation("MainAdvisorTheses", fields: [advisorId], references: [id], onDelete: SetNull)
+  coAdvisor      User?           @relation("CoAdvisorTheses", fields: [coAdvisorId], references: [id], onDelete: SetNull)
+  thesisAdvisors ThesisAdvisor[]
+  meetingNotes   MeetingNote[]
+  comments       Comment[]
+}
+
+model ThesisAdvisor {
+  id        String   @id @default(cuid())
+  thesisId  String
+  userId    String
+  role      String   // MAIN | CO
+  createdAt DateTime @default(now())
+
+  thesis ThesisProfile @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+  user   User          @relation("ThesisAdvisorAssignments", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([thesisId, userId])
+  @@index([thesisId, role])
+  @@index([userId, role])
 }
 
 model MeetingNote {

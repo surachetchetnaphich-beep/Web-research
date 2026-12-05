@@ -8,7 +8,9 @@ import {
   calculateAverageProgress,
   clampPercentage,
   extractMilestoneState,
+  extractThesisAdvisors,
   mergeChapterNotes,
+  normalizeAdvisorIdLists,
   normalizeSafeHttpUrl,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
@@ -51,6 +53,19 @@ export async function GET(
           email: true,
           department: true,
         },
+      },
+      thesisAdvisors: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              department: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "asc" },
       },
       meetingNotes: {
         include: {
@@ -115,10 +130,20 @@ export async function GET(
   }
 
   const settings = await getSiteSettings();
+  const { thesisAdvisors: rawLinks, ...thesisRest } = thesis;
+  const adv = extractThesisAdvisors({
+    advisor: thesis.advisor,
+    coAdvisor: thesis.coAdvisor,
+    thesisAdvisors: rawLinks,
+  });
 
   return NextResponse.json({
     thesis: {
-      ...applyPeerLinkPrivacy(thesis, session, settings.allowPeerLinkSharing),
+      ...applyPeerLinkPrivacy(thesisRest, session, settings.allowPeerLinkSharing),
+      advisor: adv.advisor,
+      coAdvisor: adv.coAdvisor,
+      advisors: adv.advisors,
+      coAdvisors: adv.coAdvisors,
       milestoneState: extractMilestoneState(thesis),
       chapterNotes: parseChapterNotes(thesis.chapterNotes),
       averageProgress: calculateAverageProgress(thesis),
@@ -138,7 +163,13 @@ export async function PATCH(
   const { id } = await context.params;
   const existing = await prisma.thesisProfile.findUnique({
     where: { id },
-    include: { student: true },
+    include: {
+      student: true,
+      thesisAdvisors: {
+        select: { userId: true, role: true },
+        orderBy: { createdAt: "asc" },
+      },
+    },
   });
 
   if (!existing) {
@@ -183,6 +214,8 @@ export async function PATCH(
         "status",
         "advisorId",
         "coAdvisorId",
+        "advisorIds",
+        "coAdvisorIds",
         "meetingNoteSummary",
       ];
       if (forbiddenKeys.some((k) => k in body)) {
@@ -276,6 +309,14 @@ export async function PATCH(
             coAdvisor: {
               select: { id: true, name: true, email: true, department: true },
             },
+            thesisAdvisors: {
+              include: {
+                user: {
+                  select: { id: true, name: true, email: true, department: true },
+                },
+              },
+              orderBy: { createdAt: "asc" },
+            },
             meetingNotes: {
               include: { author: { select: { id: true, name: true, role: true } } },
               orderBy: { meetingDate: "desc" },
@@ -291,9 +332,20 @@ export async function PATCH(
         });
       });
 
+      const { thesisAdvisors: stLinks, ...stRest } = updated;
+      const stAdv = extractThesisAdvisors({
+        advisor: updated.advisor,
+        coAdvisor: updated.coAdvisor,
+        thesisAdvisors: stLinks,
+      });
+
       return NextResponse.json({
         thesis: {
-          ...updated,
+          ...stRest,
+          advisor: stAdv.advisor,
+          coAdvisor: stAdv.coAdvisor,
+          advisors: stAdv.advisors,
+          coAdvisors: stAdv.coAdvisors,
           milestoneState: extractMilestoneState(updated),
           chapterNotes: parseChapterNotes(updated.chapterNotes),
           averageProgress: calculateAverageProgress(updated),
@@ -304,7 +356,9 @@ export async function PATCH(
     // ADMIN and ADVISOR can update any thesis; CO_ADVISOR can update progress for students under their supervision
     const isSupervisedCoAdvisor =
       session.role === "CO_ADVISOR" &&
-      (existing.coAdvisorId === session.id || existing.advisorId === session.id);
+      (existing.coAdvisorId === session.id ||
+        existing.advisorId === session.id ||
+        existing.thesisAdvisors.some((ta) => ta.userId === session.id));
 
     if (!isAdvisorOrAdmin(session.role) && !isSupervisedCoAdvisor) {
       return NextResponse.json(
@@ -384,6 +438,51 @@ export async function PATCH(
       mergedMilestoneState.milestoneDefense = body.milestoneDefense;
     if (typeof body.milestoneFinalBook === "boolean")
       mergedMilestoneState.milestoneFinalBook = body.milestoneFinalBook;
+
+    const shouldUpdateAdvisors =
+      canManageAccountFields &&
+      ("advisorIds" in body ||
+        "coAdvisorIds" in body ||
+        "advisorId" in body ||
+        "coAdvisorId" in body);
+
+    const existingMainIds =
+      existing.thesisAdvisors.length > 0
+        ? existing.thesisAdvisors
+            .filter((ta) => ta.role === "MAIN")
+            .map((ta) => ta.userId)
+        : existing.advisorId
+        ? [existing.advisorId]
+        : [];
+    const existingCoIds =
+      existing.thesisAdvisors.length > 0
+        ? existing.thesisAdvisors
+            .filter((ta) => ta.role === "CO")
+            .map((ta) => ta.userId)
+        : existing.coAdvisorId
+        ? [existing.coAdvisorId]
+        : [];
+
+    const normalizedAdvisors = shouldUpdateAdvisors
+      ? normalizeAdvisorIdLists({
+          advisorIds:
+            "advisorIds" in body
+              ? body.advisorIds
+              : "advisorId" in body
+              ? body.advisorId
+                ? [String(body.advisorId)]
+                : []
+              : existingMainIds,
+          coAdvisorIds:
+            "coAdvisorIds" in body
+              ? body.coAdvisorIds
+              : "coAdvisorId" in body
+              ? body.coAdvisorId
+                ? [String(body.coAdvisorId)]
+                : []
+              : existingCoIds,
+        })
+      : null;
 
     const newAvg = calculateAverageProgress(nextChapters);
     const now = new Date();
@@ -514,17 +613,39 @@ export async function PATCH(
               : existing.featuredNote,
           status:
             typeof body.status === "string" ? body.status : existing.status,
-          advisorId:
-            canManageAccountFields && body.advisorId !== undefined
-              ? body.advisorId || null
-              : existing.advisorId,
-          coAdvisorId:
-            canManageAccountFields && body.coAdvisorId !== undefined
-              ? body.coAdvisorId || null
-              : existing.coAdvisorId,
+          advisorId: normalizedAdvisors
+            ? normalizedAdvisors.primaryAdvisorId
+            : existing.advisorId,
+          coAdvisorId: normalizedAdvisors
+            ? normalizedAdvisors.primaryCoAdvisorId
+            : existing.coAdvisorId,
           lastAdvisorUpdate: now,
         },
       });
+
+      if (normalizedAdvisors) {
+        await tx.thesisAdvisor.deleteMany({
+          where: { thesisId: id },
+        });
+        const newLinks = [
+          ...normalizedAdvisors.advisorIds.map((userId) => ({
+            thesisId: id,
+            userId,
+            role: "MAIN",
+          })),
+          ...normalizedAdvisors.coAdvisorIds.map((userId) => ({
+            thesisId: id,
+            userId,
+            role: "CO",
+          })),
+        ];
+        if (newLinks.length > 0) {
+          await tx.thesisAdvisor.createMany({
+            data: newLinks,
+            skipDuplicates: true,
+          });
+        }
+      }
 
       if (
         typeof body.meetingNoteSummary === "string" &&
@@ -569,6 +690,14 @@ export async function PATCH(
           coAdvisor: {
             select: { id: true, name: true, email: true, department: true },
           },
+          thesisAdvisors: {
+            include: {
+              user: {
+                select: { id: true, name: true, email: true, department: true },
+              },
+            },
+            orderBy: { createdAt: "asc" },
+          },
           meetingNotes: {
             include: { author: { select: { id: true, name: true, role: true } } },
             orderBy: { meetingDate: "desc" },
@@ -584,9 +713,20 @@ export async function PATCH(
       });
     });
 
+    const { thesisAdvisors: updatedLinks, ...updatedRest } = updated;
+    const updatedAdv = extractThesisAdvisors({
+      advisor: updated.advisor,
+      coAdvisor: updated.coAdvisor,
+      thesisAdvisors: updatedLinks,
+    });
+
     return NextResponse.json({
       thesis: {
-        ...updated,
+        ...updatedRest,
+        advisor: updatedAdv.advisor,
+        coAdvisor: updatedAdv.coAdvisor,
+        advisors: updatedAdv.advisors,
+        coAdvisors: updatedAdv.coAdvisors,
         milestoneState: extractMilestoneState(updated),
         chapterNotes: parseChapterNotes(updated.chapterNotes),
         averageProgress: calculateAverageProgress(updated),

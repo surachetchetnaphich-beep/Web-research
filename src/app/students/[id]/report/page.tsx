@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/lib/settings";
 import {
   calculateAverageProgress,
   extractMilestoneState,
+  extractThesisAdvisors,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 import StudentReportPrintClient from "@/components/StudentReportPrintClient";
@@ -49,6 +50,19 @@ export default async function StudentReportPage(props: {
             department: true,
           },
         },
+        thesisAdvisors: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                department: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        },
         meetingNotes: {
           include: {
             author: { select: { id: true, name: true, role: true } },
@@ -80,8 +94,19 @@ export default async function StudentReportPage(props: {
     redirect(`/students/${id}`);
   }
 
+  const { thesisAdvisors: rawLinks, ...thesisRest } = thesisRaw;
+  const adv = extractThesisAdvisors({
+    advisor: thesisRaw.advisor,
+    coAdvisor: thesisRaw.coAdvisor,
+    thesisAdvisors: rawLinks,
+  });
+
   const thesis: ThesisItem = {
-    ...thesisRaw,
+    ...thesisRest,
+    advisor: adv.advisor,
+    coAdvisor: adv.coAdvisor,
+    advisors: adv.advisors,
+    coAdvisors: adv.coAdvisors,
     degreeLevel: (thesisRaw.degreeLevel === "DOCTORAL"
       ? "DOCTORAL"
       : "MASTER") as DegreeLevel,

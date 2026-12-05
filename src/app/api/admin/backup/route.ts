@@ -24,6 +24,7 @@ export async function GET() {
       siteSettings,
       users,
       theses,
+      thesisAdvisors,
       meetingNotes,
       comments,
       announcements,
@@ -49,6 +50,9 @@ export async function GET() {
         orderBy: [{ role: "asc" }, { name: "asc" }],
       }),
       prisma.thesisProfile.findMany({
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.thesisAdvisor.findMany({
         orderBy: { createdAt: "asc" },
       }),
       prisma.meetingNote.findMany({
@@ -82,6 +86,7 @@ export async function GET() {
       summary: {
         totalUsers: users.length,
         totalTheses: theses.length,
+        totalThesisAdvisorLinks: thesisAdvisors.length,
         masterTheses: theses.filter((t) => t.degreeLevel !== "DOCTORAL").length,
         doctoralTheses: theses.filter((t) => t.degreeLevel === "DOCTORAL").length,
         totalMeetingNotes: meetingNotes.length,
@@ -98,6 +103,7 @@ export async function GET() {
         milestoneState: extractMilestoneState(t),
         chapterNotes: parseChapterNotes(t.chapterNotes),
       })),
+      thesisAdvisors,
       meetingNotes,
       comments,
       announcements,

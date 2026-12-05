@@ -34,9 +34,13 @@ import type {
   ThesisItem,
 } from "@/types/thesis";
 import {
+  formatAdvisorNames,
   formatThaiDateTime,
+  getCoAdvisors,
   getDegreeMeta,
+  getMainAdvisors,
   getStatusMeta,
+  isThesisSupervisedBy,
 } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import { OverallProgressBadge } from "@/components/ProgressBars";
@@ -256,12 +260,13 @@ export default function StudentDetailClient({
   }
 
   const statusMeta = getStatusMeta(initialThesis.status);
+  const mainAdvisors = getMainAdvisors(initialThesis);
+  const coAdvisors = getCoAdvisors(initialThesis);
   const canManageProgress =
     user.role === "ADMIN" ||
     user.role === "ADVISOR" ||
     (user.role === "CO_ADVISOR" &&
-      (initialThesis.coAdvisorId === user.id ||
-        initialThesis.advisorId === user.id));
+      isThesisSupervisedBy(initialThesis, user.id));
   const canComment =
     user.role === "ADMIN" ||
     user.role === "ADVISOR" ||
@@ -461,21 +466,21 @@ export default function StudentDetailClient({
                 </strong>{" "}
                 ({initialThesis.student.email})
               </span>
-              {initialThesis.advisor && (
+              {mainAdvisors.length > 0 && (
                 <span className="inline-flex items-center gap-1.5">
-                  <UserCheck className="h-4 w-4 text-indigo-600" />
+                  <UserCheck className="h-4 w-4 text-indigo-600 shrink-0" />
                   อาจารย์ที่ปรึกษาหลัก:{" "}
                   <strong className="text-slate-900">
-                    {initialThesis.advisor.name}
+                    {formatAdvisorNames(mainAdvisors)}
                   </strong>
                 </span>
               )}
-              {initialThesis.coAdvisor && (
+              {coAdvisors.length > 0 && (
                 <span className="inline-flex items-center gap-1.5">
-                  <UserCheck className="h-4 w-4 text-teal-600" />
+                  <UserCheck className="h-4 w-4 text-teal-600 shrink-0" />
                   อาจารย์ที่ปรึกษาร่วม:{" "}
                   <strong className="text-slate-900">
-                    {initialThesis.coAdvisor.name}
+                    {formatAdvisorNames(coAdvisors)}
                   </strong>
                 </span>
               )}

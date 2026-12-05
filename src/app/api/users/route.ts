@@ -55,6 +55,9 @@ export async function GET(request: NextRequest) {
           titleTh: true,
         },
       },
+      thesisAdvisorAssignments: {
+        select: { role: true },
+      },
       _count: {
         select: {
           advisedTheses: true,
@@ -66,7 +69,21 @@ export async function GET(request: NextRequest) {
     orderBy: [{ role: "asc" }, { name: "asc" }],
   });
 
-  return NextResponse.json({ users });
+  const mappedUsers = users.map((u) => {
+    const { thesisAdvisorAssignments, ...rest } = u;
+    const mainCount = thesisAdvisorAssignments.filter((a) => a.role === "MAIN").length;
+    const coCount = thesisAdvisorAssignments.filter((a) => a.role === "CO").length;
+    return {
+      ...rest,
+      _count: {
+        ...u._count,
+        advisedTheses: Math.max(mainCount, u._count.advisedTheses),
+        coAdvisedTheses: Math.max(coCount, u._count.coAdvisedTheses),
+      },
+    };
+  });
+
+  return NextResponse.json({ users: mappedUsers });
 }
 
 export async function POST(request: NextRequest) {

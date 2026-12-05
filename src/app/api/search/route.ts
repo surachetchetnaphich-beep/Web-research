@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
             { studentNotes: ci },
             { student: { name: ci } },
             { student: { studentCode: ci } },
+            { thesisAdvisors: { some: { user: { name: ci } } } },
           ],
         },
         select: {

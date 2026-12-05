@@ -26,6 +26,9 @@ export async function GET() {
             id: true,
             advisorId: true,
             coAdvisorId: true,
+            thesisAdvisors: {
+              select: { userId: true, role: true },
+            },
           },
         },
       },
@@ -117,6 +120,9 @@ export async function GET() {
           titleTh: true,
           advisorId: true,
           coAdvisorId: true,
+          thesisAdvisors: {
+            select: { userId: true, role: true },
+          },
         },
       },
     },
@@ -126,9 +132,10 @@ export async function GET() {
   const contacts: ChatContactItem[] = rawContacts.map((u) => {
     let relationLabel: string | null = null;
     if (isStudent) {
-      if (me.thesis?.advisorId === u.id) {
+      const myLink = me.thesis?.thesisAdvisors?.find((ta) => ta.userId === u.id);
+      if (myLink?.role === "MAIN" || me.thesis?.advisorId === u.id) {
         relationLabel = "อาจารย์ที่ปรึกษาหลัก";
-      } else if (me.thesis?.coAdvisorId === u.id) {
+      } else if (myLink?.role === "CO" || me.thesis?.coAdvisorId === u.id) {
         relationLabel = "อาจารย์ที่ปรึกษาร่วม";
       } else if (u.role === "ADVISOR") {
         relationLabel = "อาจารย์ในกลุ่มวิจัย";
@@ -136,9 +143,12 @@ export async function GET() {
         relationLabel = "อาจารย์ที่ปรึกษาร่วม";
       }
     } else if (u.role === "STUDENT") {
-      if (u.thesis?.advisorId === me.id) {
+      const studentLink = u.thesis?.thesisAdvisors?.find(
+        (ta) => ta.userId === me.id
+      );
+      if (studentLink?.role === "MAIN" || u.thesis?.advisorId === me.id) {
         relationLabel = "ในความดูแล (ที่ปรึกษาหลัก)";
-      } else if (u.thesis?.coAdvisorId === me.id) {
+      } else if (studentLink?.role === "CO" || u.thesis?.coAdvisorId === me.id) {
         relationLabel = "ในความดูแล (ที่ปรึกษาร่วม)";
       }
     }

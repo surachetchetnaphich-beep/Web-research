@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/lib/settings";
 import {
   calculateAverageProgress,
   extractMilestoneState,
+  extractThesisAdvisors,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 import ReportPrintClient from "@/components/ReportPrintClient";
@@ -53,6 +54,19 @@ export default async function ReportPage(props: {
             department: true,
           },
         },
+        thesisAdvisors: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                department: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        },
         _count: {
           select: { comments: true, meetingNotes: true },
         },
@@ -62,19 +76,31 @@ export default async function ReportPage(props: {
     getSiteSettings(),
   ]);
 
-  const theses: ThesisItem[] = thesesRaw.map((t) => ({
-    ...t,
-    degreeLevel: (t.degreeLevel === "DOCTORAL"
-      ? "DOCTORAL"
-      : "MASTER") as DegreeLevel,
-    milestoneState: extractMilestoneState(t),
-    chapterNotes: parseChapterNotes(t.chapterNotes),
-    nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
-    nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
-    averageProgress: calculateAverageProgress(t),
-    lastAdvisorUpdate: t.lastAdvisorUpdate.toISOString(),
-    updatedAt: t.updatedAt.toISOString(),
-  }));
+  const theses: ThesisItem[] = thesesRaw.map((t) => {
+    const { thesisAdvisors, ...rest } = t;
+    const adv = extractThesisAdvisors({
+      advisor: t.advisor,
+      coAdvisor: t.coAdvisor,
+      thesisAdvisors,
+    });
+    return {
+      ...rest,
+      advisor: adv.advisor,
+      coAdvisor: adv.coAdvisor,
+      advisors: adv.advisors,
+      coAdvisors: adv.coAdvisors,
+      degreeLevel: (t.degreeLevel === "DOCTORAL"
+        ? "DOCTORAL"
+        : "MASTER") as DegreeLevel,
+      milestoneState: extractMilestoneState(t),
+      chapterNotes: parseChapterNotes(t.chapterNotes),
+      nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
+      nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
+      averageProgress: calculateAverageProgress(t),
+      lastAdvisorUpdate: t.lastAdvisorUpdate.toISOString(),
+      updatedAt: t.updatedAt.toISOString(),
+    };
+  });
 
   return (
     <ReportPrintClient

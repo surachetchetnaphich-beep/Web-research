@@ -42,9 +42,12 @@ import {
   CHAPTER_LABELS,
   calculateAverageProgress,
   extractMilestoneState,
+  formatAdvisorNames,
   formatRelativeThaiTime,
   formatThaiDateTime,
+  getCoAdvisors,
   getDegreeMeta,
+  getMainAdvisors,
   getMilestonesForDegree,
   getProgressColor,
   getProgressTextColor,
@@ -56,6 +59,7 @@ import { OverallProgressBadge } from "@/components/ProgressBars";
 import DraftLinksBar from "@/components/DraftLinksBar";
 import BrandingSettingsPanel from "@/components/BrandingSettingsPanel";
 import MilestoneConfigModal from "@/components/MilestoneConfigModal";
+import AdvisorMultiSelect from "@/components/AdvisorMultiSelect";
 
 interface AdvisorPanelClientProps {
   currentUser: AuthUser;
@@ -132,28 +136,38 @@ export default function AdvisorPanelClient({
 
   const advisorsList = useMemo<FacultyBrief[]>(() => {
     if (isAdmin) {
-      return users
-        .filter((u) => u.role === "ADVISOR")
+      const faculty = users
+        .filter((u) => u.role === "ADVISOR" || u.role === "CO_ADVISOR")
         .map((u) => ({
           id: u.id,
           name: u.name,
           email: u.email,
           department: u.department,
+          role: u.role,
         }));
+      return [
+        ...faculty.filter((u) => u.role === "ADVISOR"),
+        ...faculty.filter((u) => u.role !== "ADVISOR"),
+      ];
     }
     return initialAdvisors;
   }, [isAdmin, users, initialAdvisors]);
 
   const coAdvisorsList = useMemo<FacultyBrief[]>(() => {
     if (isAdmin) {
-      return users
-        .filter((u) => u.role === "CO_ADVISOR")
+      const faculty = users
+        .filter((u) => u.role === "ADVISOR" || u.role === "CO_ADVISOR")
         .map((u) => ({
           id: u.id,
           name: u.name,
           email: u.email,
           department: u.department,
+          role: u.role,
         }));
+      return [
+        ...faculty.filter((u) => u.role === "CO_ADVISOR"),
+        ...faculty.filter((u) => u.role !== "CO_ADVISOR"),
+      ];
     }
     return initialCoAdvisors;
   }, [isAdmin, users, initialCoAdvisors]);
@@ -215,9 +229,11 @@ export default function AdvisorPanelClient({
   const [featuredNote, setFeaturedNote] = useState(
     selectedThesis?.featuredNote ?? ""
   );
-  const [advisorId, setAdvisorId] = useState(selectedThesis?.advisorId ?? "");
-  const [coAdvisorId, setCoAdvisorId] = useState(
-    selectedThesis?.coAdvisorId ?? ""
+  const [advisorIds, setAdvisorIds] = useState<string[]>(() =>
+    selectedThesis ? getMainAdvisors(selectedThesis).map((a) => a.id) : []
+  );
+  const [coAdvisorIds, setCoAdvisorIds] = useState<string[]>(() =>
+    selectedThesis ? getCoAdvisors(selectedThesis).map((a) => a.id) : []
   );
   const [meetingNoteSummary, setMeetingNoteSummary] = useState("");
   const [meetingNoteDate, setMeetingNoteDate] = useState("");
@@ -242,8 +258,8 @@ export default function AdvisorPanelClient({
     setStatus(t.status);
     setIsFeatured(t.isFeatured);
     setFeaturedNote(t.featuredNote || "");
-    setAdvisorId(t.advisorId || "");
-    setCoAdvisorId(t.coAdvisorId || "");
+    setAdvisorIds(getMainAdvisors(t).map((a) => a.id));
+    setCoAdvisorIds(getCoAdvisors(t).map((a) => a.id));
     setMeetingNoteSummary("");
     setMeetingNoteDate("");
     setMeetingNoteType("IN_CLASS");
@@ -294,8 +310,12 @@ export default function AdvisorPanelClient({
           isFeatured,
           featuredNote: isFeatured ? featuredNote.trim() || null : null,
           status,
-          advisorId: advisorId || null,
-          coAdvisorId: coAdvisorId || null,
+          ...(canManageRoster
+            ? {
+                advisorIds,
+                coAdvisorIds,
+              }
+            : {}),
           meetingNoteSummary,
           meetingNoteDate: fromLocalDateTimeInput(meetingNoteDate),
           meetingNoteType,
@@ -310,6 +330,11 @@ export default function AdvisorPanelClient({
       setTheses((prev) =>
         prev.map((item) => (item.id === data.thesis.id ? data.thesis : item))
       );
+      setAdvisorIds(getMainAdvisors(data.thesis).map((a) => a.id));
+      setCoAdvisorIds(getCoAdvisors(data.thesis).map((a) => a.id));
+      if (isAdmin) {
+        await refreshUsersList();
+      }
       setMeetingNoteSummary("");
       setMeetingNoteDate("");
       setMeetingNoteType("IN_CLASS");
@@ -337,8 +362,8 @@ export default function AdvisorPanelClient({
     password: "",
     studentCode: "",
     degreeLevel: "MASTER" as DegreeLevel,
-    advisorId: "",
-    coAdvisorId: "",
+    advisorIds: [] as string[],
+    coAdvisorIds: [] as string[],
     titleTh: "",
     titleEn: "",
     researchArea: "",
@@ -361,11 +386,13 @@ export default function AdvisorPanelClient({
       studentCode: "",
       degreeLevel:
         sidebarDegreeFilter === "DOCTORAL" ? "DOCTORAL" : "MASTER",
-      advisorId:
+      advisorIds:
         currentUser.role === "ADVISOR"
-          ? currentUser.id
-          : advisorsList[0]?.id || "",
-      coAdvisorId: "",
+          ? [currentUser.id]
+          : advisorsList[0]?.id
+          ? [advisorsList[0].id]
+          : [],
+      coAdvisorIds: [],
       titleTh: "",
       titleEn: "",
       researchArea: "เทคโนโลยีสารสนเทศ",
@@ -388,8 +415,8 @@ export default function AdvisorPanelClient({
       password: "",
       studentCode: t.student.studentCode || "",
       degreeLevel: t.degreeLevel || "MASTER",
-      advisorId: t.advisorId || "",
-      coAdvisorId: t.coAdvisorId || "",
+      advisorIds: getMainAdvisors(t).map((a) => a.id),
+      coAdvisorIds: getCoAdvisors(t).map((a) => a.id),
       titleTh: t.titleTh,
       titleEn: t.titleEn || "",
       researchArea: t.researchArea,
@@ -427,8 +454,8 @@ export default function AdvisorPanelClient({
             studentCode: studentForm.studentCode,
             degreeLevel: studentForm.degreeLevel,
             newPassword: studentForm.password || undefined,
-            advisorId: studentForm.advisorId || null,
-            coAdvisorId: studentForm.coAdvisorId || null,
+            advisorIds: studentForm.advisorIds,
+            coAdvisorIds: studentForm.coAdvisorIds,
             titleTh: studentForm.titleTh,
             titleEn: studentForm.titleEn,
             researchArea: studentForm.researchArea,
@@ -461,8 +488,8 @@ export default function AdvisorPanelClient({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...studentForm,
-            advisorId: studentForm.advisorId || null,
-            coAdvisorId: studentForm.coAdvisorId || null,
+            advisorIds: studentForm.advisorIds,
+            coAdvisorIds: studentForm.coAdvisorIds,
           }),
         });
         const data = await res.json();
@@ -1155,9 +1182,9 @@ export default function AdvisorPanelClient({
                     </div>
                   </div>
 
-                  {/* Status + Advisor + Co-Advisor Row */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
+                  {/* Status + Advisor + Co-Advisor */}
+                  <div className="space-y-4">
+                    <div className="max-w-sm">
                       <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                         สถานะความก้าวหน้า
                       </label>
@@ -1173,42 +1200,28 @@ export default function AdvisorPanelClient({
                       </select>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                        อาจารย์ที่ปรึกษาหลัก
-                      </label>
-                      <select
-                        value={advisorId}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <AdvisorMultiSelect
+                        label="อาจารย์ที่ปรึกษาหลัก"
+                        accent="indigo"
+                        options={advisorsList}
+                        selectedIds={advisorIds}
+                        excludedIds={coAdvisorIds}
+                        excludedReason="เลือกเป็นที่ปรึกษาร่วมแล้ว"
                         disabled={!canManageRoster}
-                        onChange={(e) => setAdvisorId(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
-                      >
-                        <option value="">-- ยังไม่ระบุ --</option>
-                        {advisorsList.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                        onChange={setAdvisorIds}
+                      />
 
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                        อาจารย์ที่ปรึกษาร่วม
-                      </label>
-                      <select
-                        value={coAdvisorId}
+                      <AdvisorMultiSelect
+                        label="อาจารย์ที่ปรึกษาร่วม"
+                        accent="teal"
+                        options={coAdvisorsList}
+                        selectedIds={coAdvisorIds}
+                        excludedIds={advisorIds}
+                        excludedReason="เลือกเป็นที่ปรึกษาหลักแล้ว"
                         disabled={!canManageRoster}
-                        onChange={(e) => setCoAdvisorId(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
-                      >
-                        <option value="">-- ยังไม่ระบุ --</option>
-                        {coAdvisorsList.map((ca) => (
-                          <option key={ca.id} value={ca.id}>
-                            {ca.name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setCoAdvisorIds}
+                      />
                     </div>
                   </div>
 
@@ -1793,14 +1806,14 @@ export default function AdvisorPanelClient({
                             {t.researchArea}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-600 space-y-0.5">
+                        <td className="py-3.5 px-4 text-slate-600 space-y-0.5 max-w-xs">
                           <p>
                             <span className="text-slate-400">หลัก:</span>{" "}
-                            {t.advisor ? t.advisor.name : "-"}
+                            {formatAdvisorNames(getMainAdvisors(t))}
                           </p>
                           <p>
                             <span className="text-slate-400">ร่วม:</span>{" "}
-                            {t.coAdvisor ? t.coAdvisor.name : "-"}
+                            {formatAdvisorNames(getCoAdvisors(t))}
                           </p>
                         </td>
                         <td className="py-3.5 px-3 text-center">
@@ -2318,49 +2331,35 @@ export default function AdvisorPanelClient({
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    อาจารย์ที่ปรึกษาหลัก
-                  </label>
-                  <select
-                    value={studentForm.advisorId}
-                    onChange={(e) =>
-                      setStudentForm({
-                        ...studentForm,
-                        advisorId: e.target.value,
-                      })
+                <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <AdvisorMultiSelect
+                    label="อาจารย์ที่ปรึกษาหลัก"
+                    accent="indigo"
+                    options={advisorsList}
+                    selectedIds={studentForm.advisorIds}
+                    excludedIds={studentForm.coAdvisorIds}
+                    excludedReason="เลือกเป็นที่ปรึกษาร่วมแล้ว"
+                    onChange={(nextIds) =>
+                      setStudentForm((prev) => ({
+                        ...prev,
+                        advisorIds: nextIds,
+                      }))
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                  >
-                    <option value="">-- ไม่ระบุ --</option>
-                    {advisorsList.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    อาจารย์ที่ปรึกษาร่วม
-                  </label>
-                  <select
-                    value={studentForm.coAdvisorId}
-                    onChange={(e) =>
-                      setStudentForm({
-                        ...studentForm,
-                        coAdvisorId: e.target.value,
-                      })
+                  />
+                  <AdvisorMultiSelect
+                    label="อาจารย์ที่ปรึกษาร่วม"
+                    accent="teal"
+                    options={coAdvisorsList}
+                    selectedIds={studentForm.coAdvisorIds}
+                    excludedIds={studentForm.advisorIds}
+                    excludedReason="เลือกเป็นที่ปรึกษาหลักแล้ว"
+                    onChange={(nextIds) =>
+                      setStudentForm((prev) => ({
+                        ...prev,
+                        coAdvisorIds: nextIds,
+                      }))
                     }
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                  >
-                    <option value="">-- ไม่ระบุ --</option>
-                    {coAdvisorsList.map((ca) => (
-                      <option key={ca.id} value={ca.id}>
-                        {ca.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
               </div>
 

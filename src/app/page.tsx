@@ -6,6 +6,7 @@ import {
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   extractMilestoneState,
+  extractThesisAdvisors,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
@@ -89,6 +90,19 @@ export default async function HomePage() {
             email: true,
             department: true,
           },
+        },
+        thesisAdvisors: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                department: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
         },
         _count: {
           select: {
@@ -214,26 +228,38 @@ export default async function HomePage() {
     thesisId: dbUser.thesis?.id ?? null,
   };
 
-  const theses: ThesisItem[] = thesesRaw.map((t) => ({
-    ...applyPeerLinkPrivacy(t, user, branding.allowPeerLinkSharing),
-    degreeLevel: (t.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER") as DegreeLevel,
-    student: {
-      ...t.student,
-      lastLoginAt: t.student.lastLoginAt
-        ? t.student.lastLoginAt.toISOString()
-        : null,
-      lastActiveAt: t.student.lastActiveAt
-        ? t.student.lastActiveAt.toISOString()
-        : null,
-    },
-    milestoneState: extractMilestoneState(t),
-    chapterNotes: parseChapterNotes(t.chapterNotes),
-    nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
-    nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
-    averageProgress: calculateAverageProgress(t),
-    lastAdvisorUpdate: t.lastAdvisorUpdate.toISOString(),
-    updatedAt: t.updatedAt.toISOString(),
-  }));
+  const theses: ThesisItem[] = thesesRaw.map((t) => {
+    const { thesisAdvisors, ...rest } = t;
+    const adv = extractThesisAdvisors({
+      advisor: t.advisor,
+      coAdvisor: t.coAdvisor,
+      thesisAdvisors,
+    });
+    return {
+      ...applyPeerLinkPrivacy(rest, user, branding.allowPeerLinkSharing),
+      advisor: adv.advisor,
+      coAdvisor: adv.coAdvisor,
+      advisors: adv.advisors,
+      coAdvisors: adv.coAdvisors,
+      degreeLevel: (t.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER") as DegreeLevel,
+      student: {
+        ...t.student,
+        lastLoginAt: t.student.lastLoginAt
+          ? t.student.lastLoginAt.toISOString()
+          : null,
+        lastActiveAt: t.student.lastActiveAt
+          ? t.student.lastActiveAt.toISOString()
+          : null,
+      },
+      milestoneState: extractMilestoneState(t),
+      chapterNotes: parseChapterNotes(t.chapterNotes),
+      nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
+      nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
+      averageProgress: calculateAverageProgress(t),
+      lastAdvisorUpdate: t.lastAdvisorUpdate.toISOString(),
+      updatedAt: t.updatedAt.toISOString(),
+    };
+  });
 
   const announcements: AnnouncementItem[] = announcementsRaw.map((a) => ({
     ...a,

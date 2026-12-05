@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/lib/settings";
 import {
   calculateAverageProgress,
   extractMilestoneState,
+  extractThesisAdvisors,
   getMilestonesForDegree,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
@@ -55,6 +56,19 @@ export default async function MyThesisPage() {
                 department: true,
               },
             },
+            thesisAdvisors: {
+              include: {
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    department: true,
+                  },
+                },
+              },
+              orderBy: { createdAt: "asc" },
+            },
           },
         },
       },
@@ -81,8 +95,19 @@ export default async function MyThesisPage() {
     thesisId: dbUser.thesis.id,
   };
 
+  const { thesisAdvisors: myLinks, ...myThesisRest } = dbUser.thesis;
+  const myAdv = extractThesisAdvisors({
+    advisor: dbUser.thesis.advisor,
+    coAdvisor: dbUser.thesis.coAdvisor,
+    thesisAdvisors: myLinks,
+  });
+
   const thesis: ThesisItem = {
-    ...dbUser.thesis,
+    ...myThesisRest,
+    advisor: myAdv.advisor,
+    coAdvisor: myAdv.coAdvisor,
+    advisors: myAdv.advisors,
+    coAdvisors: myAdv.coAdvisors,
     degreeLevel: (dbUser.thesis.degreeLevel === "DOCTORAL"
       ? "DOCTORAL"
       : "MASTER") as DegreeLevel,

@@ -6,6 +6,7 @@ import {
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   extractMilestoneState,
+  extractThesisAdvisors,
   getMilestonesForDegree,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
@@ -70,6 +71,19 @@ export default async function StudentDetailPage(props: {
             department: true,
           },
         },
+        thesisAdvisors: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                department: true,
+              },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        },
         meetingNotes: {
           include: {
             author: { select: { id: true, name: true, role: true } },
@@ -118,8 +132,19 @@ export default async function StudentDetailPage(props: {
     thesisId: dbUser.thesis?.id ?? null,
   };
 
+  const { thesisAdvisors: rawLinks, ...thesisRest } = thesisRaw;
+  const adv = extractThesisAdvisors({
+    advisor: thesisRaw.advisor,
+    coAdvisor: thesisRaw.coAdvisor,
+    thesisAdvisors: rawLinks,
+  });
+
   const thesis: ThesisItem = {
-    ...applyPeerLinkPrivacy(thesisRaw, user, branding.allowPeerLinkSharing),
+    ...applyPeerLinkPrivacy(thesisRest, user, branding.allowPeerLinkSharing),
+    advisor: adv.advisor,
+    coAdvisor: adv.coAdvisor,
+    advisors: adv.advisors,
+    coAdvisors: adv.coAdvisors,
     degreeLevel: (thesisRaw.degreeLevel === "DOCTORAL"
       ? "DOCTORAL"
       : "MASTER") as DegreeLevel,

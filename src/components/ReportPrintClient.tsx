@@ -5,9 +5,12 @@ import { ArrowLeft, Download, Printer } from "lucide-react";
 import type { SiteBranding, ThesisItem } from "@/types/thesis";
 import {
   countCompletedMilestones,
+  formatAdvisorNames,
   formatThaiDateTime,
+  getCoAdvisors,
   getDaysSince,
   getDegreeMeta,
+  getMainAdvisors,
   getMilestonesForDegree,
   getStatusMeta,
   isInactiveStudent,
@@ -171,9 +174,16 @@ export default function ReportPrintClient({
                           {t.titleTh}
                         </p>
                         <p className="mt-0.5 text-[10px] text-slate-500">
-                          {t.advisor ? `หลัก: ${t.advisor.name}` : ""}
-                          {t.advisor && t.coAdvisor ? " · " : ""}
-                          {t.coAdvisor ? `ร่วม: ${t.coAdvisor.name}` : ""}
+                          {getMainAdvisors(t).length > 0
+                            ? `หลัก: ${formatAdvisorNames(getMainAdvisors(t))}`
+                            : ""}
+                          {getMainAdvisors(t).length > 0 &&
+                          getCoAdvisors(t).length > 0
+                            ? " · "
+                            : ""}
+                          {getCoAdvisors(t).length > 0
+                            ? `ร่วม: ${formatAdvisorNames(getCoAdvisors(t))}`
+                            : ""}
                         </p>
                       </td>
                       <td className="py-2.5 px-1.5 text-center tabular-nums">
