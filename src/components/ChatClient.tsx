@@ -32,6 +32,7 @@ import {
   formatThaiDate,
   formatThaiDateTime,
   getDegreeMeta,
+  getLatestActivityTime,
 } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import {
@@ -620,9 +621,15 @@ export default function ChatClient({
                             <span className="text-slate-400">
                               {c.isOnline
                                 ? "ออนไลน์อยู่ — คลิกเพื่อเริ่มสนทนา"
-                                : c.lastActiveAt || c.lastLoginAt
+                                : getLatestActivityTime(
+                                    c.lastActiveAt,
+                                    c.lastLoginAt
+                                  )
                                 ? `ออฟไลน์ · ล่าสุด ${formatRelativeThaiTime(
-                                    c.lastActiveAt || c.lastLoginAt
+                                    getLatestActivityTime(
+                                      c.lastActiveAt,
+                                      c.lastLoginAt
+                                    )
                                   )}`
                                 : "คลิกเพื่อส่งข้อความ"}
                             </span>
@@ -724,10 +731,15 @@ export default function ChatClient({
                       ) : (
                         <span className="text-slate-500">
                           ออฟไลน์
-                          {selectedPeer.lastActiveAt || selectedPeer.lastLoginAt
+                          {getLatestActivityTime(
+                            selectedPeer.lastActiveAt,
+                            selectedPeer.lastLoginAt
+                          )
                             ? ` · ใช้งานล่าสุด ${formatRelativeThaiTime(
-                                selectedPeer.lastActiveAt ||
+                                getLatestActivityTime(
+                                  selectedPeer.lastActiveAt,
                                   selectedPeer.lastLoginAt
+                                )
                               )}`
                             : ""}{" "}
                           <span className="text-indigo-600 font-medium">

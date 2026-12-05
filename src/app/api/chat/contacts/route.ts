@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { pruneExpiredChatMessages } from "@/lib/chat-cleanup";
+import { touchUserPresence } from "@/lib/presence";
 import { isUserOnline } from "@/lib/thesis-utils";
 import type { ChatContactItem, DegreeLevel, UserRole } from "@/types/thesis";
 
@@ -12,11 +13,11 @@ export async function GET() {
   }
 
   const now = new Date();
+  await touchUserPresence(session.id, now);
   const [pruneResult, me] = await Promise.all([
     pruneExpiredChatMessages(false),
-    prisma.user.update({
+    prisma.user.findUniqueOrThrow({
       where: { id: session.id },
-      data: { lastActiveAt: now },
       select: {
         id: true,
         role: true,

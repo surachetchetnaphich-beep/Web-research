@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isUserOnline } from "@/lib/thesis-utils";
+import { touchUserPresence } from "@/lib/presence";
+import { getLatestActivityTime, isUserOnline } from "@/lib/thesis-utils";
 
 export async function POST() {
   const session = await getCurrentUser();
@@ -10,14 +11,12 @@ export async function POST() {
   }
 
   const now = new Date();
-  await prisma.user
-    .update({
-      where: { id: session.id },
-      data: { lastActiveAt: now },
-    })
-    .catch(() => {});
+  await touchUserPresence(session.id, now);
 
-  return NextResponse.json({ ok: true, timestamp: now.toISOString() });
+  return NextResponse.json(
+    { ok: true, timestamp: now.toISOString() },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function GET() {
@@ -27,12 +26,7 @@ export async function GET() {
   }
 
   const now = new Date();
-  await prisma.user
-    .update({
-      where: { id: session.id },
-      data: { lastActiveAt: now },
-    })
-    .catch(() => null);
+  await touchUserPresence(session.id, now);
 
   // Presence & recent login log is shared across Master's, Doctoral students, and Advisors/Co-Advisors
   // to encourage active participation, while ADMIN accounts are excluded from this list.
@@ -79,29 +73,26 @@ export async function GET() {
     };
   });
 
-  // Sort: Online users first, then most recently logged in / active, then never logged in
+  // Sort: Online users first, then most recently active / logged in, then never logged in
   presence.sort((a, b) => {
     if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
-    const aTime = a.lastActiveAt
-      ? new Date(a.lastActiveAt).getTime()
-      : a.lastLoginAt
-      ? new Date(a.lastLoginAt).getTime()
-      : 0;
-    const bTime = b.lastActiveAt
-      ? new Date(b.lastActiveAt).getTime()
-      : b.lastLoginAt
-      ? new Date(b.lastLoginAt).getTime()
-      : 0;
+    const aLatest = getLatestActivityTime(a.lastActiveAt, a.lastLoginAt);
+    const bLatest = getLatestActivityTime(b.lastActiveAt, b.lastLoginAt);
+    const aTime = aLatest ? new Date(aLatest).getTime() : 0;
+    const bTime = bLatest ? new Date(bLatest).getTime() : 0;
     return bTime - aTime;
   });
 
-  return NextResponse.json({
-    users: presence,
-    onlineCount: presence.filter((u) => u.isOnline).length,
-    cohortLoginStats: {
-      masterTotalLogins,
-      doctoralTotalLogins,
-      combinedTotalLogins: masterTotalLogins + doctoralTotalLogins,
+  return NextResponse.json(
+    {
+      users: presence,
+      onlineCount: presence.filter((u) => u.isOnline).length,
+      cohortLoginStats: {
+        masterTotalLogins,
+        doctoralTotalLogins,
+        combinedTotalLogins: masterTotalLogins + doctoralTotalLogins,
+      },
     },
-  });
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

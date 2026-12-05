@@ -392,6 +392,23 @@ export function isUserOnline(lastActiveAt?: string | Date | null): boolean {
   return Date.now() - dt.getTime() <= ONLINE_WINDOW_MS;
 }
 
+export function getLatestActivityTime(
+  lastActiveAt?: string | Date | null,
+  lastLoginAt?: string | Date | null
+): string | null {
+  const activeMs = lastActiveAt ? new Date(lastActiveAt).getTime() : NaN;
+  const loginMs = lastLoginAt ? new Date(lastLoginAt).getTime() : NaN;
+  const validActive = !Number.isNaN(activeMs);
+  const validLogin = !Number.isNaN(loginMs);
+
+  if (validActive && validLogin) {
+    return new Date(Math.max(activeMs, loginMs)).toISOString();
+  }
+  if (validActive) return new Date(activeMs).toISOString();
+  if (validLogin) return new Date(loginMs).toISOString();
+  return null;
+}
+
 export function formatRelativeThaiTime(dateInput?: string | Date | null): string {
   if (!dateInput) return "ยังไม่เคยเข้าสู่ระบบ";
   const dt = typeof dateInput === "string" ? new Date(dateInput) : dateInput;

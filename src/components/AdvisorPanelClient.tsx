@@ -47,6 +47,7 @@ import {
   formatThaiDateTime,
   getCoAdvisors,
   getDegreeMeta,
+  getLatestActivityTime,
   getMainAdvisors,
   getMilestonesForDegree,
   getProgressColor,
@@ -2036,10 +2037,16 @@ export default function AdvisorPanelClient({
                           </div>
                           <p className="text-slate-500">{u.email}</p>
                           <p className="text-[10px] text-slate-400 mt-0.5">
-                            เข้าสู่ระบบล่าสุด:{" "}
-                            {u.lastLoginAt
-                              ? `${formatRelativeThaiTime(u.lastLoginAt)} (${formatThaiDateTime(u.lastLoginAt)})`
-                              : "ยังไม่เคยเข้าสู่ระบบ"}
+                            เข้าใช้งานล่าสุด:{" "}
+                            {(() => {
+                              const latest = getLatestActivityTime(
+                                u.lastActiveAt,
+                                u.lastLoginAt
+                              );
+                              return latest
+                                ? `${formatRelativeThaiTime(latest)} (${formatThaiDateTime(latest)})`
+                                : "ยังไม่เคยเข้าสู่ระบบ";
+                            })()}
                           </p>
                         </td>
                         <td className="py-3 px-4">

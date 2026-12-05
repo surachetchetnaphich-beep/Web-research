@@ -43,6 +43,7 @@ import {
   getCoAdvisors,
   getDaysSince,
   getDegreeMeta,
+  getLatestActivityTime,
   getMainAdvisors,
   getMilestonesForDegree,
   getProgressColor,
@@ -791,8 +792,11 @@ export default function DashboardClient({
                               title={
                                 isUserOnline(thesis.student.lastActiveAt)
                                   ? "กำลังออนไลน์อยู่ขณะนี้"
-                                  : `เข้าสู่ระบบล่าสุด: ${formatRelativeThaiTime(
-                                      thesis.student.lastLoginAt
+                                  : `เข้าใช้งานล่าสุด: ${formatRelativeThaiTime(
+                                      getLatestActivityTime(
+                                        thesis.student.lastActiveAt,
+                                        thesis.student.lastLoginAt
+                                      )
                                     )}`
                               }
                             />

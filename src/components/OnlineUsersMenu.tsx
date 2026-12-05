@@ -5,6 +5,7 @@ import { Clock, Radio, RefreshCw, Users } from "lucide-react";
 import {
   formatRelativeThaiTime,
   formatThaiDateTime,
+  getLatestActivityTime,
 } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 
@@ -47,10 +48,10 @@ export default function OnlineUsersMenu({
     return getRoleBadgeColor(role);
   }
 
-  const fetchPresence = useCallback(async () => {
-    setLoading(true);
+  const fetchPresence = useCallback(async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
     try {
-      const res = await fetch("/api/presence");
+      const res = await fetch("/api/presence", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.users)) {
@@ -64,27 +65,37 @@ export default function OnlineUsersMenu({
     } catch {
       // silent fail
     } finally {
-      setLoading(false);
+      if (showSpinner) setLoading(false);
     }
   }, []);
 
-  // Initial fetch + lightweight heartbeat every 90s when tab is visible
+  // Initial fetch + live refresh & heartbeat every 60s when tab is visible, plus on tab refocus
   useEffect(() => {
-    fetchPresence();
+    fetchPresence(false);
 
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
-        fetch("/api/presence", { method: "POST" }).catch(() => {});
+        fetchPresence(false);
       }
-    }, 90_000);
+    }, 60_000);
 
-    return () => clearInterval(interval);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        fetchPresence(false);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [fetchPresence]);
 
   // Refresh whenever menu is opened
   useEffect(() => {
     if (open) {
-      fetchPresence();
+      fetchPresence(true);
     }
   }, [open, fetchPresence]);
 
@@ -148,7 +159,7 @@ export default function OnlineUsersMenu({
             </div>
             <button
               type="button"
-              onClick={fetchPresence}
+              onClick={() => fetchPresence(true)}
               disabled={loading}
               className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 disabled:opacity-50"
               title="รีเฟรชสถานะ"
@@ -213,11 +224,20 @@ export default function OnlineUsersMenu({
                           >
                             {getRoleLabel(u.role, u.degreeLevel)}
                           </span>
-                          {u.lastLoginAt && (
-                            <span className="text-[10px] text-slate-400">
-                              Login: {formatRelativeThaiTime(u.lastLoginAt)}
-                            </span>
-                          )}
+                          {(() => {
+                            const latest = getLatestActivityTime(
+                              u.lastActiveAt,
+                              u.lastLoginAt
+                            );
+                            return latest ? (
+                              <span
+                                className="text-[10px] text-slate-400"
+                                title={formatThaiDateTime(latest)}
+                              >
+                                ล่าสุด: {formatRelativeThaiTime(latest)}
+                              </span>
+                            ) : null;
+                          })()}
                           {(u.loginCount ?? 0) > 0 && (
                             <span className="rounded bg-slate-100 px-1.5 py-0 text-[9px] font-semibold text-slate-600 tabular-nums">
                               สะสม {u.loginCount} ครั้ง
@@ -238,11 +258,14 @@ export default function OnlineUsersMenu({
             {recentUsers.length > 0 && (
               <div className="p-3 space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">
-                  บันทึกการเข้าสู่ระบบล่าสุด ({recentUsers.length})
+                  เข้าใช้งานล่าสุด ({recentUsers.length})
                 </p>
                 <div className="space-y-1">
                   {recentUsers.map((u) => {
-                    const lastTime = u.lastLoginAt || u.lastActiveAt;
+                    const lastTime = getLatestActivityTime(
+                      u.lastActiveAt,
+                      u.lastLoginAt
+                    );
                     return (
                       <div
                         key={u.id}

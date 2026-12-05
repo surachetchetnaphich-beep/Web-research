@@ -21,6 +21,7 @@ import {
   formatRelativeThaiTime,
   formatThaiDateTime,
   getDegreeMeta,
+  getLatestActivityTime,
   isUserOnline,
 } from "@/lib/thesis-utils";
 
@@ -298,7 +299,10 @@ export default function LoginActivitySummary({
                   const rank = RANK_STYLES[idx] || RANK_STYLES[2];
                   const online = isUserOnline(s.lastActiveAt);
                   const degreeMeta = getDegreeMeta(s.degreeLevel);
-                  const lastTime = s.lastActiveAt || s.lastLoginAt;
+                  const lastTime = getLatestActivityTime(
+                    s.lastActiveAt,
+                    s.lastLoginAt
+                  );
                   const isMe = s.id === user.id;
 
                   const inner = (
