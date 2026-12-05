@@ -27,6 +27,7 @@ import NotificationBell from "@/components/NotificationBell";
 import OnlineUsersMenu from "@/components/OnlineUsersMenu";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import GlobalSearchModal from "@/components/GlobalSearchModal";
+import ThemeToggle from "@/components/ThemeToggle";
 
 interface NavbarProps {
   user: AuthUser;
@@ -225,6 +226,7 @@ export default function Navbar({
 
               <OnlineUsersMenu currentUserId={user.id} />
               <NotificationBell userId={user.id} />
+              <ThemeToggle />
 
               {/* Consolidated Profile Dropdown (Account + Guide + Logout) */}
               <div ref={profileRef} className="relative">
@@ -340,6 +342,7 @@ export default function Navbar({
               </button>
               <OnlineUsersMenu currentUserId={user.id} />
               <NotificationBell userId={user.id} />
+              <ThemeToggle />
               <button
                 type="button"
                 onClick={() => setMobileOpen(!mobileOpen)}

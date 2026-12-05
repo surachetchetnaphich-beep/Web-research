@@ -92,7 +92,7 @@ export default function StudentReportPrintClient({
       </div>
 
       {/* Printable A4 Sheet */}
-      <article className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm print:shadow-none print:border-none print:p-4 space-y-6 text-slate-800">
+      <article className="print-paper-surface mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm print:shadow-none print:border-none print:p-4 space-y-6 text-slate-800">
         {/* Document Header */}
         <header className="border-b-2 border-slate-900 pb-4 flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">

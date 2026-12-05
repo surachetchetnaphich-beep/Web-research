@@ -25,14 +25,23 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('thesistrack-theme');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={`${notoSansThai.variable} ${inter.variable}`}>
-      <body className="font-sans min-h-screen bg-slate-50 text-slate-800">
+    <html
+      lang="th"
+      suppressHydrationWarning
+      className={`${notoSansThai.variable} ${inter.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="font-sans min-h-screen bg-slate-50 text-slate-800 transition-colors duration-200">
         {children}
       </body>
     </html>

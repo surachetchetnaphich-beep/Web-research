@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { SiteBranding } from "@/types/thesis";
 import { getAccentTheme } from "@/lib/branding-client";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function LoginClient({ branding }: { branding: SiteBranding }) {
   const router = useRouter();
@@ -51,7 +52,10 @@ export default function LoginClient({ branding }: { branding: SiteBranding }) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-slate-100 flex items-center justify-center p-4 sm:p-6">
+    <div className="relative min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/40 to-slate-100 flex items-center justify-center p-4 sm:p-6">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeToggle showLabel />
+      </div>
       <div className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center mb-7">

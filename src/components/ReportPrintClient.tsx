@@ -81,7 +81,7 @@ export default function ReportPrintClient({
       </div>
 
       {/* Printable A4 Sheet */}
-      <div className="mx-auto max-w-6xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm print:shadow-none print:border-none print:p-4">
+      <div className="print-paper-surface mx-auto max-w-6xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm print:shadow-none print:border-none print:p-4">
         {/* Report Header */}
         <header className="border-b-2 border-slate-800 pb-4 mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
