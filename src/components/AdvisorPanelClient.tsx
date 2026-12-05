@@ -98,8 +98,12 @@ export default function AdvisorPanelClient({
   initialTab,
 }: AdvisorPanelClientProps) {
   const isAdmin = currentUser.role === "ADMIN";
+  const isCoAdvisor = currentUser.role === "CO_ADVISOR";
+  const canManageRoster =
+    currentUser.role === "ADMIN" || currentUser.role === "ADVISOR";
 
   const computeInitialTab = (): TabKey => {
+    if (isCoAdvisor) return "progress";
     if (initialTab === "branding" && isAdmin) return "branding";
     if (initialTab === "users" && isAdmin) return "users";
     if (initialTab === "students") return "students";
@@ -700,25 +704,36 @@ export default function AdvisorPanelClient({
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
               isAdmin
                 ? "bg-purple-50 border-purple-200 text-purple-800"
+                : isCoAdvisor
+                ? "bg-teal-50 border-teal-200 text-teal-800"
                 : "bg-indigo-50 border-indigo-100 text-indigo-700"
             }`}
           >
             <Shield className="h-3.5 w-3.5" />
-            {isAdmin ? "System Admin Panel" : "Advisor Management Panel"}
+            {isAdmin
+              ? "System Admin Panel"
+              : isCoAdvisor
+              ? "Co-Advisor Progress Panel"
+              : "Advisor Management Panel"}
           </span>
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900">
             {isAdmin
               ? "แผงควบคุมผู้ดูแลระบบ (Admin)"
+              : isCoAdvisor
+              ? "อัปเดตความคืบหน้านักศึกษาในความดูแล (ที่ปรึกษาร่วม)"
               : "แผงจัดการสำหรับอาจารย์ที่ปรึกษาหลัก"}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             {isAdmin
               ? "สร้างบัญชีอาจารย์ที่ปรึกษาหลัก อาจารย์ที่ปรึกษาร่วม จัดการสิทธิ์ผู้ใช้ และดูแลข้อมูลนักศึกษาทั้งระบบ"
+              : isCoAdvisor
+              ? "ปรับเปอร์เซ็นต์ความคืบหน้าบทที่ 1–5 ติ๊กเกณฑ์สำเร็จการศึกษา กำหนดวันนัดหมาย และบันทึกการให้คำปรึกษาเฉพาะนักศึกษาที่คุณดูแล"
               : "ปรับเปอร์เซ็นต์ความคืบหน้าบทที่ 1–5 บันทึกการให้คำปรึกษา และจัดการข้อมูลนักศึกษาในกลุ่มวิจัย"}
           </p>
         </div>
 
         {/* Tab Switcher */}
+        {!isCoAdvisor && (
         <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
           <button
             type="button"
@@ -773,6 +788,7 @@ export default function AdvisorPanelClient({
             </>
           )}
         </div>
+        )}
       </div>
 
       {/* Global Toast */}
@@ -811,16 +827,20 @@ export default function AdvisorPanelClient({
           <aside className="lg:col-span-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900">
-                เลือกนักศึกษา ({theses.length} คน)
+                {isCoAdvisor
+                  ? `นักศึกษาในความดูแล (${theses.length} คน)`
+                  : `เลือกนักศึกษา (${theses.length} คน)`}
               </h2>
-              <button
-                type="button"
-                onClick={openAddStudentModal}
-                className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                เพิ่ม
-              </button>
+              {canManageRoster && (
+                <button
+                  type="button"
+                  onClick={openAddStudentModal}
+                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  เพิ่ม
+                </button>
+              )}
             </div>
 
             <div className="inline-flex w-full rounded-xl border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-semibold">
@@ -940,37 +960,43 @@ export default function AdvisorPanelClient({
             {!selectedThesis ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center space-y-3">
                 <p className="text-sm font-semibold text-slate-700">
-                  ยังไม่มีนักศึกษาในระบบ
+                  {isCoAdvisor
+                    ? "ยังไม่มีนักศึกษาที่ระบุคุณเป็นอาจารย์ที่ปรึกษาร่วม"
+                    : "ยังไม่มีนักศึกษาในระบบ"}
                 </p>
                 <p className="text-xs text-slate-500">
-                  กดปุ่มด้านล่างเพื่อเพิ่มนักศึกษาคนแรกเข้าสู่กลุ่มวิจัย
+                  {isCoAdvisor
+                    ? "กรุณาแจ้งอาจารย์ที่ปรึกษาหลักหรือผู้ดูแลระบบเพื่อระบุชื่อคุณเป็นอาจารย์ที่ปรึกษาร่วมของนักศึกษา"
+                    : "กดปุ่มด้านล่างเพื่อเพิ่มนักศึกษาคนแรกเข้าสู่กลุ่มวิจัย"}
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={openAddStudentModal}
-                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-                  >
-                    <Plus className="h-4 w-4" />
-                    เพิ่มนักศึกษาใหม่
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMilestoneModalDegree("MASTER")}
-                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
-                  >
-                    <Settings2 className="h-4 w-4" />
-                    กำหนดเกณฑ์จบ ป.โท
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMilestoneModalDegree("DOCTORAL")}
-                    className="inline-flex items-center gap-2 rounded-xl border border-fuchsia-300 bg-fuchsia-50 px-4 py-2 text-sm font-semibold text-fuchsia-800 hover:bg-fuchsia-100"
-                  >
-                    <Settings2 className="h-4 w-4" />
-                    กำหนดเกณฑ์จบ ป.เอก
-                  </button>
-                </div>
+                {canManageRoster && (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={openAddStudentModal}
+                      className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                    >
+                      <Plus className="h-4 w-4" />
+                      เพิ่มนักศึกษาใหม่
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMilestoneModalDegree("MASTER")}
+                      className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+                    >
+                      <Settings2 className="h-4 w-4" />
+                      กำหนดเกณฑ์จบ ป.โท
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMilestoneModalDegree("DOCTORAL")}
+                      className="inline-flex items-center gap-2 rounded-xl border border-fuchsia-300 bg-fuchsia-50 px-4 py-2 text-sm font-semibold text-fuchsia-800 hover:bg-fuchsia-100"
+                    >
+                      <Settings2 className="h-4 w-4" />
+                      กำหนดเกณฑ์จบ ป.เอก
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <>
@@ -1136,8 +1162,9 @@ export default function AdvisorPanelClient({
                       </label>
                       <select
                         value={advisorId}
+                        disabled={!canManageRoster}
                         onChange={(e) => setAdvisorId(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                       >
                         <option value="">-- ยังไม่ระบุ --</option>
                         {advisorsList.map((a) => (
@@ -1154,8 +1181,9 @@ export default function AdvisorPanelClient({
                       </label>
                       <select
                         value={coAdvisorId}
+                        disabled={!canManageRoster}
                         onChange={(e) => setCoAdvisorId(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                       >
                         <option value="">-- ยังไม่ระบุ --</option>
                         {coAdvisorsList.map((ca) => (
@@ -1185,18 +1213,20 @@ export default function AdvisorPanelClient({
                           }
                           /{activeMilestoneDefs.length}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMilestoneModalDegree(
-                              selectedThesis.degreeLevel || "MASTER"
-                            )
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100/60 transition-colors"
-                        >
-                          <Settings2 className="h-3.5 w-3.5" />
-                          กำหนดหัวข้อ ({getDegreeMeta(selectedThesis.degreeLevel).short})
-                        </button>
+                        {canManageRoster && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMilestoneModalDegree(
+                                selectedThesis.degreeLevel || "MASTER"
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100/60 transition-colors"
+                          >
+                            <Settings2 className="h-3.5 w-3.5" />
+                            กำหนดหัวข้อ ({getDegreeMeta(selectedThesis.degreeLevel).short})
+                          </button>
+                        )}
                       </div>
                     </div>
 

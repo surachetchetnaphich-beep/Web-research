@@ -87,6 +87,10 @@ export default function DashboardClient({
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
 
   const canManageProgress = user.role === "ADMIN" || user.role === "ADVISOR";
+  const canManageThesisItem = (t: ThesisItem) =>
+    canManageProgress ||
+    (user.role === "CO_ADVISOR" &&
+      (t.coAdvisorId === user.id || t.advisorId === user.id));
   const canExportReport = user.role !== "STUDENT";
   const isStudent = user.role === "STUDENT";
 
@@ -132,7 +136,9 @@ export default function DashboardClient({
       return initialTheses.filter((t) => t.advisorId === user.id).length;
     }
     if (user.role === "CO_ADVISOR") {
-      return initialTheses.filter((t) => t.coAdvisorId === user.id).length;
+      return initialTheses.filter(
+        (t) => t.coAdvisorId === user.id || t.advisorId === user.id
+      ).length;
     }
     return 0;
   }, [initialTheses, user.id, user.role]);
@@ -144,7 +150,7 @@ export default function DashboardClient({
         if (t.advisorId !== user.id) return false;
       }
       if (user.role === "CO_ADVISOR" && onlyMyAssigned) {
-        if (t.coAdvisorId !== user.id) return false;
+        if (t.coAdvisorId !== user.id && t.advisorId !== user.id) return false;
       }
       if (areaFilter !== "ALL" && t.researchArea !== areaFilter) return false;
       if (statusFilter === "INACTIVE_14") {
@@ -351,30 +357,39 @@ export default function DashboardClient({
           )}
 
           {user.role === "CO_ADVISOR" && (
-            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-              <button
-                type="button"
-                onClick={() => setOnlyMyAssigned(false)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  !onlyMyAssigned
-                    ? "bg-teal-600 text-white"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
+            <>
+              <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => setOnlyMyAssigned(false)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    !onlyMyAssigned
+                      ? "bg-teal-600 text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  นักศึกษาทั้งหมด ({initialTheses.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOnlyMyAssigned(true)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    onlyMyAssigned
+                      ? "bg-teal-600 text-white"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  เฉพาะที่ฉันดูแล ({myAssignedCount})
+                </button>
+              </div>
+              <Link
+                href="/advisor"
+                className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 transition-colors"
               >
-                นักศึกษาทั้งหมด ({initialTheses.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlyMyAssigned(true)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  onlyMyAssigned
-                    ? "bg-teal-600 text-white"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                เฉพาะที่ฉันดูแล ({myAssignedCount})
-              </button>
-            </div>
+                <SlidersHorizontal className="h-4 w-4" />
+                อัปเดตความคืบหน้า นศ. ในดูแล ({myAssignedCount})
+              </Link>
+            </>
           )}
         </div>
       </div>
@@ -976,7 +991,7 @@ export default function DashboardClient({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        {canManageProgress && (
+                        {canManageThesisItem(thesis) && (
                           <Link
                             href={`/advisor?student=${thesis.id}`}
                             className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
@@ -1121,7 +1136,7 @@ export default function DashboardClient({
                               >
                                 เปิดดู
                               </Link>
-                              {canManageProgress && (
+                              {canManageThesisItem(thesis) && (
                                 <Link
                                   href={`/advisor?student=${thesis.id}`}
                                   className="rounded-lg bg-indigo-600 px-2.5 py-1.5 font-semibold text-white hover:bg-indigo-700"

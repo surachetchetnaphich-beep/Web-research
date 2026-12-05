@@ -25,10 +25,17 @@ export default async function AdvisorPage(props: {
 }) {
   const session = await getCurrentUser();
   if (!session) redirect("/login");
-  if (session.role !== "ADMIN" && session.role !== "ADVISOR") redirect("/");
+  if (
+    session.role !== "ADMIN" &&
+    session.role !== "ADVISOR" &&
+    session.role !== "CO_ADVISOR"
+  ) {
+    redirect("/");
+  }
 
   const searchParams = await props.searchParams;
   const isAdmin = session.role === "ADMIN";
+  const isCoAdvisor = session.role === "CO_ADVISOR";
 
   const [dbUser, thesesRaw, advisorsRaw, coAdvisorsRaw, usersRaw, branding] =
     await Promise.all([
@@ -44,6 +51,11 @@ export default async function AdvisorPage(props: {
         },
       }),
       prisma.thesisProfile.findMany({
+        where: isCoAdvisor
+          ? {
+              OR: [{ coAdvisorId: session.id }, { advisorId: session.id }],
+            }
+          : undefined,
         include: {
           student: {
             select: {

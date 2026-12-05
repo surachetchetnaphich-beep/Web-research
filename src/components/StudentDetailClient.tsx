@@ -229,7 +229,12 @@ export default function StudentDetailClient({
   }
 
   const statusMeta = getStatusMeta(initialThesis.status);
-  const canManageProgress = user.role === "ADMIN" || user.role === "ADVISOR";
+  const canManageProgress =
+    user.role === "ADMIN" ||
+    user.role === "ADVISOR" ||
+    (user.role === "CO_ADVISOR" &&
+      (initialThesis.coAdvisorId === user.id ||
+        initialThesis.advisorId === user.id));
   const canComment =
     user.role === "ADMIN" ||
     user.role === "ADVISOR" ||

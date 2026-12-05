@@ -118,9 +118,17 @@ export default function Navbar({
     },
     {
       href: "/advisor",
-      label: user.role === "ADMIN" ? "ผู้ดูแลระบบ" : "จัดการนักศึกษา",
+      label:
+        user.role === "ADMIN"
+          ? "ผู้ดูแลระบบ"
+          : user.role === "CO_ADVISOR"
+          ? "อัปเดต นศ. ในดูแล"
+          : "จัดการนักศึกษา",
       icon: user.role === "ADMIN" ? Shield : SlidersHorizontal,
-      show: user.role === "ADMIN" || user.role === "ADVISOR",
+      show:
+        user.role === "ADMIN" ||
+        user.role === "ADVISOR" ||
+        user.role === "CO_ADVISOR",
     },
     {
       href: "/my-thesis",

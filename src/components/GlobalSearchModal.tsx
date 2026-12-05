@@ -87,13 +87,22 @@ export default function GlobalSearchModal({
         href: "/my-thesis",
         icon: BookOpen,
       });
-    } else if (userRole === "ADMIN" || userRole === "ADVISOR") {
+    } else if (
+      userRole === "ADMIN" ||
+      userRole === "ADVISOR" ||
+      userRole === "CO_ADVISOR"
+    ) {
       items.push({
         label:
           userRole === "ADMIN"
             ? "แผงควบคุมผู้ดูแลระบบ (Admin)"
+            : userRole === "CO_ADVISOR"
+            ? "อัปเดตความคืบหน้า นศ. ในความดูแล"
             : "จัดการนักศึกษา & ปรับความคืบหน้า",
-        desc: "เพิ่ม/แก้ไขนักศึกษา ป.โท/ป.เอก ปรับ % และเกณฑ์จบ",
+        desc:
+          userRole === "CO_ADVISOR"
+            ? "ปรับ % บทที่ 1–5 เกณฑ์จบ นัดหมาย และบันทึกการปรึกษา นศ. ในดูแล"
+            : "เพิ่ม/แก้ไขนักศึกษา ป.โท/ป.เอก ปรับ % และเกณฑ์จบ",
         href: "/advisor",
         icon: SlidersHorizontal,
       });

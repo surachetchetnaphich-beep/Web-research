@@ -298,13 +298,24 @@ export async function PATCH(
       });
     }
 
-    // Only ADMIN or ADVISOR can update thesis progress / management fields
-    if (!isAdvisorOrAdmin(session.role)) {
+    // ADMIN and ADVISOR can update any thesis; CO_ADVISOR can update progress for students under their supervision
+    const isSupervisedCoAdvisor =
+      session.role === "CO_ADVISOR" &&
+      (existing.coAdvisorId === session.id || existing.advisorId === session.id);
+
+    if (!isAdvisorOrAdmin(session.role) && !isSupervisedCoAdvisor) {
       return NextResponse.json(
-        { error: "คุณไม่มีสิทธิ์แก้ไขข้อมูลความคืบหน้าวิทยานิพนธ์" },
+        {
+          error:
+            session.role === "CO_ADVISOR"
+              ? "คุณสามารถอัปเดตความคืบหน้าได้เฉพาะนักศึกษาที่อยู่ในการดูแลของตนเองเท่านั้น"
+              : "คุณไม่มีสิทธิ์แก้ไขข้อมูลความคืบหน้าวิทยานิพนธ์",
+        },
         { status: 403 }
       );
     }
+
+    const canManageAccountFields = isAdvisorOrAdmin(session.role);
 
     const nextChapters = {
       chapter1:
@@ -383,38 +394,40 @@ export async function PATCH(
         passwordHash?: string;
       } = {};
 
-      if (body.degreeLevel === "MASTER" || body.degreeLevel === "DOCTORAL") {
-        userUpdateData.degreeLevel = body.degreeLevel;
-      }
-
-      if (typeof body.name === "string" && body.name.trim()) {
-        userUpdateData.name = body.name.trim();
-      }
-      if (
-        typeof body.email === "string" &&
-        body.email.trim().toLowerCase() !== existing.student.email
-      ) {
-        const normalizedEmail = body.email.trim().toLowerCase();
-        const duplicate = await tx.user.findUnique({
-          where: { email: normalizedEmail },
-        });
-        if (duplicate) {
-          throw new Error("DUPLICATE_EMAIL");
+      if (canManageAccountFields) {
+        if (body.degreeLevel === "MASTER" || body.degreeLevel === "DOCTORAL") {
+          userUpdateData.degreeLevel = body.degreeLevel;
         }
-        userUpdateData.email = normalizedEmail;
-      }
-      if (body.studentCode !== undefined) {
-        userUpdateData.studentCode = String(body.studentCode || "").trim() || null;
-      }
-      if (typeof body.newPassword === "string" && body.newPassword.trim().length >= 6) {
-        userUpdateData.passwordHash = await bcrypt.hash(body.newPassword.trim(), 10);
-      }
 
-      if (Object.keys(userUpdateData).length > 0) {
-        await tx.user.update({
-          where: { id: existing.studentId },
-          data: userUpdateData,
-        });
+        if (typeof body.name === "string" && body.name.trim()) {
+          userUpdateData.name = body.name.trim();
+        }
+        if (
+          typeof body.email === "string" &&
+          body.email.trim().toLowerCase() !== existing.student.email
+        ) {
+          const normalizedEmail = body.email.trim().toLowerCase();
+          const duplicate = await tx.user.findUnique({
+            where: { email: normalizedEmail },
+          });
+          if (duplicate) {
+            throw new Error("DUPLICATE_EMAIL");
+          }
+          userUpdateData.email = normalizedEmail;
+        }
+        if (body.studentCode !== undefined) {
+          userUpdateData.studentCode = String(body.studentCode || "").trim() || null;
+        }
+        if (typeof body.newPassword === "string" && body.newPassword.trim().length >= 6) {
+          userUpdateData.passwordHash = await bcrypt.hash(body.newPassword.trim(), 10);
+        }
+
+        if (Object.keys(userUpdateData).length > 0) {
+          await tx.user.update({
+            where: { id: existing.studentId },
+            data: userUpdateData,
+          });
+        }
       }
 
       const thesis = await tx.thesisProfile.update({
@@ -422,7 +435,8 @@ export async function PATCH(
         data: {
           ...nextChapters,
           degreeLevel:
-            body.degreeLevel === "MASTER" || body.degreeLevel === "DOCTORAL"
+            canManageAccountFields &&
+            (body.degreeLevel === "MASTER" || body.degreeLevel === "DOCTORAL")
               ? body.degreeLevel
               : existing.degreeLevel,
           titleTh:
@@ -498,11 +512,11 @@ export async function PATCH(
           status:
             typeof body.status === "string" ? body.status : existing.status,
           advisorId:
-            body.advisorId !== undefined
+            canManageAccountFields && body.advisorId !== undefined
               ? body.advisorId || null
               : existing.advisorId,
           coAdvisorId:
-            body.coAdvisorId !== undefined
+            canManageAccountFields && body.coAdvisorId !== undefined
               ? body.coAdvisorId || null
               : existing.coAdvisorId,
           lastAdvisorUpdate: now,

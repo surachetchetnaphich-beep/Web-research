@@ -14,6 +14,11 @@ export async function PATCH(
   const { noteId } = await context.params;
   const existing = await prisma.meetingNote.findUnique({
     where: { id: noteId },
+    include: {
+      thesis: {
+        select: { advisorId: true, coAdvisorId: true },
+      },
+    },
   });
   if (!existing) {
     return NextResponse.json(
@@ -22,7 +27,16 @@ export async function PATCH(
     );
   }
 
-  if (!isAdvisorOrAdmin(session.role) && existing.authorId !== session.id) {
+  const isSupervisedCoAdvisor =
+    session.role === "CO_ADVISOR" &&
+    (existing.thesis.coAdvisorId === session.id ||
+      existing.thesis.advisorId === session.id);
+
+  if (
+    !isAdvisorOrAdmin(session.role) &&
+    !isSupervisedCoAdvisor &&
+    existing.authorId !== session.id
+  ) {
     return NextResponse.json(
       { error: "คุณไม่มีสิทธิ์แก้ไขบันทึกการให้คำปรึกษานี้" },
       { status: 403 }
@@ -85,6 +99,11 @@ export async function DELETE(
   const { noteId } = await context.params;
   const existing = await prisma.meetingNote.findUnique({
     where: { id: noteId },
+    include: {
+      thesis: {
+        select: { advisorId: true, coAdvisorId: true },
+      },
+    },
   });
   if (!existing) {
     return NextResponse.json(
@@ -93,7 +112,16 @@ export async function DELETE(
     );
   }
 
-  if (!isAdvisorOrAdmin(session.role) && existing.authorId !== session.id) {
+  const isSupervisedCoAdvisor =
+    session.role === "CO_ADVISOR" &&
+    (existing.thesis.coAdvisorId === session.id ||
+      existing.thesis.advisorId === session.id);
+
+  if (
+    !isAdvisorOrAdmin(session.role) &&
+    !isSupervisedCoAdvisor &&
+    existing.authorId !== session.id
+  ) {
     return NextResponse.json(
       { error: "คุณไม่มีสิทธิ์ลบบันทึกการให้คำปรึกษานี้" },
       { status: 403 }
