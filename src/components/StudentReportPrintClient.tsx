@@ -246,6 +246,8 @@ export default function StudentReportPrintClient({
               {CHAPTER_LABELS.map((ch) => {
                 const val = thesis[ch.key];
                 const noteText = (thesis.chapterNotes?.[ch.key] || "").trim();
+                const linkItem = thesis.chapterLinks?.[ch.key];
+                const linkUrl = linkItem?.url || null;
                 return (
                   <div key={ch.key} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
@@ -263,6 +265,12 @@ export default function StudentReportPrintClient({
                     {noteText && (
                       <p className="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 text-[11px] text-slate-700 leading-relaxed whitespace-pre-line">
                         {noteText}
+                      </p>
+                    )}
+                    {linkUrl && (
+                      <p className="text-[11px] text-indigo-700 break-all">
+                        • ลิงก์เอกสาร{linkItem?.label ? ` (${linkItem.label})` : ""}:{" "}
+                        {linkUrl}
                       </p>
                     )}
                   </div>

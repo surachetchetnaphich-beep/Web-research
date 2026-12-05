@@ -4,14 +4,17 @@ import { getCurrentUser, isAdvisorOrAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
 import {
+  applyChapterLinksPrivacy,
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   clampPercentage,
   extractMilestoneState,
   extractThesisAdvisors,
+  mergeChapterLinks,
   mergeChapterNotes,
   normalizeAdvisorIdLists,
   normalizeSafeHttpUrl,
+  parseChapterLinks,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 
@@ -146,6 +149,12 @@ export async function GET(
       coAdvisors: adv.coAdvisors,
       milestoneState: extractMilestoneState(thesis),
       chapterNotes: parseChapterNotes(thesis.chapterNotes),
+      chapterLinks: applyChapterLinksPrivacy(
+        thesis.chapterLinks,
+        thesis.studentId,
+        session,
+        settings.allowPeerLinkSharing
+      ),
       averageProgress: calculateAverageProgress(thesis),
     },
   });
@@ -244,6 +253,21 @@ export async function PATCH(
         );
       }
 
+      let nextChapterLinksRaw = existing.chapterLinks;
+      if (body.chapterLinks !== undefined) {
+        const mergedLinks = mergeChapterLinks(
+          existing.chapterLinks,
+          body.chapterLinks
+        );
+        if (mergedLinks.error) {
+          return NextResponse.json(
+            { error: mergedLinks.error },
+            { status: 400 }
+          );
+        }
+        nextChapterLinksRaw = JSON.stringify(mergedLinks.links);
+      }
+
       const updated = await prisma.$transaction(async (tx) => {
         if (typeof body.name === "string" && body.name.trim()) {
           await tx.user.update({
@@ -285,6 +309,7 @@ export async function PATCH(
                     mergeChapterNotes(existing.chapterNotes, body.chapterNotes)
                   )
                 : existing.chapterNotes,
+            chapterLinks: nextChapterLinksRaw,
             manuscriptUrl: manuscript.url,
             slidesUrl: slides.url,
             repositoryUrl: repository.url,
@@ -348,6 +373,7 @@ export async function PATCH(
           coAdvisors: stAdv.coAdvisors,
           milestoneState: extractMilestoneState(updated),
           chapterNotes: parseChapterNotes(updated.chapterNotes),
+          chapterLinks: parseChapterLinks(updated.chapterLinks),
           averageProgress: calculateAverageProgress(updated),
         },
       });
@@ -729,6 +755,12 @@ export async function PATCH(
         coAdvisors: updatedAdv.coAdvisors,
         milestoneState: extractMilestoneState(updated),
         chapterNotes: parseChapterNotes(updated.chapterNotes),
+        chapterLinks: applyChapterLinksPrivacy(
+          updated.chapterLinks,
+          updated.studentId,
+          session,
+          true
+        ),
         averageProgress: calculateAverageProgress(updated),
       },
     });

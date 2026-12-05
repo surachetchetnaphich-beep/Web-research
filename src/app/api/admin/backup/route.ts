@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import {
   calculateAverageProgress,
   extractMilestoneState,
+  parseChapterLinks,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 
@@ -102,6 +103,7 @@ export async function GET() {
         averageProgress: calculateAverageProgress(t),
         milestoneState: extractMilestoneState(t),
         chapterNotes: parseChapterNotes(t.chapterNotes),
+        chapterLinks: parseChapterLinks(t.chapterLinks),
       })),
       thesisAdvisors,
       meetingNotes,

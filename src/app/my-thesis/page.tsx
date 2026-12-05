@@ -7,6 +7,7 @@ import {
   extractMilestoneState,
   extractThesisAdvisors,
   getMilestonesForDegree,
+  parseChapterLinks,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 import Navbar from "@/components/Navbar";
@@ -113,6 +114,7 @@ export default async function MyThesisPage() {
       : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(dbUser.thesis),
     chapterNotes: parseChapterNotes(dbUser.thesis.chapterNotes),
+    chapterLinks: parseChapterLinks(dbUser.thesis.chapterLinks),
     nextMeetingAt: dbUser.thesis.nextMeetingAt
       ? dbUser.thesis.nextMeetingAt.toISOString()
       : null,

@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
 import {
+  applyChapterLinksPrivacy,
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   extractMilestoneState,
@@ -253,6 +254,12 @@ export default async function HomePage() {
       },
       milestoneState: extractMilestoneState(t),
       chapterNotes: parseChapterNotes(t.chapterNotes),
+      chapterLinks: applyChapterLinksPrivacy(
+        t.chapterLinks,
+        t.studentId,
+        user,
+        branding.allowPeerLinkSharing
+      ),
       nextMeetingAt: t.nextMeetingAt ? t.nextMeetingAt.toISOString() : null,
       nextMeetingType: (t.nextMeetingType as MeetingType | null) ?? null,
       averageProgress: calculateAverageProgress(t),

@@ -4,6 +4,7 @@ import { getCurrentUser, isAdvisorOrAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
 import {
+  applyChapterLinksPrivacy,
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   clampPercentage,
@@ -11,6 +12,7 @@ import {
   extractThesisAdvisors,
   normalizeAdvisorIdLists,
   normalizeSafeHttpUrl,
+  parseChapterLinks,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 
@@ -125,6 +127,12 @@ export async function GET(request: NextRequest) {
       coAdvisors: adv.coAdvisors,
       milestoneState: extractMilestoneState(t),
       chapterNotes: parseChapterNotes(t.chapterNotes),
+      chapterLinks: applyChapterLinksPrivacy(
+        t.chapterLinks,
+        t.studentId,
+        session,
+        settings.allowPeerLinkSharing
+      ),
       averageProgress: calculateAverageProgress(t),
     };
   });
@@ -345,6 +353,7 @@ export async function POST(request: NextRequest) {
           coAdvisors: createdAdv.coAdvisors,
           milestoneState: extractMilestoneState(created),
           chapterNotes: parseChapterNotes(created.chapterNotes),
+          chapterLinks: parseChapterLinks(created.chapterLinks),
           averageProgress: calculateAverageProgress(created),
         },
       },

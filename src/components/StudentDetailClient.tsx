@@ -569,7 +569,9 @@ export default function StudentDetailClient({
               thesisId={initialThesis.id}
               progress={initialThesis}
               initialChapterNotes={initialThesis.chapterNotes}
+              initialChapterLinks={initialThesis.chapterLinks}
               editable={isOwnerStudent || canManageProgress}
+              canEditLinks={isOwnerStudent}
               detailed
             />
           </section>

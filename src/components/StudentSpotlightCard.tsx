@@ -172,7 +172,9 @@ export default function StudentSpotlightCard({
             thesisId={thesis.id}
             progress={thesis}
             initialChapterNotes={thesis.chapterNotes}
+            initialChapterLinks={thesis.chapterLinks}
             editable
+            canEditLinks
           />
         </div>
 

@@ -153,7 +153,9 @@ export default function MyThesisClient({
           thesisId={initialThesis.id}
           progress={initialThesis}
           initialChapterNotes={initialThesis.chapterNotes}
+          initialChapterLinks={initialThesis.chapterLinks}
           editable
+          canEditLinks
         />
 
         <div className="pt-2 border-t border-slate-100">

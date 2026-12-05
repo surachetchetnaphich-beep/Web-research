@@ -105,6 +105,17 @@ export type ChapterKey =
 
 export type ChapterNotes = Record<ChapterKey, string>;
 
+export type ChapterLinkVisibility = "PRIVATE" | "ADVISORS" | "PEERS";
+
+export interface ChapterLinkItem {
+  url: string | null;
+  label: string;
+  visibility: ChapterLinkVisibility;
+  hiddenByPrivacy?: boolean;
+}
+
+export type ChapterLinks = Record<ChapterKey, ChapterLinkItem>;
+
 export interface ThesisMilestones {
   milestoneProposal: boolean;
   milestoneIrb: boolean;
@@ -138,6 +149,7 @@ export interface ThesisItem extends ThesisMilestones {
   chapter4: number;
   chapter5: number;
   chapterNotes?: ChapterNotes;
+  chapterLinks?: ChapterLinks;
   averageProgress: number;
   nextAction: string;
   nextMeetingAt?: string | null;

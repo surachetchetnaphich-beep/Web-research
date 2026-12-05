@@ -58,6 +58,167 @@ export function mergeChapterNotes(
   return merged;
 }
 
+export type ChapterLinkVisibility = "PRIVATE" | "ADVISORS" | "PEERS";
+
+export interface ChapterLinkItem {
+  url: string | null;
+  label: string;
+  visibility: ChapterLinkVisibility;
+  hiddenByPrivacy?: boolean;
+}
+
+export type ChapterLinks = Record<ChapterKey, ChapterLinkItem>;
+
+export function createEmptyChapterLink(): ChapterLinkItem {
+  return { url: null, label: "", visibility: "PRIVATE" };
+}
+
+export function createEmptyChapterLinks(): ChapterLinks {
+  return {
+    chapter1: createEmptyChapterLink(),
+    chapter2: createEmptyChapterLink(),
+    chapter3: createEmptyChapterLink(),
+    chapter4: createEmptyChapterLink(),
+    chapter5: createEmptyChapterLink(),
+  };
+}
+
+function normalizeVisibility(raw: unknown): ChapterLinkVisibility {
+  if (raw === "ADVISORS" || raw === "PEERS" || raw === "PRIVATE") {
+    return raw;
+  }
+  return "PRIVATE";
+}
+
+export function parseChapterLinks(raw?: string | null): ChapterLinks {
+  const result = createEmptyChapterLinks();
+  if (!raw || typeof raw !== "string") return result;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      for (const key of CHAPTER_KEYS) {
+        const entry = (parsed as Record<string, unknown>)[key];
+        if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+          const obj = entry as Record<string, unknown>;
+          const urlVal =
+            typeof obj.url === "string" && obj.url.trim() ? obj.url.trim() : null;
+          const labelVal =
+            typeof obj.label === "string" ? obj.label.trim().slice(0, 120) : "";
+          result[key] = {
+            url: urlVal,
+            label: labelVal,
+            visibility: normalizeVisibility(obj.visibility),
+          };
+        }
+      }
+    }
+  } catch {
+    // ignore malformed JSON
+  }
+  return result;
+}
+
+export function mergeChapterLinks(
+  existingRaw: string | null | undefined,
+  patch: unknown
+): { links: ChapterLinks; error?: string } {
+  const merged = parseChapterLinks(existingRaw);
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
+    return { links: merged };
+  }
+
+  for (const key of CHAPTER_KEYS) {
+    const rawEntry = (patch as Record<string, unknown>)[key];
+    if (!rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry)) {
+      continue;
+    }
+    const obj = rawEntry as Record<string, unknown>;
+    const current = merged[key];
+
+    let nextUrl = current.url;
+    if ("url" in obj) {
+      const normalized = normalizeSafeHttpUrl(obj.url);
+      if (normalized.error) {
+        return { links: merged, error: normalized.error };
+      }
+      nextUrl = normalized.url;
+    }
+
+    const nextLabel =
+      "label" in obj
+        ? String(obj.label || "").trim().slice(0, 120)
+        : current.label;
+    const nextVisibility =
+      "visibility" in obj
+        ? normalizeVisibility(obj.visibility)
+        : current.visibility;
+
+    merged[key] = {
+      url: nextUrl,
+      label: nextUrl ? nextLabel : "",
+      visibility: nextVisibility,
+    };
+  }
+
+  return { links: merged };
+}
+
+export function applyChapterLinksPrivacy(
+  rawOrParsed: string | ChapterLinks | null | undefined,
+  thesisStudentId: string,
+  viewer: { id: string; role: string },
+  allowPeerLinkSharing: boolean
+): ChapterLinks {
+  const parsed: ChapterLinks =
+    typeof rawOrParsed === "string" || !rawOrParsed
+      ? parseChapterLinks(rawOrParsed)
+      : rawOrParsed;
+
+  const isOwner = viewer.id === thesisStudentId;
+  if (isOwner) return parsed;
+
+  const isFacultyOrAdmin = viewer.role !== "STUDENT";
+  const result = createEmptyChapterLinks();
+
+  for (const key of CHAPTER_KEYS) {
+    const item = parsed[key] || createEmptyChapterLink();
+    if (!item.url) {
+      result[key] = {
+        url: null,
+        label: "",
+        visibility: item.visibility,
+        hiddenByPrivacy: false,
+      };
+      continue;
+    }
+
+    const canView =
+      (isFacultyOrAdmin &&
+        (item.visibility === "ADVISORS" || item.visibility === "PEERS")) ||
+      (!isFacultyOrAdmin &&
+        item.visibility === "PEERS" &&
+        allowPeerLinkSharing);
+
+    if (canView) {
+      result[key] = {
+        url: item.url,
+        label: item.label,
+        visibility: item.visibility,
+        hiddenByPrivacy: false,
+      };
+    } else {
+      result[key] = {
+        url: null,
+        label: "",
+        visibility: item.visibility,
+        hiddenByPrivacy: true,
+      };
+    }
+  }
+
+  return result;
+}
+
 export interface ChapterProgress {
   chapter1: number;
   chapter2: number;

@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
 import {
+  applyChapterLinksPrivacy,
   applyPeerLinkPrivacy,
   calculateAverageProgress,
   extractMilestoneState,
@@ -150,6 +151,12 @@ export default async function StudentDetailPage(props: {
       : "MASTER") as DegreeLevel,
     milestoneState: extractMilestoneState(thesisRaw),
     chapterNotes: parseChapterNotes(thesisRaw.chapterNotes),
+    chapterLinks: applyChapterLinksPrivacy(
+      thesisRaw.chapterLinks,
+      thesisRaw.studentId,
+      user,
+      branding.allowPeerLinkSharing
+    ),
     nextMeetingAt: thesisRaw.nextMeetingAt
       ? thesisRaw.nextMeetingAt.toISOString()
       : null,
