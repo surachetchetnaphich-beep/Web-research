@@ -25,8 +25,8 @@ export const FEEDBACK_CATEGORIES: Record<
     badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
   },
   COMPLAINT: {
-    label: "ข้อร้องเรียน / ประเด็นละเอียดอ่อนอื่นๆ",
-    short: "ข้อร้องเรียน",
+    label: "ประเด็นละเอียดอ่อน / ข้อเสนอแนะอื่นๆ",
+    short: "ข้อเสนอแนะอื่นๆ",
     badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
   },
   GENERAL: {

@@ -299,7 +299,7 @@ export default function Navbar({
                       >
                         <MessageSquareHeart className="h-4 w-4 text-slate-500" />
                         {user.role === "ADMIN"
-                          ? "ผลประเมิน & ข้อร้องเรียน (Admin)"
+                          ? "ผลประเมิน & ปัญหาวิจัย (ผู้ดูแลหลักสูตร)"
                           : "ประเมินระบบ & แจ้งปัญหาวิจัย"}
                       </Link>
                     </div>
@@ -415,7 +415,7 @@ export default function Navbar({
               >
                 <MessageSquareHeart className="h-4 w-4" />
                 {user.role === "ADMIN"
-                  ? "ผลประเมิน & ข้อร้องเรียน (Admin)"
+                  ? "ผลประเมิน & ปัญหาวิจัย (ผู้ดูแลหลักสูตร)"
                   : "ประเมินระบบ & แจ้งปัญหาวิจัย"}
               </Link>
 

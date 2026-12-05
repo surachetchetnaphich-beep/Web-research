@@ -14,7 +14,7 @@ export async function PATCH(
   }
   if (session.role !== "ADMIN") {
     return NextResponse.json(
-      { error: "เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถจัดการเรื่องร้องเรียนและผลประเมินได้" },
+      { error: "เฉพาะผู้ดูแลหลักสูตรเท่านั้นที่สามารถจัดการรายการแจ้งปัญหาและผลประเมินได้" },
       { status: 403 }
     );
   }

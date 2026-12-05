@@ -157,8 +157,8 @@ export default function FeedbackClient({
       setEvalMessage("");
       setSuccessMsg(
         evalAnonymous
-          ? "ขอบคุณสำหรับแบบประเมิน! บันทึกผลแบบไม่ระบุตัวตนส่งถึงผู้ดูแลระบบเรียบร้อยแล้ว"
-          : "ขอบคุณสำหรับแบบประเมิน! ส่งข้อมูลถึงผู้ดูแลระบบเรียบร้อยแล้ว"
+          ? "ขอบคุณสำหรับแบบประเมิน! บันทึกผลแบบไม่ระบุตัวตนส่งถึงผู้ดูแลหลักสูตรเรียบร้อยแล้ว"
+          : "ขอบคุณสำหรับแบบประเมิน! ส่งข้อมูลถึงผู้ดูแลหลักสูตรเรียบร้อยแล้ว"
       );
     } catch {
       setErrorMsg("เกิดข้อผิดพลาดในการเชื่อมต่อ");
@@ -197,8 +197,8 @@ export default function FeedbackClient({
       setIssueMessage("");
       setSuccessMsg(
         issueAnonymous
-          ? "ส่งเรื่องแจ้งปัญหา/ข้อร้องเรียนแบบไม่ระบุตัวตนถึงผู้ดูแลระบบ (Admin) เรียบร้อยแล้ว ข้อมูลของคุณจะถูกเก็บเป็นความลับ"
-          : "ส่งเรื่องแจ้งปัญหา/ข้อร้องเรียนถึงผู้ดูแลระบบ (Admin) เรียบร้อยแล้ว คุณสามารถติดตามสถานะและคำตอบกลับได้ด้านล่าง"
+          ? "ส่งเรื่องแจ้งปัญหาแบบไม่ระบุตัวตนถึงผู้ดูแลหลักสูตรเรียบร้อยแล้ว ข้อมูลของคุณจะถูกเก็บเป็นความลับ"
+          : "ส่งเรื่องแจ้งปัญหาถึงผู้ดูแลหลักสูตรเรียบร้อยแล้ว คุณสามารถติดตามสถานะและคำตอบกลับได้ด้านล่าง"
       );
     } catch {
       setErrorMsg("เกิดข้อผิดพลาดในการเชื่อมต่อ");
@@ -306,11 +306,11 @@ export default function FeedbackClient({
       "ดาว: ช่วยติดตามงาน",
       "ดาว: ภาพรวม",
       "สถานะ",
-      "การตอบกลับ Admin",
+      "การตอบกลับผู้ดูแลหลักสูตร",
     ];
     const rows = entries.map((e) => [
       formatThaiDateTime(e.createdAt),
-      e.type === "EVALUATION" ? "ประเมินระบบ" : "แจ้งปัญหา/ร้องเรียน",
+      e.type === "EVALUATION" ? "ประเมินระบบ" : "แจ้งปัญหาวิจัย",
       FEEDBACK_CATEGORIES[e.category]?.short || e.category,
       e.isAnonymous
         ? "ไม่ระบุตัวตน (Anonymous)"
@@ -354,13 +354,13 @@ export default function FeedbackClient({
           </Link>
           <h1 className="mt-1 text-xl sm:text-2xl font-bold text-slate-900">
             {isAdmin
-              ? "ศูนย์รับฟังผลประเมินระบบ & ข้อร้องเรียนวิจัย (Admin)"
-              : "ประเมินระบบ & แจ้งปัญหาการทำวิจัย / ข้อร้องเรียน"}
+              ? "ศูนย์รับฟังผลประเมินระบบ & ปัญหาการทำวิจัย (ผู้ดูแลหลักสูตร)"
+              : "ประเมินระบบ & แจ้งปัญหาการทำวิจัย"}
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-slate-500">
             {isAdmin
-              ? "ผลประเมินความพึงพอใจและข้อร้องเรียนทั้งหมดถูกเก็บเป็นความลับและแสดงเฉพาะผู้ดูแลระบบ (Admin) เท่านั้น"
-              : "ช่องทางปลอดภัยสำหรับประเมินระบบและสะท้อนปัญหาที่พบระหว่างทำวิจัย ส่งตรงถึงผู้ดูแลระบบ (Admin) เท่านั้น"}
+              ? "ผลประเมินความพึงพอใจและรายการแจ้งปัญหาทั้งหมดถูกเก็บเป็นความลับและแสดงเฉพาะผู้ดูแลหลักสูตรเท่านั้น"
+              : "ช่องทางปลอดภัยสำหรับประเมินระบบและสะท้อนปัญหาที่พบระหว่างทำวิจัย ส่งตรงถึงผู้ดูแลหลักสูตรเท่านั้น"}
           </p>
         </div>
 
@@ -443,7 +443,7 @@ export default function FeedbackClient({
               <div>
                 <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
                   <MessageSquareWarning className="h-4 w-4 text-rose-600" />
-                  กล่องรับแจ้งปัญหาวิจัย & ข้อร้องเรียน ({analytics.issueCount})
+                  กล่องรับแจ้งปัญหาการทำวิจัย ({analytics.issueCount})
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
                   เรื่องที่นักศึกษาและอาจารย์แจ้งเข้ามาเพื่อปรับปรุงหรือขอความช่วยเหลือ
@@ -480,7 +480,7 @@ export default function FeedbackClient({
               <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 px-3.5 py-2.5 text-[11px] text-indigo-900 flex items-start gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-600 mt-0.5" />
                 <span>
-                  ข้อมูลหน้านี้เป็นความลับเฉพาะ <strong>Admin</strong> เท่านั้น
+                  ข้อมูลหน้านี้เป็นความลับเฉพาะ <strong>ผู้ดูแลหลักสูตร</strong> เท่านั้น
                   รายการที่ผู้ส่งเลือก <em>ไม่ระบุตัวตน</em> จะไม่เก็บข้อมูลชื่อผู้ส่งในฐานข้อมูล
                 </span>
               </div>
@@ -493,7 +493,7 @@ export default function FeedbackClient({
               {(
                 [
                   { k: "ALL", l: `ทั้งหมด (${entries.length})` },
-                  { k: "ISSUE", l: `ปัญหา/ร้องเรียน (${analytics.issueCount})` },
+                  { k: "ISSUE", l: `แจ้งปัญหาวิจัย (${analytics.issueCount})` },
                   { k: "EVALUATION", l: `ประเมินระบบ (${analytics.evalCount})` },
                 ] as const
               ).map((t) => (
@@ -547,7 +547,7 @@ export default function FeedbackClient({
           {/* Entries List */}
           {filteredAdminEntries.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-              ยังไม่มีรายการผลประเมินหรือข้อร้องเรียนตามเงื่อนไขที่เลือก
+              ยังไม่มีรายการผลประเมินหรือแจ้งปัญหาตามเงื่อนไขที่เลือก
             </div>
           ) : (
             <div className="space-y-3.5">
@@ -680,7 +680,7 @@ export default function FeedbackClient({
                       <div className="pt-2 border-t border-slate-100 space-y-2">
                         <label className="block text-xs font-semibold text-slate-700">
                           {item.isAnonymous
-                            ? "บันทึกการดำเนินการภายใน (สำหรับ Admin — ผู้ส่งไม่ระบุตัวตนจึงไม่เห็นข้อความนี้)"
+                            ? "บันทึกการดำเนินการภายใน (สำหรับผู้ดูแลหลักสูตร — ผู้ส่งไม่ระบุตัวตนจึงไม่เห็นข้อความนี้)"
                             : "ข้อความตอบกลับผู้ส่ง (นักศึกษาจะเห็นคำตอบนี้ในหน้าประวัติเรื่องที่ส่ง)"}
                         </label>
                         <div className="flex flex-col sm:flex-row gap-2">
@@ -735,10 +735,10 @@ export default function FeedbackClient({
             </div>
             <div className="space-y-0.5 text-xs sm:text-sm text-indigo-950">
               <p className="font-bold">
-                ช่องทางปลอดภัยและเป็นความลับ (ส่งตรงถึง Admin เท่านั้น)
+                ช่องทางปลอดภัยและเป็นความลับ (ส่งตรงถึงผู้ดูแลหลักสูตรเท่านั้น)
               </p>
               <p className="text-xs text-indigo-900/80 leading-relaxed">
-                ข้อมูลประเมินและข้อร้องเรียนจะมองเห็นได้เฉพาะ <strong>ผู้ดูแลระบบ (Admin)</strong> เท่านั้น
+                ข้อมูลประเมินและเรื่องที่แจ้งจะมองเห็นได้เฉพาะ <strong>ผู้ดูแลหลักสูตร</strong> เท่านั้น
                 ไม่แสดงให้เพื่อนนักศึกษาหรืออาจารย์ท่านอื่นเห็น และคุณสามารถเลือกเปิดโหมด{" "}
                 <strong>ไม่ระบุตัวตน (Anonymous)</strong> ได้ตลอดเวลา
               </p>
@@ -761,7 +761,7 @@ export default function FeedbackClient({
               }`}
             >
               <MessageSquareWarning className="h-4 w-4" />
-              แจ้งปัญหาการทำวิจัย / ข้อร้องเรียน
+              แจ้งปัญหาการทำวิจัย
             </button>
             <button
               type="button"
@@ -802,7 +802,7 @@ export default function FeedbackClient({
             >
               <div>
                 <h2 className="text-base font-bold text-slate-900">
-                  แจ้งปัญหาที่พบระหว่างทำงานวิจัย หรือส่งข้อร้องเรียน
+                  แจ้งปัญหาที่พบระหว่างทำงานวิจัย หรือข้อเสนอแนะถึงหลักสูตร
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   บอกเล่าอุปสรรคในการทำวิจัย ปัญหาด้านข้อมูล/เครื่องมือ การประสานงาน หรือข้อเสนอแนะที่ต้องการความช่วยเหลือ
@@ -859,7 +859,7 @@ export default function FeedbackClient({
                   required
                   value={issueMessage}
                   onChange={(e) => setIssueMessage(e.target.value)}
-                  placeholder="อธิบายรายละเอียดสถานการณ์ อุปสรรค หรือสิ่งที่อยากให้ผู้ดูแลระบบ/หลักสูตรช่วยแก้ไข..."
+                  placeholder="อธิบายรายละเอียดสถานการณ์ อุปสรรค หรือสิ่งที่อยากให้ผู้ดูแลหลักสูตรช่วยแก้ไข..."
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                 />
               </div>
@@ -880,7 +880,7 @@ export default function FeedbackClient({
                   <p className="text-xs text-slate-500">
                     {issueAnonymous
                       ? "ระบบจะไม่บันทึกชื่อ อีเมล หรือรหัสนักศึกษาของคุณลงฐานข้อมูลเลย (ไม่สามารถติดตามสถานะตอบกลับรายบุคคลได้)"
-                      : "หากไม่ติ๊ก ชื่อของคุณจะแสดงเฉพาะต่อ Admin เพื่อใช้ติดตามแก้ไขและตอบกลับให้คุณเห็นสถานะด้านล่าง"}
+                      : "หากไม่ติ๊ก ชื่อของคุณจะแสดงเฉพาะต่อผู้ดูแลหลักสูตร เพื่อใช้ติดตามแก้ไขและตอบกลับให้คุณเห็นสถานะด้านล่าง"}
                   </p>
                 </div>
               </label>
@@ -894,7 +894,7 @@ export default function FeedbackClient({
                   className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50 transition-colors"
                 >
                   <Send className="h-4 w-4" />
-                  {submitting ? "กำลังส่งเรื่อง..." : "ส่งเรื่องถึงผู้ดูแลระบบ"}
+                  {submitting ? "กำลังส่งเรื่อง..." : "ส่งเรื่องถึงผู้ดูแลหลักสูตร"}
                 </button>
               </div>
             </form>
@@ -984,7 +984,7 @@ export default function FeedbackClient({
                 ประวัติเรื่องที่ฉันส่งแบบระบุตัวตน ({entries.length})
               </h2>
               <p className="text-xs text-slate-500">
-                ติดตามสถานะการดำเนินการและอ่านข้อความตอบกลับจากผู้ดูแลระบบ (รายการที่ส่งแบบไม่ระบุตัวตนจะไม่ปรากฏในประวัติส่วนตัวเพื่อความปลอดภัยสูงสุด)
+                ติดตามสถานะการดำเนินการและอ่านข้อความตอบกลับจากผู้ดูแลหลักสูตร (รายการที่ส่งแบบไม่ระบุตัวตนจะไม่ปรากฏในประวัติส่วนตัวเพื่อความปลอดภัยสูงสุด)
               </p>
             </div>
 
@@ -1049,7 +1049,7 @@ export default function FeedbackClient({
                       {item.adminReply && (
                         <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-1">
                           <p className="text-[11px] font-bold text-emerald-900">
-                            การตอบกลับจากผู้ดูแลระบบ (Admin):
+                            การตอบกลับจากผู้ดูแลหลักสูตร:
                           </p>
                           <p className="text-xs sm:text-sm text-emerald-950 whitespace-pre-line">
                             {item.adminReply}
