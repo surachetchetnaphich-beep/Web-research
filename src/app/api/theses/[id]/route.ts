@@ -527,11 +527,20 @@ export async function PATCH(
         typeof body.meetingNoteSummary === "string" &&
         body.meetingNoteSummary.trim().length > 0
       ) {
+        const parsedNoteDate =
+          body.meetingNoteDate &&
+          !Number.isNaN(new Date(body.meetingNoteDate).getTime())
+            ? new Date(body.meetingNoteDate)
+            : now;
+        const meetingNoteType =
+          body.meetingNoteType === "ONLINE" ? "ONLINE" : "IN_CLASS";
+
         await tx.meetingNote.create({
           data: {
             thesisId: thesis.id,
             authorId: session.id,
-            meetingDate: now,
+            meetingDate: parsedNoteDate,
+            meetingType: meetingNoteType,
             summary: body.meetingNoteSummary.trim(),
             nextAction: thesis.nextAction || null,
             snapshotAvg: newAvg,

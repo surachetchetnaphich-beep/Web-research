@@ -96,6 +96,9 @@ export default async function StudentReportPage(props: {
     updatedAt: thesisRaw.updatedAt.toISOString(),
     meetingNotes: thesisRaw.meetingNotes.map((mn) => ({
       ...mn,
+      meetingType: (mn.meetingType === "ONLINE"
+        ? "ONLINE"
+        : "IN_CLASS") as MeetingType,
       meetingDate: mn.meetingDate.toISOString(),
       createdAt: mn.createdAt.toISOString(),
     })),

@@ -159,6 +159,9 @@ export default async function AdvisorPage(props: {
     updatedAt: t.updatedAt.toISOString(),
     meetingNotes: t.meetingNotes.map((mn) => ({
       ...mn,
+      meetingType: (mn.meetingType === "ONLINE"
+        ? "ONLINE"
+        : "IN_CLASS") as MeetingType,
       meetingDate: mn.meetingDate.toISOString(),
       createdAt: mn.createdAt.toISOString(),
     })),

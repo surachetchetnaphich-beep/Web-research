@@ -85,6 +85,7 @@ model MeetingNote {
   thesisId    String
   authorId    String
   meetingDate DateTime @default(now())
+  meetingType String   @default("IN_CLASS") // IN_CLASS | ONLINE
   summary     String
   nextAction  String?
   snapshotAvg Int      @default(0)

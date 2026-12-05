@@ -325,32 +325,55 @@ export default function StudentReportPrintClient({
         <section className="space-y-4">
           {thesis.meetingNotes && thesis.meetingNotes.length > 0 && (
             <div className="space-y-2 break-inside-avoid">
-              <h2 className="text-sm font-bold text-slate-900 border-b border-slate-200 pb-1">
-                ประวัติการให้คำปรึกษาล่าสุด (Meeting Notes)
-              </h2>
+              <div className="flex items-center justify-between border-b border-slate-200 pb-1">
+                <h2 className="text-sm font-bold text-slate-900">
+                  บันทึกการเข้าพบอาจารย์และให้คำปรึกษา (เข้าพบแล้ว{" "}
+                  {thesis.meetingNotes.length} ครั้ง)
+                </h2>
+                <span className="text-[11px] font-medium text-slate-600">
+                  In-Class{" "}
+                  {
+                    thesis.meetingNotes.filter(
+                      (m) => m.meetingType !== "ONLINE"
+                    ).length
+                  }{" "}
+                  · Online{" "}
+                  {
+                    thesis.meetingNotes.filter(
+                      (m) => m.meetingType === "ONLINE"
+                    ).length
+                  }
+                </span>
+              </div>
               <div className="space-y-2">
-                {thesis.meetingNotes.slice(0, 5).map((mn) => (
-                  <div
-                    key={mn.id}
-                    className="rounded-lg border border-slate-200 p-3 text-xs space-y-1"
-                  >
-                    <div className="flex justify-between font-semibold text-slate-800">
-                      <span>
-                        {formatThaiDateTime(mn.meetingDate)} · โดย{" "}
-                        {mn.author.name}
-                      </span>
-                      <span>เฉลี่ย ณ วันนั้น: {mn.snapshotAvg}%</span>
-                    </div>
-                    <p className="text-slate-700 leading-relaxed">
-                      {mn.summary}
-                    </p>
-                    {mn.nextAction && (
-                      <p className="text-slate-600">
-                        <strong>เป้าหมายถัดไป:</strong> {mn.nextAction}
+                {thesis.meetingNotes.slice(0, 8).map((mn, idx) => {
+                  const sessionNo = (thesis.meetingNotes?.length ?? 0) - idx;
+                  const modeLabel =
+                    mn.meetingType === "ONLINE" ? "Online" : "In-Class";
+                  return (
+                    <div
+                      key={mn.id}
+                      className="rounded-lg border border-slate-200 p-3 text-xs space-y-1"
+                    >
+                      <div className="flex justify-between font-semibold text-slate-800">
+                        <span>
+                          ครั้งที่ {sessionNo} [{modeLabel}] ·{" "}
+                          {formatThaiDateTime(mn.meetingDate)} · โดย{" "}
+                          {mn.author.name}
+                        </span>
+                        <span>เฉลี่ย ณ วันนั้น: {mn.snapshotAvg}%</span>
+                      </div>
+                      <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+                        {mn.summary}
                       </p>
-                    )}
-                  </div>
-                ))}
+                      {mn.nextAction && (
+                        <p className="text-slate-600">
+                          <strong>เป้าหมายถัดไป:</strong> {mn.nextAction}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

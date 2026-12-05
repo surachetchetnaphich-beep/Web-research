@@ -220,6 +220,9 @@ export default function AdvisorPanelClient({
     selectedThesis?.coAdvisorId ?? ""
   );
   const [meetingNoteSummary, setMeetingNoteSummary] = useState("");
+  const [meetingNoteDate, setMeetingNoteDate] = useState("");
+  const [meetingNoteType, setMeetingNoteType] =
+    useState<MeetingType>("IN_CLASS");
   const [savingProgress, setSavingProgress] = useState(false);
 
   function selectStudentForProgress(t: ThesisItem) {
@@ -242,6 +245,8 @@ export default function AdvisorPanelClient({
     setAdvisorId(t.advisorId || "");
     setCoAdvisorId(t.coAdvisorId || "");
     setMeetingNoteSummary("");
+    setMeetingNoteDate("");
+    setMeetingNoteType("IN_CLASS");
   }
 
   const liveAverage = calculateAverageProgress(chapters);
@@ -292,6 +297,8 @@ export default function AdvisorPanelClient({
           advisorId: advisorId || null,
           coAdvisorId: coAdvisorId || null,
           meetingNoteSummary,
+          meetingNoteDate: fromLocalDateTimeInput(meetingNoteDate),
+          meetingNoteType,
         }),
       });
       const data = await res.json();
@@ -304,6 +311,8 @@ export default function AdvisorPanelClient({
         prev.map((item) => (item.id === data.thesis.id ? data.thesis : item))
       );
       setMeetingNoteSummary("");
+      setMeetingNoteDate("");
+      setMeetingNoteType("IN_CLASS");
       showToast(
         "success",
         `บันทึกความคืบหน้าของ ${data.thesis.student.name} เรียบร้อยแล้ว (${formatThaiDateTime(
@@ -594,6 +603,8 @@ export default function AdvisorPanelClient({
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editNoteSummary, setEditNoteSummary] = useState("");
   const [editNoteNextAction, setEditNoteNextAction] = useState("");
+  const [editNoteDate, setEditNoteDate] = useState("");
+  const [editNoteType, setEditNoteType] = useState<MeetingType>("IN_CLASS");
   const [savingNoteEdit, setSavingNoteEdit] = useState(false);
 
   async function handleSaveMeetingNoteEdit(e: FormEvent, thesisId: string) {
@@ -607,6 +618,8 @@ export default function AdvisorPanelClient({
         body: JSON.stringify({
           summary: editNoteSummary.trim(),
           nextAction: editNoteNextAction.trim(),
+          meetingDate: fromLocalDateTimeInput(editNoteDate),
+          meetingType: editNoteType,
         }),
       });
       const data = await res.json();
@@ -619,15 +632,19 @@ export default function AdvisorPanelClient({
           t.id === thesisId
             ? {
                 ...t,
-                meetingNotes: (t.meetingNotes || []).map((m) =>
-                  m.id === editingNoteId ? data.meetingNote : m
-                ),
+                meetingNotes: (t.meetingNotes || [])
+                  .map((m) => (m.id === editingNoteId ? data.meetingNote : m))
+                  .sort(
+                    (a, b) =>
+                      new Date(b.meetingDate).getTime() -
+                      new Date(a.meetingDate).getTime()
+                  ),
               }
             : t
         )
       );
       setEditingNoteId(null);
-      showToast("success", "บันทึกการแก้ไขประวัติการให้คำปรึกษาแล้ว");
+      showToast("success", "บันทึกการแก้ไขประวัติการเข้าพบแล้ว");
     } finally {
       setSavingNoteEdit(false);
     }
@@ -1401,18 +1418,70 @@ export default function AdvisorPanelClient({
                     />
                   </div>
 
-                  {/* Meeting Notes */}
-                  <div>
-                    <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 mb-1.5">
-                      <NotebookPen className="h-4 w-4 text-indigo-600" />
-                      บันทึกการให้คำปรึกษาครั้งนี้ (Meeting Notes — ไม่บังคับ)
-                    </label>
+                  {/* Meeting Notes / Consultation Attendance Log */}
+                  <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
+                        <NotebookPen className="h-4 w-4 text-indigo-600" />
+                        บันทึกการเข้าพบและให้คำปรึกษา (Meeting Log — ไม่บังคับ)
+                      </label>
+                      <span className="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 tabular-nums">
+                        เข้าพบสะสม {selectedThesis.meetingNotes?.length ?? 0} ครั้ง
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          วันและเวลาที่เข้าพบ (เว้นว่าง = วันนี้/เวลานี้, เลือกย้อนหลังได้)
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={meetingNoteDate}
+                          onChange={(e) => setMeetingNoteDate(e.target.value)}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          รูปแบบการเข้าพบ
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setMeetingNoteType("IN_CLASS")}
+                            className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                              meetingNoteType === "IN_CLASS"
+                                ? "border-emerald-500 bg-emerald-600 text-white shadow-sm"
+                                : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300"
+                            }`}
+                          >
+                            <Building2 className="h-3.5 w-3.5" />
+                            In-Class
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMeetingNoteType("ONLINE")}
+                            className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                              meetingNoteType === "ONLINE"
+                                ? "border-violet-500 bg-violet-600 text-white shadow-sm"
+                                : "border-slate-200 bg-white text-slate-700 hover:border-violet-300"
+                            }`}
+                          >
+                            <Video className="h-3.5 w-3.5" />
+                            Online
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
                     <textarea
                       rows={3}
                       value={meetingNoteSummary}
                       onChange={(e) => setMeetingNoteSummary(e.target.value)}
-                      placeholder="หากกรอกช่องนี้ ระบบจะบันทึกเป็นประวัติการให้คำปรึกษาพร้อมวันที่ เวลา และค่าเฉลี่ย % อัตโนมัติ..."
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                      placeholder="หากกรอกช่องนี้ ระบบจะนับเพิ่ม +1 ครั้งและบันทึกเป็นประวัติการเข้าพบพร้อมวันที่ รูปแบบ และค่าเฉลี่ย % อัตโนมัติ..."
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                     />
                   </div>
 
@@ -1435,28 +1504,67 @@ export default function AdvisorPanelClient({
 
                 {/* Past Meeting Notes */}
                 <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-                  <h3 className="text-sm font-bold text-slate-900 mb-3">
-                    ประวัติการให้คำปรึกษาของ {selectedThesis.student.name} (
-                    {selectedThesis.meetingNotes?.length ?? 0} ครั้ง)
-                  </h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      ประวัติการเข้าพบอาจารย์ของ {selectedThesis.student.name} (
+                      {selectedThesis.meetingNotes?.length ?? 0} ครั้ง)
+                    </h3>
+                    {(selectedThesis.meetingNotes?.length ?? 0) > 0 && (
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+                        <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-emerald-700">
+                          In-Class{" "}
+                          {
+                            (selectedThesis.meetingNotes || []).filter(
+                              (m) => m.meetingType !== "ONLINE"
+                            ).length
+                          }
+                        </span>
+                        <span className="rounded-full bg-violet-50 border border-violet-200 px-2 py-0.5 text-violet-700">
+                          Online{" "}
+                          {
+                            (selectedThesis.meetingNotes || []).filter(
+                              (m) => m.meetingType === "ONLINE"
+                            ).length
+                          }
+                        </span>
+                      </div>
+                    )}
+                  </div>
                   {!selectedThesis.meetingNotes ||
                   selectedThesis.meetingNotes.length === 0 ? (
                     <p className="text-xs text-slate-500 py-3">
-                      ยังไม่มีประวัติบันทึกการให้คำปรึกษา
+                      ยังไม่มีประวัติบันทึกการเข้าพบอาจารย์
                     </p>
                   ) : (
                     <div className="space-y-3">
-                      {selectedThesis.meetingNotes.map((mn) => {
+                      {selectedThesis.meetingNotes.map((mn, idx) => {
                         const isEditingNote = editingNoteId === mn.id;
+                        const sessionNo =
+                          (selectedThesis.meetingNotes?.length ?? 0) - idx;
+                        const isOnline = mn.meetingType === "ONLINE";
                         return (
                           <div
                             key={mn.id}
                             className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 space-y-1.5"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                              <span className="font-semibold text-indigo-700">
-                                {formatThaiDateTime(mn.meetingDate)}
-                              </span>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="rounded-md bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                                  ครั้งที่ {sessionNo}
+                                </span>
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                    isOnline
+                                      ? "border-violet-200 bg-violet-50 text-violet-700"
+                                      : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  }`}
+                                >
+                                  {isOnline ? "Online" : "In-Class"}
+                                </span>
+                                <span className="font-semibold text-indigo-700">
+                                  {formatThaiDateTime(mn.meetingDate)}
+                                </span>
+                              </div>
                               <div className="flex items-center gap-1.5">
                                 <span className="rounded-full bg-white border border-slate-200 px-2 py-0.5 font-semibold text-slate-700 tabular-nums">
                                   เฉลี่ย {mn.snapshotAvg}%
@@ -1469,6 +1577,14 @@ export default function AdvisorPanelClient({
                                       setEditNoteSummary(mn.summary);
                                       setEditNoteNextAction(
                                         mn.nextAction || ""
+                                      );
+                                      setEditNoteDate(
+                                        toLocalDateTimeInput(mn.meetingDate)
+                                      );
+                                      setEditNoteType(
+                                        mn.meetingType === "ONLINE"
+                                          ? "ONLINE"
+                                          : "IN_CLASS"
                                       );
                                     }}
                                     className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
@@ -1503,6 +1619,32 @@ export default function AdvisorPanelClient({
                                 }
                                 className="space-y-2 pt-1"
                               >
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  <input
+                                    type="datetime-local"
+                                    value={editNoteDate}
+                                    onChange={(e) =>
+                                      setEditNoteDate(e.target.value)
+                                    }
+                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+                                  />
+                                  <select
+                                    value={editNoteType}
+                                    onChange={(e) =>
+                                      setEditNoteType(
+                                        e.target.value as MeetingType
+                                      )
+                                    }
+                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none"
+                                  >
+                                    <option value="IN_CLASS">
+                                      In-Class (พบในห้องเรียน/ออนไซต์)
+                                    </option>
+                                    <option value="ONLINE">
+                                      Online (Zoom / Meet / Teams)
+                                    </option>
+                                  </select>
+                                </div>
                                 <textarea
                                   rows={2}
                                   required

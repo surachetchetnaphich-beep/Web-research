@@ -58,11 +58,23 @@ export async function PATCH(
         ? String(body.nextAction || "").trim() || null
         : existing.nextAction;
 
+    const meetingType =
+      body.meetingType === "ONLINE" || body.meetingType === "IN_CLASS"
+        ? body.meetingType
+        : existing.meetingType;
+
+    const meetingDate =
+      body.meetingDate && !Number.isNaN(new Date(body.meetingDate).getTime())
+        ? new Date(body.meetingDate)
+        : existing.meetingDate;
+
     const updated = await prisma.meetingNote.update({
       where: { id: noteId },
       data: {
         summary,
         nextAction,
+        meetingType,
+        meetingDate,
       },
       include: {
         author: {
@@ -74,6 +86,7 @@ export async function PATCH(
     return NextResponse.json({
       meetingNote: {
         ...updated,
+        meetingType: updated.meetingType === "ONLINE" ? "ONLINE" : "IN_CLASS",
         meetingDate: updated.meetingDate.toISOString(),
         createdAt: updated.createdAt.toISOString(),
       },

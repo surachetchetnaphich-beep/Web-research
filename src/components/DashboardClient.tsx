@@ -985,6 +985,10 @@ export default function DashboardClient({
                           อัปเดต: {formatThaiDateTime(thesis.lastAdvisorUpdate)}
                         </span>
                         <span className="inline-flex items-center gap-1">
+                          <CalendarClock className="h-3.5 w-3.5 text-indigo-500" />
+                          เข้าพบ {thesis._count?.meetingNotes ?? 0} ครั้ง
+                        </span>
+                        <span className="inline-flex items-center gap-1">
                           <MessageSquare className="h-3.5 w-3.5 text-slate-400" />
                           {thesis._count?.comments ?? 0} ข้อเสนอแนะ
                         </span>

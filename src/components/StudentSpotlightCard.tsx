@@ -217,13 +217,22 @@ export default function StudentSpotlightCard({
 
       {/* Quick Actions Footer */}
       <div className="pt-3 border-t border-indigo-100 flex flex-wrap items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-          <MessageSquare className="h-3.5 w-3.5 text-teal-600" />
-          ข้อเสนอแนะจากอาจารย์:{" "}
-          <strong className="text-slate-800">
-            {thesis._count?.comments ?? 0} รายการ
-          </strong>
-        </span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarClock className="h-3.5 w-3.5 text-indigo-600" />
+            เข้าพบอาจารย์แล้ว:{" "}
+            <strong className="text-slate-800 tabular-nums">
+              {thesis._count?.meetingNotes ?? 0} ครั้ง
+            </strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <MessageSquare className="h-3.5 w-3.5 text-teal-600" />
+            ข้อเสนอแนะจากอาจารย์:{" "}
+            <strong className="text-slate-800 tabular-nums">
+              {thesis._count?.comments ?? 0} รายการ
+            </strong>
+          </span>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link

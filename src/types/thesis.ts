@@ -59,6 +59,7 @@ export interface MeetingNoteItem {
   id: string;
   thesisId: string;
   meetingDate: string;
+  meetingType?: MeetingType | null;
   summary: string;
   nextAction?: string | null;
   snapshotAvg: number;
