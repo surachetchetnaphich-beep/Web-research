@@ -28,6 +28,7 @@ export async function GET() {
       comments,
       announcements,
       chatMessageCount,
+      feedbackEntries,
     ] = await Promise.all([
       prisma.siteSettings.findUnique({ where: { id: "default" } }),
       prisma.user.findMany({
@@ -60,6 +61,9 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
       }),
       prisma.chatMessage.count(),
+      prisma.feedbackEntry.findMany({
+        orderBy: { createdAt: "desc" },
+      }),
     ]);
 
     const now = new Date();
@@ -84,6 +88,7 @@ export async function GET() {
         totalComments: comments.length,
         totalAnnouncements: announcements.length,
         storedChatMessages: chatMessageCount,
+        totalFeedbackEntries: feedbackEntries.length,
       },
       siteSettings,
       users,
@@ -96,6 +101,7 @@ export async function GET() {
       meetingNotes,
       comments,
       announcements,
+      feedbackEntries,
     };
 
     return new NextResponse(JSON.stringify(payload, null, 2), {

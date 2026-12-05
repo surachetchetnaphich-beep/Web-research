@@ -30,6 +30,7 @@ model User {
   announcements    Announcement[]
   sentMessages     ChatMessage[]   @relation("SentChatMessages")
   receivedMessages ChatMessage[]   @relation("ReceivedChatMessages")
+  feedbackEntries  FeedbackEntry[] @relation("UserFeedbackEntries")
 }
 
 model ThesisProfile {
@@ -156,4 +157,30 @@ model ChatMessage {
   @@index([senderId, receiverId, createdAt])
   @@index([receiverId, readAt])
   @@index([createdAt])
+}
+
+model FeedbackEntry {
+  id              String    @id @default(cuid())
+  type            String    @default("ISSUE") // EVALUATION | ISSUE
+  category        String    @default("RESEARCH") // RESEARCH | COORDINATION | WELLBEING | SYSTEM_BUG | COMPLAINT | GENERAL
+  title           String    @default("")
+  message         String    @default("")
+  ratingUsability Int?      // 1-5 (EVALUATION)
+  ratingTracking  Int?      // 1-5 (EVALUATION)
+  ratingOverall   Int?      // 1-5 (EVALUATION)
+  isAnonymous     Boolean   @default(false)
+  authorId        String?   // null when isAnonymous = true for true DB-level anonymity
+  senderRole      String    @default("STUDENT")
+  degreeLevel     String?   // MASTER | DOCTORAL (optional metadata for cohort analytics)
+  status          String    @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED
+  adminReply      String?
+  repliedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  author User? @relation("UserFeedbackEntries", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([type, createdAt])
+  @@index([status, createdAt])
+  @@index([authorId, createdAt])
 }

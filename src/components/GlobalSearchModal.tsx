@@ -101,6 +101,18 @@ export default function GlobalSearchModal({
 
     items.push(
       {
+        label:
+          userRole === "ADMIN"
+            ? "ผลประเมินระบบ & กล่องข้อร้องเรียน (Admin)"
+            : "ประเมินระบบ & แจ้งปัญหาวิจัย / ข้อร้องเรียน",
+        desc:
+          userRole === "ADMIN"
+            ? "ดูคะแนนประเมิน 1–5 ดาวและจัดการข้อร้องเรียนทั้งหมด"
+            : "ส่งผลประเมินหรือแจ้งปัญหาถึง Admin (เลือกไม่ระบุตัวตนได้)",
+        href: "/feedback",
+        icon: MessageSquare,
+      },
+      {
         label: "คู่มือการใช้งานระบบ",
         desc: "ขั้นตอนการใช้งานสำหรับนักศึกษาพร้อมภาพประกอบ",
         href: "/guide",

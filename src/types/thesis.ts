@@ -252,3 +252,39 @@ export interface ChatMessageItem {
   readAt?: string | null;
   createdAt: string;
 }
+
+export type FeedbackType = "EVALUATION" | "ISSUE";
+export type FeedbackCategory =
+  | "RESEARCH"
+  | "COORDINATION"
+  | "WELLBEING"
+  | "SYSTEM_BUG"
+  | "COMPLAINT"
+  | "GENERAL";
+export type FeedbackStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
+
+export interface FeedbackEntryItem {
+  id: string;
+  type: FeedbackType;
+  category: FeedbackCategory;
+  title: string;
+  message: string;
+  ratingUsability?: number | null;
+  ratingTracking?: number | null;
+  ratingOverall?: number | null;
+  isAnonymous: boolean;
+  senderRole: string;
+  degreeLevel?: DegreeLevel | null;
+  status: FeedbackStatus;
+  adminReply?: string | null;
+  repliedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  author?: {
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    studentCode?: string | null;
+  } | null;
+}

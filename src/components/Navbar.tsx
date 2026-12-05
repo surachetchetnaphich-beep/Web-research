@@ -12,6 +12,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  MessageSquareHeart,
   Search,
   Settings,
   Shield,
@@ -286,6 +287,21 @@ export default function Navbar({
                         <HelpCircle className="h-4 w-4 text-slate-500" />
                         คู่มือการใช้งานระบบ
                       </Link>
+
+                      <Link
+                        href="/feedback"
+                        onClick={() => setProfileOpen(false)}
+                        className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                          pathname === "/feedback"
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        <MessageSquareHeart className="h-4 w-4 text-slate-500" />
+                        {user.role === "ADMIN"
+                          ? "ผลประเมิน & ข้อร้องเรียน (Admin)"
+                          : "ประเมินระบบ & แจ้งปัญหาวิจัย"}
+                      </Link>
                     </div>
 
                     <div className="border-t border-slate-100 p-1.5">
@@ -386,6 +402,21 @@ export default function Navbar({
               >
                 <HelpCircle className="h-4 w-4" />
                 คู่มือการใช้งานระบบ
+              </Link>
+
+              <Link
+                href="/feedback"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                  pathname === "/feedback"
+                    ? theme.activeNavClass
+                    : "text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                <MessageSquareHeart className="h-4 w-4" />
+                {user.role === "ADMIN"
+                  ? "ผลประเมิน & ข้อร้องเรียน (Admin)"
+                  : "ประเมินระบบ & แจ้งปัญหาวิจัย"}
               </Link>
 
               <Link
