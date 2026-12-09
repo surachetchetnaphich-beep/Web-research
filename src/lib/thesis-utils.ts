@@ -536,6 +536,109 @@ export function buildGoogleCalendarUrl(params: {
   return `https://calendar.google.com/calendar/render?${query.toString()}`;
 }
 
+function escapeIcsText(raw: string): string {
+  return raw
+    .replace(/\\/g, "\\\\")
+    .replace(/\r?\n/g, "\\n")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,");
+}
+
+export function buildMeetingIcsContent(params: {
+  studentName?: string;
+  titleTh?: string;
+  nextMeetingAt: string | Date;
+  nextMeetingType?: string | null;
+  nextMeetingLocation?: string | null;
+  nextAction?: string | null;
+}): string | null {
+  const start =
+    typeof params.nextMeetingAt === "string"
+      ? new Date(params.nextMeetingAt)
+      : params.nextMeetingAt;
+  if (Number.isNaN(start.getTime())) return null;
+
+  const end = new Date(start.getTime() + 60 * 60 * 1000); // 1 hour default
+  const fmtUtc = (d: Date) =>
+    d
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}Z$/, "Z");
+
+  const modeLabel = params.nextMeetingType === "ONLINE" ? "Online" : "In-Class";
+  const summary = params.studentName
+    ? `[ThesisTrack] นัดพบวิทยานิพนธ์ (${modeLabel}) - ${params.studentName}`
+    : `[ThesisTrack] นัดพบวิทยานิพนธ์ (${modeLabel})`;
+
+  const detailLines = [
+    params.titleTh ? `หัวข้อวิจัย: ${params.titleTh}` : "",
+    `รูปแบบ: ${modeLabel}`,
+    params.nextMeetingLocation
+      ? `สถานที่/ลิงก์: ${params.nextMeetingLocation}`
+      : "",
+    params.nextAction ? `สิ่งที่ต้องเตรียม: ${params.nextAction}` : "",
+  ].filter(Boolean);
+
+  const uid = `thesistrack-${start.getTime()}-${Math.random()
+    .toString(36)
+    .slice(2, 8)}@thesistrack`;
+
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//ThesisTrack//Graduate Thesis Meeting//TH",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${uid}`,
+    `DTSTAMP:${fmtUtc(new Date())}`,
+    `DTSTART:${fmtUtc(start)}`,
+    `DTEND:${fmtUtc(end)}`,
+    `SUMMARY:${escapeIcsText(summary)}`,
+    `DESCRIPTION:${escapeIcsText(detailLines.join("\n"))}`,
+    `LOCATION:${escapeIcsText(params.nextMeetingLocation || modeLabel)}`,
+    "BEGIN:VALARM",
+    "TRIGGER:-PT30M",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${escapeIcsText(`เตือนนัดพบอาจารย์ในอีก 30 นาที: ${summary}`)}`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+
+  return lines.join("\r\n");
+}
+
+export function downloadMeetingIcs(params: {
+  studentName?: string;
+  titleTh?: string;
+  nextMeetingAt: string | Date;
+  nextMeetingType?: string | null;
+  nextMeetingLocation?: string | null;
+  nextAction?: string | null;
+}): void {
+  const ics = buildMeetingIcsContent(params);
+  if (!ics || typeof window === "undefined") return;
+
+  const start =
+    typeof params.nextMeetingAt === "string"
+      ? new Date(params.nextMeetingAt)
+      : params.nextMeetingAt;
+  const datePart = Number.isNaN(start.getTime())
+    ? "meeting"
+    : start.toISOString().slice(0, 10);
+
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", `thesistrack-meeting-${datePart}.ics`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 export function getDaysSince(dateInput: string | Date): number {
   const dt = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
   if (Number.isNaN(dt.getTime())) return 0;

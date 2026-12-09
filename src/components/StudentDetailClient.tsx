@@ -49,6 +49,7 @@ import MeetingAppointmentBox from "@/components/MeetingBadge";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
 import MentorBadge from "@/components/MentorBadge";
+import ProgressTrendChart from "@/components/ProgressTrendChart";
 
 interface StudentDetailClientProps {
   user: AuthUser;
@@ -592,6 +593,13 @@ export default function StudentDetailClient({
               detailed
             />
           </section>
+
+          {/* Progress Trend Line Chart */}
+          <ProgressTrendChart
+            meetingNotes={meetingNotes}
+            currentAverage={initialThesis.averageProgress}
+            lastAdvisorUpdate={initialThesis.lastAdvisorUpdate}
+          />
 
           {/* Graduate Milestones */}
           <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">

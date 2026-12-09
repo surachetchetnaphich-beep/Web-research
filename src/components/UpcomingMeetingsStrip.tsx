@@ -5,6 +5,7 @@ import {
   Building2,
   CalendarClock,
   CalendarPlus,
+  Download,
   ExternalLink,
   MapPin,
   Video,
@@ -12,6 +13,7 @@ import {
 import type { ThesisItem } from "@/types/thesis";
 import {
   buildGoogleCalendarUrl,
+  downloadMeetingIcs,
   formatThaiDateTime,
   getMeetingTypeMeta,
   isHttpUrl,
@@ -116,8 +118,26 @@ export default function UpcomingMeetingsStrip({
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
                 >
                   <CalendarPlus className="h-3 w-3 text-indigo-600" />
-                  + Calendar
+                  + Google
                 </a>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadMeetingIcs({
+                      studentName: t.student.name,
+                      titleTh: t.titleTh,
+                      nextMeetingAt: t.nextMeetingAt!,
+                      nextMeetingType: t.nextMeetingType,
+                      nextMeetingLocation: t.nextMeetingLocation,
+                      nextAction: t.nextAction,
+                    })
+                  }
+                  title="ดาวน์โหลดไฟล์ .ics สำหรับ Apple Calendar / Outlook"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+                >
+                  <Download className="h-3 w-3 text-slate-500" />
+                  .ics
+                </button>
 
                 {t.nextMeetingLocation && isLink && (
                   <a

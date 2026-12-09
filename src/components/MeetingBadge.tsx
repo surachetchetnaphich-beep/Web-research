@@ -4,12 +4,14 @@ import {
   Building2,
   CalendarClock,
   CalendarPlus,
+  Download,
   ExternalLink,
   MapPin,
   Video,
 } from "lucide-react";
 import {
   buildGoogleCalendarUrl,
+  downloadMeetingIcs,
   formatThaiDateTime,
   getMeetingTypeMeta,
   isHttpUrl,
@@ -90,16 +92,37 @@ export default function MeetingAppointmentBox({
               </p>
             ))}
           {gcalUrl && (
-            <a
-              href={gcalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-600 hover:underline"
-              title="เพิ่มลง Google Calendar"
-            >
-              <CalendarPlus className="h-3 w-3" />
-              Calendar
-            </a>
+            <>
+              <a
+                href={gcalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-600 hover:underline"
+                title="เพิ่มลง Google Calendar"
+              >
+                <CalendarPlus className="h-3 w-3" />
+                Google
+              </a>
+              <button
+                type="button"
+                onClick={() =>
+                  nextMeetingAt &&
+                  downloadMeetingIcs({
+                    studentName,
+                    titleTh,
+                    nextMeetingAt,
+                    nextMeetingType,
+                    nextMeetingLocation,
+                    nextAction,
+                  })
+                }
+                className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-slate-600 hover:text-indigo-600 hover:underline"
+                title="ดาวน์โหลดไฟล์ .ics สำหรับ Apple Calendar / Outlook"
+              >
+                <Download className="h-3 w-3" />
+                .ics
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -153,15 +176,36 @@ export default function MeetingAppointmentBox({
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {gcalUrl && (
-            <a
-              href={gcalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
-            >
-              <CalendarPlus className="h-3.5 w-3.5 text-indigo-600" />
-              + Google Calendar
-            </a>
+            <>
+              <a
+                href={gcalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
+              >
+                <CalendarPlus className="h-3.5 w-3.5 text-indigo-600" />
+                + Google Calendar
+              </a>
+              <button
+                type="button"
+                onClick={() =>
+                  nextMeetingAt &&
+                  downloadMeetingIcs({
+                    studentName,
+                    titleTh,
+                    nextMeetingAt,
+                    nextMeetingType,
+                    nextMeetingLocation,
+                    nextAction,
+                  })
+                }
+                title="ดาวน์โหลดไฟล์ปฏิทิน .ics สำหรับ Apple Calendar (iPhone/Mac) หรือ Outlook (พร้อมแจ้งเตือนล่วงหน้า 30 นาที)"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors"
+              >
+                <Download className="h-3.5 w-3.5 text-slate-500" />
+                .ics (Apple / Outlook)
+              </button>
+            </>
           )}
           {nextMeetingLocation && locationIsLink && (
             <a
