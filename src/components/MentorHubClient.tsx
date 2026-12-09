@@ -33,6 +33,7 @@ import {
   MENTOR_CHAPTER_OPTIONS,
 } from "@/lib/mentor-utils";
 import MentorBadge from "@/components/MentorBadge";
+import UserAvatar from "@/components/UserAvatar";
 
 interface MentorHubClientProps {
   user: AuthUser;
@@ -630,19 +631,28 @@ export default function MentorHubClient({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-sm font-bold text-slate-900 truncate">
-                      {m.name}
-                    </p>
-                    {!isStudent && (
-                      <span
-                        className={`rounded-full border px-1.5 py-0 text-[9px] font-bold shrink-0 ${
-                          getDegreeMeta(m.degreeLevel).badgeClass
-                        }`}
-                      >
-                        {getDegreeMeta(m.degreeLevel).short}
-                      </span>
-                    )}
+                  <div className="flex items-center gap-2.5 pt-0.5">
+                    <UserAvatar
+                      name={m.name}
+                      avatarUrl={m.avatarUrl}
+                      role="STUDENT"
+                      degreeLevel={m.degreeLevel}
+                      size="sm"
+                    />
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="text-sm font-bold text-slate-900 truncate">
+                        {m.name}
+                      </p>
+                      {!isStudent && (
+                        <span
+                          className={`rounded-full border px-1.5 py-0 text-[9px] font-bold shrink-0 ${
+                            getDegreeMeta(m.degreeLevel).badgeClass
+                          }`}
+                        >
+                          {getDegreeMeta(m.degreeLevel).short}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <p className="text-[11px] text-indigo-700 font-medium truncate">

@@ -32,6 +32,7 @@ import MeetingAppointmentBox from "@/components/MeetingBadge";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
 import MentorBadge from "@/components/MentorBadge";
+import UserAvatar from "@/components/UserAvatar";
 
 interface StudentSpotlightCardProps {
   thesis: ThesisItem;
@@ -93,11 +94,20 @@ export default function StudentSpotlightCard({
             <p className="text-xs sm:text-sm text-slate-500">{thesis.titleEn}</p>
           )}
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-            <span>
-              นักศึกษา:{" "}
-              <strong className="text-slate-900">{thesis.student.name}</strong>
-              {thesis.student.studentCode && ` (${thesis.student.studentCode})`}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-2">
+              <UserAvatar
+                name={thesis.student.name}
+                avatarUrl={thesis.student.avatarUrl}
+                role="STUDENT"
+                degreeLevel={thesis.degreeLevel}
+                size="xs"
+              />
+              <span>
+                นักศึกษา:{" "}
+                <strong className="text-slate-900">{thesis.student.name}</strong>
+                {thesis.student.studentCode && ` (${thesis.student.studentCode})`}
+              </span>
             </span>
             {mainAdvisors.length > 0 && (
               <span className="inline-flex items-center gap-1">

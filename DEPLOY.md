@@ -1,6 +1,6 @@
 # คู่มือการนำขึ้นเว็บไซต์จริง (Vercel + PostgreSQL ฟรี)
 
-โปรเจกต์นี้ถูกตั้งค่าให้พร้อม Deploy บน **Vercel** ร่วมกับฐานข้อมูล **PostgreSQL (Neon หรือ Supabase ฟรี)** แบบอัตโนมัติ โดยเมื่อ Deploy ครั้งแรก ระบบจะสร้างตารางฐานข้อมูล (`prisma db push`) และเติมข้อมูลตัวอย่างนักศึกษา 10 คน (`seed-if-empty.ts`) ให้อัตโนมัติโดยไม่ลบข้อมูลเดิมในการ Deploy ครั้งถัดไป
+โปรเจกต์นี้ถูกตั้งค่าให้พร้อม Deploy บน **Vercel** ร่วมกับฐานข้อมูล **PostgreSQL (Neon หรือ Supabase ฟรี)** แบบอัตโนมัติ โดยเมื่อ Deploy ครั้งแรก ระบบจะสร้างตารางฐานข้อมูล (`prisma db push`) และสร้างบัญชี **System Admin เริ่มต้น** (`seed-if-empty.ts`) ให้อัตโนมัติโดยไม่ลบข้อมูลเดิมในการ Deploy ครั้งถัดไป
 
 ---
 
@@ -35,20 +35,16 @@ git push -u origin main
 
 1. เข้า https://vercel.com (ล็อกอินด้วย GitHub)
 2. กด **Add New... → Project** → เลือก Repository `thesis-progress-tracker` → กด **Import**
-3. เปิดหัวข้อ **Environment Variables** แล้วเพิ่ม 2 ตัวแปร:
+3. เปิดหัวข้อ **Environment Variables** แล้วเพิ่มตัวแปรที่จำเป็น:
    - `DATABASE_URL` = *(วาง Connection String จากขั้นตอนที่ 2)*
-   - `JWT_SECRET` = *(พิมพ์ข้อความสุ่มยาวๆ เช่น `my-thesis-tracker-secret-2026-x9k2m7p4q8`)*
+   - `JWT_SECRET` = *(จำเป็นบน Production — พิมพ์ข้อความสุ่มยาวๆ อย่างน้อย 32 ตัวอักษร เช่น `my-thesis-tracker-secret-2026-x9k2m7p4q8`)*
+   - *(ไม่บังคับ)* `INITIAL_ADMIN_EMAIL` และ `INITIAL_ADMIN_PASSWORD` สำหรับกำหนดบัญชีผู้ดูแลระบบเริ่มต้นในการ Deploy ครั้งแรก (หากไม่กำหนด ระบบจะใช้ `admin@university.ac.th` / `Admin@1234`)
 4. กดปุ่ม **Deploy** แล้วรอประมาณ 1–2 นาที
 
-เมื่อ Deploy สำเร็จ คุณจะได้ลิงก์เว็บไซต์จริง เช่น `https://thesis-progress-tracker.vercel.app` สามารถส่งให้ อาจารย์ที่ปรึกษาร่วม และนักศึกษาทดลองใช้งานได้ทันที!
+เมื่อ Deploy สำเร็จ คุณจะได้ลิงก์เว็บไซต์จริง เช่น `https://your-project.vercel.app` ให้เข้าสู่ระบบด้วยบัญชี Admin เพื่อเปลี่ยนรหัสผ่านทันที และสร้างบัญชีอาจารย์/นักศึกษาในหน้า **ผู้ดูแลระบบ** ได้เลยครับ!
 
 ---
 
-## ข้อความแนะนำสำหรับส่งให้ผู้ทดสอบใช้งาน
+## หมายเหตุกรณีต้องการเติมข้อมูลตัวอย่าง (Demo Mode)
 
-> ทดลองใช้งานระบบติดตามความคืบหน้าวิทยานิพนธ์ได้ที่: `https://<your-project>.vercel.app`
->
-> **บัญชีทดสอบ (รหัสผ่านทุกบัญชี: `password123`)**
-> - **อาจารย์ที่ปรึกษาหลัก**: `advisor@university.ac.th`
-> - **อาจารย์ที่ปรึกษาร่วม**: `coadvisor1@university.ac.th` / `coadvisor2@university.ac.th`
-> - **นักศึกษา**: `nattapong@student.ac.th` (หรือคลิกปุ่มเลือกบทบาทด้านขวาบนหน้า Login ได้เลย)
+หากต้องการเติมข้อมูลตัวอย่างสำหรับสาธิตระบบ สามารถรัน `npm run db:seed` ในเครื่องที่เชื่อมต่อกับฐานข้อมูลทดสอบ (รหัสผ่านบัญชีตัวอย่าง: `password123`)

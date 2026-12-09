@@ -9,6 +9,7 @@ import {
 } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
 import { isUserIdle, subscribeUserResume } from "@/lib/client-activity";
+import UserAvatar from "@/components/UserAvatar";
 
 const PRESENCE_POLL_INTERVAL_MS = 150_000; // 2.5 minutes (quota-friendly for Vercel & Neon)
 const PRESENCE_IDLE_PAUSE_MS = 5 * 60 * 1000; // Pause polling after 5 min idle so Neon can auto-suspend
@@ -19,6 +20,7 @@ interface PresenceUser {
   role: string;
   degreeLevel?: string | null;
   studentCode?: string | null;
+  avatarUrl?: string | null;
   loginCount?: number;
   lastLoginAt?: string | null;
   lastActiveAt?: string | null;
@@ -243,48 +245,59 @@ export default function OnlineUsersMenu({
                   {onlineUsers.map((u) => (
                     <div
                       key={u.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/70 bg-white px-3 py-2"
+                      className="flex items-center justify-between gap-2.5 rounded-xl border border-emerald-200/70 bg-white px-3 py-2"
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                          <span className="text-xs font-bold text-slate-900 truncate">
-                            {u.name}
-                          </span>
-                          {u.id === currentUserId && (
-                            <span className="rounded-full bg-indigo-100 px-1.5 py-0 text-[9px] font-semibold text-indigo-700">
-                              คุณ
-                            </span>
-                          )}
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="relative shrink-0">
+                          <UserAvatar
+                            name={u.name}
+                            avatarUrl={u.avatarUrl}
+                            role={u.role}
+                            degreeLevel={u.degreeLevel}
+                            size="sm"
+                          />
+                          <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5">
-                          <span
-                            className={`rounded-full border px-1.5 py-0 text-[9px] font-medium ${getPresenceRoleBadgeClass(
-                              u.role,
-                              u.degreeLevel
-                            )}`}
-                          >
-                            {getRoleLabel(u.role, u.degreeLevel)}
-                          </span>
-                          {(() => {
-                            const latest = getLatestActivityTime(
-                              u.lastActiveAt,
-                              u.lastLoginAt
-                            );
-                            return latest ? (
-                              <span
-                                className="text-[10px] text-slate-400"
-                                title={formatThaiDateTime(latest)}
-                              >
-                                ล่าสุด: {formatRelativeThaiTime(latest)}
-                              </span>
-                            ) : null;
-                          })()}
-                          {u.role === "STUDENT" && (u.loginCount ?? 0) > 0 && (
-                            <span className="rounded bg-slate-100 px-1.5 py-0 text-[9px] font-semibold text-slate-600 tabular-nums">
-                              สะสม {u.loginCount} ครั้ง
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-bold text-slate-900 truncate">
+                              {u.name}
                             </span>
-                          )}
+                            {u.id === currentUserId && (
+                              <span className="rounded-full bg-indigo-100 px-1.5 py-0 text-[9px] font-semibold text-indigo-700">
+                                คุณ
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-1.5">
+                            <span
+                              className={`rounded-full border px-1.5 py-0 text-[9px] font-medium ${getPresenceRoleBadgeClass(
+                                u.role,
+                                u.degreeLevel
+                              )}`}
+                            >
+                              {getRoleLabel(u.role, u.degreeLevel)}
+                            </span>
+                            {(() => {
+                              const latest = getLatestActivityTime(
+                                u.lastActiveAt,
+                                u.lastLoginAt
+                              );
+                              return latest ? (
+                                <span
+                                  className="text-[10px] text-slate-400"
+                                  title={formatThaiDateTime(latest)}
+                                >
+                                  ล่าสุด: {formatRelativeThaiTime(latest)}
+                                </span>
+                              ) : null;
+                            })()}
+                            {u.role === "STUDENT" && (u.loginCount ?? 0) > 0 && (
+                              <span className="rounded bg-slate-100 px-1.5 py-0 text-[9px] font-semibold text-slate-600 tabular-nums">
+                                สะสม {u.loginCount} ครั้ง
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                       <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
@@ -311,29 +324,40 @@ export default function OnlineUsersMenu({
                     return (
                       <div
                         key={u.id}
-                        className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 hover:bg-slate-50"
+                        className="flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 hover:bg-slate-50"
                       >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="h-2 w-2 rounded-full bg-slate-300 shrink-0" />
-                            <span className="text-xs font-semibold text-slate-800 truncate">
-                              {u.name}
-                            </span>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="relative shrink-0">
+                            <UserAvatar
+                              name={u.name}
+                              avatarUrl={u.avatarUrl}
+                              role={u.role}
+                              degreeLevel={u.degreeLevel}
+                              size="sm"
+                            />
+                            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-slate-300 ring-2 ring-white" />
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                            <span
-                              className={`inline-block rounded-full border px-1.5 py-0 text-[9px] font-medium ${getPresenceRoleBadgeClass(
-                                u.role,
-                                u.degreeLevel
-                              )}`}
-                            >
-                              {getRoleLabel(u.role, u.degreeLevel)}
-                            </span>
-                            {u.role === "STUDENT" && (u.loginCount ?? 0) > 0 && (
-                              <span className="rounded bg-slate-100 px-1.5 py-0 text-[9px] font-semibold text-slate-600 tabular-nums">
-                                สะสม {u.loginCount} ครั้ง
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-semibold text-slate-800 truncate">
+                                {u.name}
                               </span>
-                            )}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                              <span
+                                className={`inline-block rounded-full border px-1.5 py-0 text-[9px] font-medium ${getPresenceRoleBadgeClass(
+                                  u.role,
+                                  u.degreeLevel
+                                )}`}
+                              >
+                                {getRoleLabel(u.role, u.degreeLevel)}
+                              </span>
+                              {u.role === "STUDENT" && (u.loginCount ?? 0) > 0 && (
+                                <span className="rounded bg-slate-100 px-1.5 py-0 text-[9px] font-semibold text-slate-600 tabular-nums">
+                                  สะสม {u.loginCount} ครั้ง
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                         <div className="text-right shrink-0">

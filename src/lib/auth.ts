@@ -14,10 +14,18 @@ export interface SessionUser {
 export const SESSION_COOKIE_NAME = "thesis_tracker_session";
 
 function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET ||
-    "grad-thesis-tracker-secret-key-change-in-production-2026";
-  return new TextEncoder().encode(secret);
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret) {
+    return new TextEncoder().encode(secret);
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "JWT_SECRET environment variable must be set in production"
+    );
+  }
+  return new TextEncoder().encode(
+    "grad-thesis-tracker-dev-secret-key-do-not-use-in-production"
+  );
 }
 
 export async function signSessionToken(user: SessionUser): Promise<string> {

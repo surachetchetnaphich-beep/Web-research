@@ -18,6 +18,13 @@ import {
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 
+const VALID_THESIS_STATUSES = [
+  "ON_TRACK",
+  "NEEDS_ATTENTION",
+  "AT_RISK",
+  "COMPLETED",
+];
+
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -39,6 +46,7 @@ export async function GET(
           email: true,
           studentCode: true,
           department: true,
+          avatarUrl: true,
         },
       },
       advisor: {
@@ -326,6 +334,7 @@ export async function PATCH(
                 email: true,
                 studentCode: true,
                 department: true,
+                avatarUrl: true,
               },
             },
             advisor: {
@@ -638,7 +647,10 @@ export async function PATCH(
               ? String(body.featuredNote || "").trim() || null
               : existing.featuredNote,
           status:
-            typeof body.status === "string" ? body.status : existing.status,
+            typeof body.status === "string" &&
+            VALID_THESIS_STATUSES.includes(body.status)
+              ? body.status
+              : existing.status,
           advisorId: normalizedAdvisors
             ? normalizedAdvisors.primaryAdvisorId
             : existing.advisorId,
@@ -708,6 +720,7 @@ export async function PATCH(
               email: true,
               studentCode: true,
               department: true,
+              avatarUrl: true,
             },
           },
           advisor: {
@@ -739,6 +752,7 @@ export async function PATCH(
       });
     });
 
+    const settings = await getSiteSettings();
     const { thesisAdvisors: updatedLinks, ...updatedRest } = updated;
     const updatedAdv = extractThesisAdvisors({
       advisor: updated.advisor,
@@ -759,7 +773,7 @@ export async function PATCH(
           updated.chapterLinks,
           updated.studentId,
           session,
-          true
+          settings.allowPeerLinkSharing
         ),
         averageProgress: calculateAverageProgress(updated),
       },

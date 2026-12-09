@@ -67,6 +67,7 @@ import StudentSpotlightCard from "@/components/StudentSpotlightCard";
 import ResearchLeadersStrip from "@/components/ResearchLeadersStrip";
 import LoginActivitySummary from "@/components/LoginActivitySummary";
 import MentorBadge from "@/components/MentorBadge";
+import UserAvatar from "@/components/UserAvatar";
 
 interface DashboardClientProps {
   user: AuthUser;
@@ -783,12 +784,19 @@ export default function DashboardClient({
                     <div className="space-y-4">
                       {/* Top Row */}
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div className="relative shrink-0 mt-0.5">
+                            <UserAvatar
+                              name={thesis.student.name}
+                              avatarUrl={thesis.student.avatarUrl}
+                              role="STUDENT"
+                              degreeLevel={thesis.degreeLevel}
+                              size="md"
+                            />
                             <span
-                              className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                              className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-white ${
                                 isUserOnline(thesis.student.lastActiveAt)
-                                  ? "bg-emerald-500 ring-2 ring-emerald-200"
+                                  ? "bg-emerald-500"
                                   : "bg-slate-300"
                               }`}
                               title={
@@ -802,9 +810,12 @@ export default function DashboardClient({
                                     )}`
                               }
                             />
-                            <h2 className="text-base font-bold text-slate-900">
-                              {thesis.student.name}
-                            </h2>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h2 className="text-base font-bold text-slate-900">
+                                {thesis.student.name}
+                              </h2>
                             <span
                               className={`rounded-full border px-2 py-0 text-[10px] font-bold ${
                                 getDegreeMeta(thesis.degreeLevel).badgeClass
@@ -880,6 +891,7 @@ export default function DashboardClient({
                               )}
                             </div>
                           )}
+                          </div>
                         </div>
 
                         <div className="shrink-0">

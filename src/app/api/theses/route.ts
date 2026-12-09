@@ -16,6 +16,13 @@ import {
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 
+const VALID_THESIS_STATUSES = [
+  "ON_TRACK",
+  "NEEDS_ATTENTION",
+  "AT_RISK",
+  "COMPLETED",
+];
+
 export async function GET(request: NextRequest) {
   const session = await getCurrentUser();
   if (!session) {
@@ -69,6 +76,7 @@ export async function GET(request: NextRequest) {
             email: true,
             studentCode: true,
             department: true,
+            avatarUrl: true,
           },
         },
         advisor: {
@@ -189,7 +197,10 @@ export async function POST(request: NextRequest) {
         : null,
       coAdvisorId: body.coAdvisorId,
     });
-    const status = String(body.status || "ON_TRACK");
+    const rawStatus = String(body.status || "ON_TRACK");
+    const status = VALID_THESIS_STATUSES.includes(rawStatus)
+      ? rawStatus
+      : "ON_TRACK";
 
     if (!name || !email || !titleTh || !ideaSummary || !methodology) {
       return NextResponse.json(
@@ -290,6 +301,7 @@ export async function POST(request: NextRequest) {
               email: true,
               studentCode: true,
               department: true,
+              avatarUrl: true,
             },
           },
           advisor: {

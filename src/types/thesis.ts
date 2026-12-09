@@ -28,6 +28,7 @@ export interface StudentBrief {
   email: string;
   studentCode?: string | null;
   department?: string | null;
+  avatarUrl?: string | null;
   loginCount?: number;
   lastLoginAt?: string | null;
   lastActiveAt?: string | null;
@@ -37,6 +38,7 @@ export interface TopActiveStudentItem {
   id: string;
   name: string;
   studentCode?: string | null;
+  avatarUrl?: string | null;
   degreeLevel: DegreeLevel;
   thesisId?: string | null;
   loginCount: number;
@@ -338,6 +340,7 @@ export interface MentorProfileItem {
   thesisId: string;
   name: string;
   studentCode?: string | null;
+  avatarUrl?: string | null;
   degreeLevel: DegreeLevel;
   researchArea: string;
   titleTh: string;

@@ -56,6 +56,7 @@ export default async function StudentDetailPage(props: {
             email: true,
             studentCode: true,
             department: true,
+            avatarUrl: true,
           },
         },
         advisor: {

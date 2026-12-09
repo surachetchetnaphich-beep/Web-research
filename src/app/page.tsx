@@ -73,6 +73,7 @@ export default async function HomePage() {
             email: true,
             studentCode: true,
             department: true,
+            avatarUrl: true,
             loginCount: true,
             lastLoginAt: true,
             lastActiveAt: true,
