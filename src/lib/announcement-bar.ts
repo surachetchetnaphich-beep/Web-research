@@ -265,9 +265,11 @@ export function sanitizeAnnouncementBarConfig(
   };
 }
 
+export const ANNOUNCEMENT_BAR_DISMISS_PREFIX = "thesistrack_ann_bar_dismissed_";
+
 /**
- * Deterministic short key used for localStorage dismissal so that updating
- * an urgent announcement automatically brings the bar back for users.
+ * Deterministic short key used for sessionStorage dismissal so that updating
+ * an urgent announcement or logging in again automatically brings the bar back.
  */
 export function getAnnouncementBarDismissKey(
   config: AnnouncementBarConfig
@@ -283,5 +285,29 @@ export function getAnnouncementBarDismissKey(
   for (let i = 0; i < signature.length; i++) {
     hash = ((hash << 5) + hash + signature.charCodeAt(i)) | 0;
   }
-  return `thesistrack_ann_bar_dismissed_${(hash >>> 0).toString(36)}`;
+  return `${ANNOUNCEMENT_BAR_DISMISS_PREFIX}${(hash >>> 0).toString(36)}`;
+}
+
+/**
+ * Clears all Announcement Bar dismissal flags so the bar immediately shows
+ * again on fresh login or logout.
+ */
+export function clearAnnouncementBarDismissals(): void {
+  if (typeof window === "undefined") return;
+  for (const store of [window.sessionStorage, window.localStorage]) {
+    try {
+      const toRemove: string[] = [];
+      for (let i = 0; i < store.length; i++) {
+        const k = store.key(i);
+        if (k && k.startsWith(ANNOUNCEMENT_BAR_DISMISS_PREFIX)) {
+          toRemove.push(k);
+        }
+      }
+      for (const k of toRemove) {
+        store.removeItem(k);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
 }

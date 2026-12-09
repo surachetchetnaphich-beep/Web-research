@@ -31,6 +31,7 @@ import GlobalSearchModal from "@/components/GlobalSearchModal";
 import ThemeToggle from "@/components/ThemeToggle";
 import AnnouncementBar from "@/components/AnnouncementBar";
 import UserAvatar from "@/components/UserAvatar";
+import { clearAnnouncementBarDismissals } from "@/lib/announcement-bar";
 
 interface NavbarProps {
   user: AuthUser;
@@ -129,6 +130,7 @@ export default function Navbar({
   async function handleLogout() {
     setLoggingOut(true);
     try {
+      clearAnnouncementBarDismissals();
       await fetch("/api/auth/logout", { method: "POST" });
       router.push("/login");
       router.refresh();

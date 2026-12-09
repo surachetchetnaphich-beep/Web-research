@@ -14,6 +14,7 @@ import {
 import type { SiteBranding } from "@/types/thesis";
 import { getAccentTheme } from "@/lib/branding-client";
 import ThemeToggle from "@/components/ThemeToggle";
+import { clearAnnouncementBarDismissals } from "@/lib/announcement-bar";
 
 export default function LoginClient({ branding }: { branding: SiteBranding }) {
   const router = useRouter();
@@ -42,6 +43,7 @@ export default function LoginClient({ branding }: { branding: SiteBranding }) {
         return;
       }
 
+      clearAnnouncementBarDismissals();
       router.push("/");
       router.refresh();
     } catch {

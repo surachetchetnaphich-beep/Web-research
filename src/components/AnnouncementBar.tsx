@@ -28,16 +28,6 @@ interface AnnouncementBarProps {
   previewMode?: boolean;
 }
 
-function getBangkokDateStamp(): string {
-  try {
-    return new Intl.DateTimeFormat("sv-SE", {
-      timeZone: "Asia/Bangkok",
-    }).format(new Date());
-  } catch {
-    return new Date().toISOString().slice(0, 10);
-  }
-}
-
 function getCharsPerSecond(rotateSeconds: number): number {
   if (rotateSeconds <= 0) return 0; // static mode
   if (rotateSeconds <= 8) return 19; // fast
@@ -62,19 +52,17 @@ export default function AnnouncementBar({
 
   const storageKey = useMemo(() => {
     if (!config) return "";
-    const base = getAnnouncementBarDismissKey(config);
-    // In QUOTES mode, dismissing hides for today only; in URGENT mode, hides until message changes
-    return config.mode === "QUOTES" ? `${base}_${getBangkokDateStamp()}` : base;
+    return getAnnouncementBarDismissKey(config);
   }, [config]);
 
-  // Check localStorage dismissal on mount / config change
+  // Check sessionStorage dismissal on mount / config change (resets on new login or new browser session)
   useEffect(() => {
     if (previewMode || !config || !config.dismissible || !storageKey) {
       setDismissed(false);
       return;
     }
     try {
-      setDismissed(window.localStorage.getItem(storageKey) === "1");
+      setDismissed(window.sessionStorage.getItem(storageKey) === "1");
     } catch {
       setDismissed(false);
     }
@@ -153,7 +141,7 @@ export default function AnnouncementBar({
     setDismissed(true);
     if (!previewMode && storageKey) {
       try {
-        window.localStorage.setItem(storageKey, "1");
+        window.sessionStorage.setItem(storageKey, "1");
       } catch {
         // ignore storage errors
       }
