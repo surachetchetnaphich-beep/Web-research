@@ -502,6 +502,25 @@ export default function BrandingSettingsPanel({
                   />
                   <span>อนุญาตให้ผู้ใช้กดปิด (×) ซ่อนชั่วคราวได้</span>
                 </label>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    รูปแบบการวิ่งข้อความ (Marquee)
+                  </label>
+                  <select
+                    value={announcementBar.rotateSeconds}
+                    onChange={(e) =>
+                      updateAnnBar("rotateSeconds", Number(e.target.value))
+                    }
+                    title="ควบคุมความเร็วตัวหนังสือวิ่ง (ทำงานด้วย CSS ล้วน ไม่กินโควต้า DB)"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value={12}>วิ่งปกติ — อ่านสบายตา (แนะนำ)</option>
+                    <option value={20}>วิ่งช้า — นุ่มนวลพิเศษ</option>
+                    <option value={8}>วิ่งเร็ว — ดึงดูดสายตา</option>
+                    <option value={0}>นิ่งไม่วิ่ง (กดเลื่อนเอง)</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -567,20 +586,6 @@ export default function BrandingSettingsPanel({
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <select
-                      value={announcementBar.rotateSeconds}
-                      onChange={(e) =>
-                        updateAnnBar("rotateSeconds", Number(e.target.value))
-                      }
-                      title="ความเร็วในการสลับข้อความอัตโนมัติ (ทำงานฝั่งเบราว์เซอร์ ไม่กินโควต้า DB)"
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none"
-                    >
-                      <option value={0}>เปลี่ยนรายวัน / กดเลื่อนเอง</option>
-                      <option value={8}>สลับทุก 8 วินาที</option>
-                      <option value={12}>สลับทุก 12 วินาที</option>
-                      <option value={20}>สลับทุก 20 วินาที</option>
-                      <option value={30}>สลับทุก 30 วินาที</option>
-                    </select>
                     <button
                       type="button"
                       onClick={handleResetDefaultQuotes}

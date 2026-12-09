@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { CSSProperties, useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   Megaphone,
+  Pause,
+  Play,
   Sparkles,
   X,
 } from "lucide-react";
@@ -36,6 +38,13 @@ function getBangkokDateStamp(): string {
   }
 }
 
+function getCharsPerSecond(rotateSeconds: number): number {
+  if (rotateSeconds <= 0) return 0; // static mode
+  if (rotateSeconds <= 8) return 19; // fast
+  if (rotateSeconds <= 14) return 13; // normal (default 12)
+  return 9; // slow & gentle
+}
+
 export default function AnnouncementBar({
   config,
   userRole,
@@ -43,8 +52,8 @@ export default function AnnouncementBar({
   previewMode = false,
 }: AnnouncementBarProps) {
   const [dismissed, setDismissed] = useState(false);
-  const [quoteIndex, setQuoteIndex] = useState(0);
-  const [hovered, setHovered] = useState(false);
+  const [quoteOffset, setQuoteOffset] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   const quotes = useMemo(
     () => (config?.quotes ?? []).filter((q) => q.trim().length > 0),
@@ -71,49 +80,19 @@ export default function AnnouncementBar({
     }
   }, [previewMode, config, storageKey]);
 
-  // Pick a fresh starting quote based on today's date (client-side to prevent hydration mismatch)
+  // Pick a fresh starting quote based on today's date (client-side to avoid hydration mismatch)
   useEffect(() => {
     if (!config || config.mode !== "QUOTES" || quotes.length === 0) {
-      setQuoteIndex(0);
+      setQuoteOffset(0);
       return;
     }
     if (previewMode) {
-      setQuoteIndex((prev) => prev % quotes.length);
+      setQuoteOffset((prev) => prev % quotes.length);
       return;
     }
     const daySeed = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
-    setQuoteIndex(daySeed % quotes.length);
+    setQuoteOffset(daySeed % quotes.length);
   }, [config?.mode, quotes.length, previewMode]);
-
-  // Pure client-side rotation timer (0 API requests, 0 DB queries)
-  useEffect(() => {
-    if (
-      !config ||
-      !config.enabled ||
-      config.mode !== "QUOTES" ||
-      quotes.length <= 1 ||
-      config.rotateSeconds <= 0 ||
-      hovered ||
-      dismissed
-    ) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        setQuoteIndex((prev) => (prev + 1) % quotes.length);
-      }
-    }, config.rotateSeconds * 1000);
-
-    return () => window.clearInterval(timer);
-  }, [
-    config?.enabled,
-    config?.mode,
-    config?.rotateSeconds,
-    quotes.length,
-    hovered,
-    dismissed,
-  ]);
 
   if (!config || !config.enabled) return null;
   if (!previewMode && dismissed) return null;
@@ -131,14 +110,44 @@ export default function AnnouncementBar({
   }
 
   const isQuoteMode = config.mode === "QUOTES";
-  const safeQuoteIdx = quotes.length > 0 ? quoteIndex % quotes.length : 0;
-  const activeText = isQuoteMode
-    ? quotes[safeQuoteIdx] || ""
-    : config.message.trim();
+  const safeOffset = quotes.length > 0 ? quoteOffset % quotes.length : 0;
 
-  if (!activeText) return null;
+  // Build ordered items for the marquee track
+  const orderedItems: string[] = isQuoteMode
+    ? quotes.length > 0
+      ? [
+          ...quotes.slice(safeOffset),
+          ...quotes.slice(0, safeOffset),
+        ]
+      : []
+    : config.message.trim()
+    ? [config.message.trim()]
+    : [];
+
+  if (orderedItems.length === 0) return null;
 
   const tone = getAnnouncementBarTone(config.tone);
+  const charsPerSecond = getCharsPerSecond(config.rotateSeconds);
+  const shouldScroll = charsPerSecond > 0;
+
+  // Ensure each half of the seamless ticker is wide enough for large desktop monitors
+  const singleHalfItems: string[] = [];
+  if (shouldScroll) {
+    let charAcc = 0;
+    let safety = 0;
+    while ((singleHalfItems.length === 0 || charAcc < 180) && safety < 4) {
+      for (const item of orderedItems) {
+        singleHalfItems.push(item);
+        charAcc += item.length + 14;
+      }
+      safety += 1;
+    }
+  }
+
+  const halfChars = singleHalfItems.reduce((sum, s) => sum + s.length + 12, 0);
+  const durationSeconds = shouldScroll
+    ? Math.max(14, Math.round(halfChars / charsPerSecond))
+    : 0;
 
   function handleDismiss() {
     setDismissed(true);
@@ -153,12 +162,12 @@ export default function AnnouncementBar({
 
   function handlePrevQuote() {
     if (quotes.length <= 1) return;
-    setQuoteIndex((prev) => (prev - 1 + quotes.length) % quotes.length);
+    setQuoteOffset((prev) => (prev - 1 + quotes.length) % quotes.length);
   }
 
   function handleNextQuote() {
     if (quotes.length <= 1) return;
-    setQuoteIndex((prev) => (prev + 1) % quotes.length);
+    setQuoteOffset((prev) => (prev + 1) % quotes.length);
   }
 
   const degreeTag =
@@ -168,46 +177,96 @@ export default function AnnouncementBar({
       ? "ป.เอก"
       : null;
 
+  const marqueeStyle: CSSProperties = {
+    ["--marquee-duration" as string]: `${durationSeconds}s`,
+    animationPlayState: paused ? "paused" : undefined,
+  };
+
   return (
     <div
       role="region"
       aria-label={isQuoteMode ? "กำลังใจนักวิจัย" : "ประกาศสำคัญ"}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       className={`print:hidden w-full transition-colors ${tone.barClass} ${
         previewMode ? "rounded-xl" : ""
       }`}
     >
       <div
         className={`${
-          previewMode ? "px-3 py-2" : "mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-2"
+          previewMode
+            ? "px-3 py-2"
+            : "mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-2"
         } flex items-center justify-between gap-2.5`}
       >
-        {/* Left & Center: Badge + Message + Optional Link */}
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 ${tone.badgeClass}`}
+        {/* Left: Badge */}
+        <span
+          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 ${tone.badgeClass}`}
+        >
+          {isQuoteMode ? (
+            <>
+              <Sparkles className="h-3 w-3" />
+              <span className="hidden sm:inline">กำลังใจนักวิจัย</span>
+            </>
+          ) : (
+            <>
+              <Megaphone className="h-3 w-3" />
+              <span>ประกาศ</span>
+            </>
+          )}
+          {degreeTag && <span className="ml-0.5 opacity-90">· {degreeTag}</span>}
+        </span>
+
+        {/* Center: Smooth Scrolling Marquee (or Static when rotateSeconds === 0) */}
+        {shouldScroll ? (
+          <div
+            className="announcement-marquee-wrap min-w-0 flex-1"
+            title="วางเมาส์บนข้อความเพื่อหยุดอ่านชั่วคราว"
           >
-            {isQuoteMode ? (
-              <>
-                <Sparkles className="h-3 w-3" />
-                <span className="hidden sm:inline">กำลังใจนักวิจัย</span>
-              </>
-            ) : (
-              <>
-                <Megaphone className="h-3 w-3" />
-                <span>ประกาศ</span>
-              </>
-            )}
-            {degreeTag && (
-              <span className="ml-0.5 opacity-90">· {degreeTag}</span>
-            )}
-          </span>
-
+            <div
+              key={`${config.mode}-${safeOffset}-${durationSeconds}`}
+              className="announcement-marquee-track"
+              style={marqueeStyle}
+            >
+              {/* Half A */}
+              <div className="flex items-center shrink-0">
+                {singleHalfItems.map((text, idx) => (
+                  <span
+                    key={`a-${idx}`}
+                    className="inline-flex items-center whitespace-nowrap text-xs sm:text-[13px] font-medium"
+                  >
+                    <span>{text}</span>
+                    <span
+                      aria-hidden="true"
+                      className="mx-6 inline-block text-[11px] opacity-65"
+                    >
+                      ✦
+                    </span>
+                  </span>
+                ))}
+              </div>
+              {/* Half B (exact clone for seamless -50% infinite loop) */}
+              <div className="flex items-center shrink-0" aria-hidden="true">
+                {singleHalfItems.map((text, idx) => (
+                  <span
+                    key={`b-${idx}`}
+                    className="inline-flex items-center whitespace-nowrap text-xs sm:text-[13px] font-medium"
+                  >
+                    <span>{text}</span>
+                    <span className="mx-6 inline-block text-[11px] opacity-65">
+                      ✦
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
           <p className="text-xs sm:text-[13px] font-medium leading-snug line-clamp-2 sm:line-clamp-1 min-w-0 flex-1">
-            {activeText}
+            {orderedItems[0]}
           </p>
+        )}
 
+        {/* Right: Optional Link + Controls + Dismiss */}
+        <div className="flex items-center gap-1 shrink-0">
           {config.linkUrl && (
             <a
               href={config.linkUrl}
@@ -219,29 +278,39 @@ export default function AnnouncementBar({
               <ExternalLink className="h-3 w-3" />
             </a>
           )}
-        </div>
 
-        {/* Right: Quote Navigation + Dismiss */}
-        <div className="flex items-center gap-1 shrink-0">
+          {shouldScroll && (
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? "เล่นข้อความวิ่งต่อ" : "หยุดข้อความวิ่งชั่วคราว"}
+              title={paused ? "เล่นต่อ" : "หยุดชั่วคราว"}
+              className={`hidden sm:inline-flex rounded-md p-1 transition-colors ${tone.iconBtnClass}`}
+            >
+              {paused ? (
+                <Play className="h-3 w-3" />
+              ) : (
+                <Pause className="h-3 w-3" />
+              )}
+            </button>
+          )}
+
           {isQuoteMode && quotes.length > 1 && (
             <div className="flex items-center gap-0.5">
               <button
                 type="button"
                 onClick={handlePrevQuote}
                 aria-label="คำให้กำลังใจก่อนหน้า"
-                title="ก่อนหน้า"
+                title="ข้อความก่อนหน้า"
                 className={`rounded-md p-1 transition-colors ${tone.iconBtnClass}`}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
-              <span className="hidden md:inline text-[10px] font-semibold opacity-80 tabular-nums px-0.5">
-                {safeQuoteIdx + 1}/{quotes.length}
-              </span>
               <button
                 type="button"
                 onClick={handleNextQuote}
                 aria-label="คำให้กำลังใจถัดไป"
-                title="ถัดไป"
+                title="ข้อความถัดไป"
                 className={`rounded-md p-1 transition-colors ${tone.iconBtnClass}`}
               >
                 <ChevronRight className="h-3.5 w-3.5" />

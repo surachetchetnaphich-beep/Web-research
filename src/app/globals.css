@@ -457,3 +457,44 @@ input[type="range"].thesis-slider::-moz-range-thumb {
     --tw-shadow-color: rgba(0, 0, 0, 0.45);
   }
 }
+
+/* Smooth GPU-accelerated marquee ticker for top Announcement Bar */
+@keyframes announcement-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.announcement-marquee-wrap {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 20px,
+    #000 calc(100% - 20px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 20px,
+    #000 calc(100% - 20px),
+    transparent
+  );
+}
+
+.announcement-marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: announcement-marquee var(--marquee-duration, 45s) linear infinite;
+}
+
+.announcement-marquee-wrap:hover .announcement-marquee-track,
+.announcement-marquee-wrap:focus-within .announcement-marquee-track {
+  animation-play-state: paused;
+}
