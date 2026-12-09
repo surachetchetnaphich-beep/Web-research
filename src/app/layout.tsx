@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('thesistrack-theme');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('thesistrack-theme');if(t==='dark'){document.documentElement.classList.add('dark');}var c=localStorage.getItem('thesistrack-cursor');document.documentElement.dataset.cursor=(c==='pen'||c==='default'||c==='pencil')?c:'pencil';}catch(e){}})();`;
 
 export default function RootLayout({
   children,

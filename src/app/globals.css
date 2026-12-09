@@ -498,3 +498,72 @@ input[type="range"].thesis-slider::-moz-range-thumb {
 .announcement-marquee-wrap:focus-within .announcement-marquee-track {
   animation-play-state: paused;
 }
+
+/* ==========================================================================
+   Academic Classic Cursors (Fountain Pen & Classic Pencil)
+   Pinpoint tip hotspot at (1, 1) with high-contrast outline for Light & Dark modes
+   ========================================================================== */
+@media screen and (pointer: fine) {
+  /* Classic Fountain Pen (ปากกาหมึกซึมคลาสสิก) */
+  html[data-cursor="pen"],
+  html[data-cursor="pen"] body {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5 L12.5 5.8 L15.5 8.8 L8.8 15.5 L5.8 12.5 Z' fill='%23fbbf24' stroke='%231e293b' stroke-width='1.35'/%3E%3Cpath d='M1.5 1.5 L7.8 7.8' stroke='%231e293b' stroke-width='1.15'/%3E%3Ccircle cx='8.4' cy='8.4' r='1.35' fill='%231e293b'/%3E%3Cpath d='M12.5 5.8 L15.5 8.8 L13.8 10.5 L10.8 7.5 Z' fill='%23f59e0b' stroke='%231e293b' stroke-width='1'/%3E%3Cpath d='M13.5 10.5 L10.5 13.5 L21.2 24.2 C22.5 25.5 24.3 25.5 25.3 24.5 C26.3 23.5 26.3 21.7 25 20.4 Z' fill='%23312e81' stroke='%23ffffff' stroke-width='1.35'/%3E%3Cpath d='M13.5 10.5 L10.5 13.5 L21.2 24.2 C22.5 25.5 24.3 25.5 25.3 24.5 C26.3 23.5 26.3 21.7 25 20.4 Z' fill='%23312e81' stroke='%231e293b' stroke-width='1.1'/%3E%3Cpath d='M11.6 12.4 L14.6 9.4 L16.2 11 L13.2 14 Z' fill='%23fbbf24' stroke='%231e293b' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 1 1, auto;
+  }
+
+  html[data-cursor="pen"] a,
+  html[data-cursor="pen"] button,
+  html[data-cursor="pen"] select,
+  html[data-cursor="pen"] summary,
+  html[data-cursor="pen"] [role="button"],
+  html[data-cursor="pen"] label[for],
+  html[data-cursor="pen"] .cursor-pointer,
+  html[data-cursor="pen"] input[type="checkbox"],
+  html[data-cursor="pen"] input[type="radio"],
+  html[data-cursor="pen"] input[type="range"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg stroke-linejoin='round' stroke-linecap='round'%3E%3Ccircle cx='3' cy='3' r='2.5' fill='%234f46e5' fill-opacity='0.35'/%3E%3Cpath d='M1.5 1.5 L12.5 5.8 L15.5 8.8 L8.8 15.5 L5.8 12.5 Z' fill='%23fde047' stroke='%231e293b' stroke-width='1.35'/%3E%3Cpath d='M1.5 1.5 L7.8 7.8' stroke='%231e293b' stroke-width='1.15'/%3E%3Ccircle cx='8.4' cy='8.4' r='1.35' fill='%231e293b'/%3E%3Cpath d='M13.5 10.5 L10.5 13.5 L21.2 24.2 C22.5 25.5 24.3 25.5 25.3 24.5 C26.3 23.5 26.3 21.7 25 20.4 Z' fill='%234338ca' stroke='%23ffffff' stroke-width='1.35'/%3E%3Cpath d='M13.5 10.5 L10.5 13.5 L21.2 24.2 C22.5 25.5 24.3 25.5 25.3 24.5 C26.3 23.5 26.3 21.7 25 20.4 Z' fill='%234338ca' stroke='%231e293b' stroke-width='1.1'/%3E%3Cpath d='M11.6 12.4 L14.6 9.4 L16.2 11 L13.2 14 Z' fill='%23fbbf24' stroke='%231e293b' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E") 1 1, pointer;
+  }
+
+  /* Classic Wooden Pencil (ดินสอไม้คลาสสิก) */
+  html[data-cursor="pencil"],
+  html[data-cursor="pencil"] body {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5 L9.8 4.4 L4.4 9.8 Z' fill='%23fde68a' stroke='%231e293b' stroke-width='1.3'/%3E%3Cpath d='M1.5 1.5 L4.9 2.7 L2.7 4.9 Z' fill='%231e293b'/%3E%3Cpath d='M9.8 4.4 L21.6 16.2 L16.2 21.6 L4.4 9.8 Z' fill='%23facc15' stroke='%231e293b' stroke-width='1.3'/%3E%3Cpath d='M7.1 7.1 L18.9 18.9' stroke='%23ca8a04' stroke-width='1.1'/%3E%3Cpath d='M21.6 16.2 L23.5 18.1 L18.1 23.5 L16.2 21.6 Z' fill='%23e2e8f0' stroke='%231e293b' stroke-width='1.2'/%3E%3Cpath d='M23.5 18.1 L25.4 20 C26.2 20.8 26.2 22.2 25.4 23 L23 25.4 C22.2 26.2 20.8 26.2 20 25.4 L18.1 23.5 Z' fill='%23fb7185' stroke='%231e293b' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E") 1 1, auto;
+  }
+
+  html[data-cursor="pencil"] a,
+  html[data-cursor="pencil"] button,
+  html[data-cursor="pencil"] select,
+  html[data-cursor="pencil"] summary,
+  html[data-cursor="pencil"] [role="button"],
+  html[data-cursor="pencil"] label[for],
+  html[data-cursor="pencil"] .cursor-pointer,
+  html[data-cursor="pencil"] input[type="checkbox"],
+  html[data-cursor="pencil"] input[type="radio"],
+  html[data-cursor="pencil"] input[type="range"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg stroke-linejoin='round' stroke-linecap='round'%3E%3Ccircle cx='3' cy='3' r='2.5' fill='%23f59e0b' fill-opacity='0.45'/%3E%3Cpath d='M1.5 1.5 L9.8 4.4 L4.4 9.8 Z' fill='%23fef3c7' stroke='%231e293b' stroke-width='1.3'/%3E%3Cpath d='M1.5 1.5 L4.9 2.7 L2.7 4.9 Z' fill='%231e293b'/%3E%3Cpath d='M9.8 4.4 L21.6 16.2 L16.2 21.6 L4.4 9.8 Z' fill='%23fde047' stroke='%231e293b' stroke-width='1.3'/%3E%3Cpath d='M7.1 7.1 L18.9 18.9' stroke='%23d97706' stroke-width='1.1'/%3E%3Cpath d='M21.6 16.2 L23.5 18.1 L18.1 23.5 L16.2 21.6 Z' fill='%23e2e8f0' stroke='%231e293b' stroke-width='1.2'/%3E%3Cpath d='M23.5 18.1 L25.4 20 C26.2 20.8 26.2 22.2 25.4 23 L23 25.4 C22.2 26.2 20.8 26.2 20 25.4 L18.1 23.5 Z' fill='%23f43f5e' stroke='%231e293b' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E") 1 1, pointer;
+  }
+
+  /* Always preserve crisp I-beam cursor when typing/selecting text */
+  html[data-cursor="pen"] input[type="text"],
+  html[data-cursor="pen"] input[type="email"],
+  html[data-cursor="pen"] input[type="password"],
+  html[data-cursor="pen"] input[type="search"],
+  html[data-cursor="pen"] input[type="number"],
+  html[data-cursor="pen"] input[type="url"],
+  html[data-cursor="pen"] textarea,
+  html[data-cursor="pen"] [contenteditable="true"],
+  html[data-cursor="pencil"] input[type="text"],
+  html[data-cursor="pencil"] input[type="email"],
+  html[data-cursor="pencil"] input[type="password"],
+  html[data-cursor="pencil"] input[type="search"],
+  html[data-cursor="pencil"] input[type="number"],
+  html[data-cursor="pencil"] input[type="url"],
+  html[data-cursor="pencil"] textarea,
+  html[data-cursor="pencil"] [contenteditable="true"] {
+    cursor: text;
+  }
+
+  html[data-cursor="pen"] :disabled,
+  html[data-cursor="pencil"] :disabled {
+    cursor: not-allowed;
+  }
+}

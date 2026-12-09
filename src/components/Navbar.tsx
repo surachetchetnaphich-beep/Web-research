@@ -29,6 +29,7 @@ import OnlineUsersMenu from "@/components/OnlineUsersMenu";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import GlobalSearchModal from "@/components/GlobalSearchModal";
 import ThemeToggle from "@/components/ThemeToggle";
+import CursorToggle from "@/components/CursorToggle";
 import AnnouncementBar from "@/components/AnnouncementBar";
 import UserAvatar from "@/components/UserAvatar";
 import { clearAnnouncementBarDismissals } from "@/lib/announcement-bar";
@@ -297,6 +298,7 @@ export default function Navbar({
                       </Link>
 
                       <ThemeToggle variant="menu-row" />
+                      <CursorToggle />
 
                       <Link
                         href="/account"
