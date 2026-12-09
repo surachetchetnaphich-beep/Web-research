@@ -23,6 +23,7 @@ export default async function StudentGuidePage() {
         degreeLevel: true,
         studentCode: true,
         department: true,
+        avatarUrl: true,
         thesis: { select: { id: true } },
       },
     }),
@@ -41,6 +42,7 @@ export default async function StudentGuidePage() {
       : "MASTER") as DegreeLevel,
     studentCode: dbUser.studentCode,
     department: dbUser.department,
+    avatarUrl: dbUser.avatarUrl ?? null,
     thesisId: dbUser.thesis?.id ?? null,
   };
 

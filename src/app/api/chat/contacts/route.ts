@@ -114,6 +114,7 @@ export async function GET() {
       degreeLevel: true,
       studentCode: true,
       department: true,
+      avatarUrl: true,
       lastActiveAt: true,
       lastLoginAt: true,
       thesis: {
@@ -165,6 +166,7 @@ export async function GET() {
         : "MASTER") as DegreeLevel,
       studentCode: u.studentCode,
       department: u.department,
+      avatarUrl: u.avatarUrl ?? null,
       thesisId: u.thesis?.id ?? null,
       thesisTitle: u.thesis?.titleTh ?? null,
       relationLabel,

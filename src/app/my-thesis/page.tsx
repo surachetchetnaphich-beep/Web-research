@@ -94,6 +94,7 @@ export default async function MyThesisPage() {
     degreeLevel: studentDegree,
     studentCode: dbUser.studentCode,
     department: dbUser.department,
+    avatarUrl: dbUser.avatarUrl ?? null,
     thesisId: dbUser.thesis.id,
   };
 

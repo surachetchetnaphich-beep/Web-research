@@ -19,7 +19,6 @@ import {
   Settings2,
   ShieldAlert,
   Trash2,
-  User,
   X,
 } from "lucide-react";
 import type {
@@ -40,6 +39,7 @@ import {
   getChatRetentionLabel,
 } from "@/lib/chat-utils";
 import { isUserIdle, subscribeUserResume } from "@/lib/client-activity";
+import UserAvatar from "@/components/UserAvatar";
 
 const CHAT_MSG_POLL_MS = 8_000; // 8s active chat poll (reduced from 4.5s to save Vercel/Neon quota)
 const CHAT_CONTACT_POLL_MS = 45_000; // 45s contact list poll (reduced from 15s)
@@ -170,6 +170,10 @@ export default function ChatClient({
                       isOnline: data.peer.isOnline,
                       lastActiveAt: data.peer.lastActiveAt,
                       lastLoginAt: data.peer.lastLoginAt,
+                      avatarUrl:
+                        data.peer.avatarUrl !== undefined
+                          ? data.peer.avatarUrl
+                          : c.avatarUrl,
                       unreadCount: 0,
                     }
                   : c
@@ -579,17 +583,13 @@ export default function ChatClient({
                   >
                     {/* Avatar + Online Dot */}
                     <div className="relative shrink-0 mt-0.5">
-                      <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${
-                          c.role === "STUDENT"
-                            ? c.degreeLevel === "DOCTORAL"
-                              ? "bg-fuchsia-100 text-fuchsia-800"
-                              : "bg-sky-100 text-sky-800"
-                            : "bg-indigo-100 text-indigo-800"
-                        }`}
-                      >
-                        <User className="h-5 w-5" />
-                      </div>
+                      <UserAvatar
+                        name={c.name}
+                        avatarUrl={c.avatarUrl}
+                        role={c.role}
+                        degreeLevel={c.degreeLevel}
+                        size="md"
+                      />
                       <span
                         title={c.isOnline ? "กำลังออนไลน์" : "ออฟไลน์"}
                         className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-white ${
@@ -712,17 +712,13 @@ export default function ChatClient({
                   </button>
 
                   <div className="relative shrink-0">
-                    <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-full ${
-                        selectedPeer.role === "STUDENT"
-                          ? selectedPeer.degreeLevel === "DOCTORAL"
-                            ? "bg-fuchsia-100 text-fuchsia-800"
-                            : "bg-sky-100 text-sky-800"
-                          : "bg-indigo-100 text-indigo-800"
-                      }`}
-                    >
-                      <User className="h-5 w-5" />
-                    </div>
+                    <UserAvatar
+                      name={selectedPeer.name}
+                      avatarUrl={selectedPeer.avatarUrl}
+                      role={selectedPeer.role}
+                      degreeLevel={selectedPeer.degreeLevel}
+                      size="md"
+                    />
                     <span
                       className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-white ${
                         selectedPeer.isOnline
@@ -827,102 +823,130 @@ export default function ChatClient({
                         return (
                           <div
                             key={m.id}
-                            className={`flex flex-col ${
-                              isMine ? "items-end" : "items-start"
+                            className={`flex items-end gap-2 ${
+                              isMine ? "justify-end" : "justify-start"
                             }`}
                           >
+                            {!isMine && (
+                              <UserAvatar
+                                name={selectedPeer.name}
+                                avatarUrl={selectedPeer.avatarUrl}
+                                role={selectedPeer.role}
+                                degreeLevel={selectedPeer.degreeLevel}
+                                size="sm"
+                                className="mb-5 shadow-sm"
+                              />
+                            )}
+
                             <div
-                              className={`group flex items-end gap-1.5 max-w-[85%] sm:max-w-[72%] ${
-                                isMine ? "flex-row" : "flex-row-reverse"
+                              className={`flex flex-col max-w-[82%] sm:max-w-[70%] ${
+                                isMine ? "items-end" : "items-start"
                               }`}
                             >
-                              {(isMine || user.role === "ADMIN") && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteMessage(m.id)}
-                                  title="ลบข้อความนี้"
-                                  className="opacity-0 group-hover:opacity-100 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-opacity shrink-0"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              )}
-
                               <div
-                                className={`rounded-2xl px-3.5 py-2.5 shadow-sm space-y-2 ${
-                                  isMine
-                                    ? "bg-indigo-600 text-white rounded-br-md"
-                                    : "bg-white border border-slate-200/90 text-slate-800 rounded-bl-md"
+                                className={`group flex items-end gap-1.5 ${
+                                  isMine ? "flex-row" : "flex-row-reverse"
                                 }`}
                               >
-                                {m.content && (
-                                  <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
-                                    {m.content}
-                                  </p>
+                                {(isMine || user.role === "ADMIN") && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteMessage(m.id)}
+                                    title="ลบข้อความนี้"
+                                    className="opacity-0 group-hover:opacity-100 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-opacity shrink-0"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
                                 )}
 
-                                {m.attachmentUrl && (
-                                  <a
-                                    href={m.attachmentUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs transition-colors ${
-                                      isMine
-                                        ? "border-indigo-400/70 bg-indigo-700/70 text-white hover:bg-indigo-700"
-                                        : "border-indigo-200 bg-indigo-50/70 text-indigo-900 hover:bg-indigo-100/70"
-                                    }`}
-                                  >
-                                    <div
-                                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                                <div
+                                  className={`rounded-2xl px-3.5 py-2.5 shadow-sm space-y-2 ${
+                                    isMine
+                                      ? "bg-indigo-600 text-white rounded-br-md"
+                                      : "bg-white border border-slate-200/90 text-slate-800 rounded-bl-md"
+                                  }`}
+                                >
+                                  {m.content && (
+                                    <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                                      {m.content}
+                                    </p>
+                                  )}
+
+                                  {m.attachmentUrl && (
+                                    <a
+                                      href={m.attachmentUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs transition-colors ${
                                         isMine
-                                          ? "bg-white/15 text-white"
-                                          : "bg-indigo-600 text-white"
+                                          ? "border-indigo-400/70 bg-indigo-700/70 text-white hover:bg-indigo-700"
+                                          : "border-indigo-200 bg-indigo-50/70 text-indigo-900 hover:bg-indigo-100/70"
                                       }`}
                                     >
-                                      <Link2 className="h-3.5 w-3.5" />
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="font-bold truncate">
-                                        {m.attachmentLabel ||
-                                          getHostnameLabel(m.attachmentUrl)}
-                                      </p>
-                                      <p
-                                        className={`text-[10px] truncate ${
+                                      <div
+                                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                                           isMine
-                                            ? "text-indigo-200"
-                                            : "text-indigo-700/80"
+                                            ? "bg-white/15 text-white"
+                                            : "bg-indigo-600 text-white"
                                         }`}
                                       >
-                                        {m.attachmentUrl}
-                                      </p>
-                                    </div>
-                                    <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-80" />
-                                  </a>
+                                        <Link2 className="h-3.5 w-3.5" />
+                                      </div>
+                                      <div className="min-w-0 flex-1">
+                                        <p className="font-bold truncate">
+                                          {m.attachmentLabel ||
+                                            getHostnameLabel(m.attachmentUrl)}
+                                        </p>
+                                        <p
+                                          className={`text-[10px] truncate ${
+                                            isMine
+                                              ? "text-indigo-200"
+                                              : "text-indigo-700/80"
+                                          }`}
+                                        >
+                                          {m.attachmentUrl}
+                                        </p>
+                                      </div>
+                                      <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="mt-1 flex items-center gap-1.5 px-1 text-[10px] text-slate-400">
+                                <span title={formatThaiDateTime(m.createdAt)}>
+                                  {formatThaiTimeOnly(m.createdAt)}
+                                </span>
+                                {isMine && (
+                                  <span className="inline-flex items-center gap-0.5">
+                                    {m.readAt ? (
+                                      <>
+                                        <CheckCheck className="h-3 w-3 text-indigo-500" />
+                                        <span className="text-indigo-600 font-medium">
+                                          อ่านแล้ว
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Check className="h-3 w-3 text-slate-400" />
+                                        <span>ส่งแล้ว</span>
+                                      </>
+                                    )}
+                                  </span>
                                 )}
                               </div>
                             </div>
 
-                            <div className="mt-1 flex items-center gap-1.5 px-1 text-[10px] text-slate-400">
-                              <span title={formatThaiDateTime(m.createdAt)}>
-                                {formatThaiTimeOnly(m.createdAt)}
-                              </span>
-                              {isMine && (
-                                <span className="inline-flex items-center gap-0.5">
-                                  {m.readAt ? (
-                                    <>
-                                      <CheckCheck className="h-3 w-3 text-indigo-500" />
-                                      <span className="text-indigo-600 font-medium">
-                                        อ่านแล้ว
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Check className="h-3 w-3 text-slate-400" />
-                                      <span>ส่งแล้ว</span>
-                                    </>
-                                  )}
-                                </span>
-                              )}
-                            </div>
+                            {isMine && (
+                              <UserAvatar
+                                name={user.name}
+                                avatarUrl={user.avatarUrl}
+                                role={user.role}
+                                degreeLevel={user.degreeLevel}
+                                size="sm"
+                                className="mb-5 shadow-sm"
+                              />
+                            )}
                           </div>
                         );
                       })}

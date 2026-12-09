@@ -28,6 +28,7 @@ export default async function AnnouncementsPage() {
       degreeLevel: true,
       studentCode: true,
       department: true,
+      avatarUrl: true,
       thesis: { select: { id: true } },
     },
   });
@@ -62,6 +63,7 @@ export default async function AnnouncementsPage() {
     degreeLevel: studentDegree,
     studentCode: dbUser.studentCode,
     department: dbUser.department,
+    avatarUrl: dbUser.avatarUrl ?? null,
     thesisId: dbUser.thesis?.id ?? null,
   };
 

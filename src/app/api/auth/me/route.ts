@@ -18,6 +18,7 @@ export async function GET() {
       degreeLevel: true,
       studentCode: true,
       department: true,
+      avatarUrl: true,
       thesis: {
         select: { id: true },
       },
@@ -37,6 +38,7 @@ export async function GET() {
       degreeLevel: user.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER",
       studentCode: user.studentCode,
       department: user.department,
+      avatarUrl: user.avatarUrl ?? null,
       thesisId: user.thesis?.id ?? null,
     },
   });

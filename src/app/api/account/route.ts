@@ -7,6 +7,7 @@ import {
   UserRole,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { validateAvatarDataUrl } from "@/lib/avatar-utils";
 
 export async function PATCH(request: NextRequest) {
   const session = await getCurrentUser();
@@ -25,6 +26,7 @@ export async function PATCH(request: NextRequest) {
       name?: string;
       email?: string;
       department?: string;
+      avatarUrl?: string | null;
       passwordHash?: string;
     } = {};
 
@@ -59,6 +61,16 @@ export async function PATCH(request: NextRequest) {
       updateData.department = body.department.trim();
     }
 
+    if ("avatarUrl" in body) {
+      const { avatarUrl, error: avatarError } = validateAvatarDataUrl(
+        body.avatarUrl
+      );
+      if (avatarError) {
+        return NextResponse.json({ error: avatarError }, { status: 400 });
+      }
+      updateData.avatarUrl = avatarUrl;
+    }
+
     if (typeof body.newPassword === "string" && body.newPassword.length > 0) {
       if (body.newPassword.length < 6) {
         return NextResponse.json(
@@ -87,6 +99,7 @@ export async function PATCH(request: NextRequest) {
         role: true,
         studentCode: true,
         department: true,
+        avatarUrl: true,
       },
     });
 

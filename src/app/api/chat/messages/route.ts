@@ -38,6 +38,7 @@ export async function GET(request: NextRequest) {
         degreeLevel: true,
         studentCode: true,
         department: true,
+        avatarUrl: !isPoll,
         lastActiveAt: true,
         lastLoginAt: true,
         thesis: {
@@ -103,6 +104,7 @@ export async function GET(request: NextRequest) {
       degreeLevel: peer.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER",
       studentCode: peer.studentCode,
       department: peer.department,
+      ...(!isPoll ? { avatarUrl: peer.avatarUrl ?? null } : {}),
       thesisId: peer.thesis?.id ?? null,
       thesisTitle: peer.thesis?.titleTh ?? null,
       isOnline: isUserOnline(peer.lastActiveAt),

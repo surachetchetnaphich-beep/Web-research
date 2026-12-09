@@ -10,6 +10,7 @@ export interface AuthUser {
   degreeLevel?: DegreeLevel;
   studentCode?: string | null;
   department?: string | null;
+  avatarUrl?: string | null;
   thesisId?: string | null;
 }
 
@@ -261,6 +262,7 @@ export interface ChatContactItem {
   degreeLevel?: DegreeLevel;
   studentCode?: string | null;
   department?: string | null;
+  avatarUrl?: string | null;
   thesisId?: string | null;
   thesisTitle?: string | null;
   relationLabel?: string | null;

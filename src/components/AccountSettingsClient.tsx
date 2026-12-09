@@ -1,30 +1,97 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { ChangeEvent, FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
+  Camera,
   CheckCircle2,
   KeyRound,
+  Loader2,
   Save,
+  Trash2,
+  Upload,
   UserCog,
 } from "lucide-react";
 import type { AuthUser } from "@/types/thesis";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
+import {
+  compressImageFileToAvatar,
+  estimateDataUrlKb,
+} from "@/lib/avatar-utils";
+import UserAvatar from "@/components/UserAvatar";
 
 export default function AccountSettingsClient({ user }: { user: AuthUser }) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [department, setDepartment] = useState(user.department || "");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(
+    user.avatarUrl ?? null
+  );
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarMessage, setAvatarMessage] = useState("");
+  const [avatarError, setAvatarError] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
+
+  async function saveAvatarToServer(nextAvatarUrl: string | null) {
+    setUploadingAvatar(true);
+    setAvatarError("");
+    setAvatarMessage("");
+    try {
+      const res = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatarUrl: nextAvatarUrl }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAvatarError(data.error || "ไม่สามารถบันทึกรูปโปรไฟล์ได้");
+        return;
+      }
+      setAvatarUrl(data.user?.avatarUrl ?? null);
+      setAvatarMessage(
+        nextAvatarUrl
+          ? `อัปโหลดรูปโปรไฟล์เรียบร้อยแล้ว (${estimateDataUrlKb(
+              nextAvatarUrl
+            )} KB) — แสดงผลในแชตและแถบเมนูทันที`
+          : "ลบรูปโปรไฟล์เรียบร้อยแล้ว"
+      );
+      router.refresh();
+    } catch {
+      setAvatarError("เกิดข้อผิดพลาดในการอัปโหลดรูปโปรไฟล์");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
+  async function handleAvatarFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    // Reset input so selecting the same file again still triggers onChange
+    e.target.value = "";
+    if (!file) return;
+
+    setAvatarError("");
+    setAvatarMessage("");
+    setUploadingAvatar(true);
+    try {
+      const compressed = await compressImageFileToAvatar(file);
+      await saveAvatarToServer(compressed);
+    } catch (err) {
+      setAvatarError(
+        err instanceof Error ? err.message : "ไม่สามารถประมวลผลรูปภาพนี้ได้"
+      );
+      setUploadingAvatar(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -112,6 +179,100 @@ export default function AccountSettingsClient({ user }: { user: AuthUser }) {
 
         <div className="space-y-4">
           <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
+            <Camera className="h-4 w-4 text-indigo-600" />
+            รูปโปรไฟล์ (แสดงในห้องแชตและแถบเมนู)
+          </h2>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
+            <div className="relative shrink-0 self-start sm:self-auto">
+              <UserAvatar
+                name={name || user.name}
+                avatarUrl={avatarUrl}
+                role={user.role}
+                degreeLevel={user.degreeLevel}
+                size="xl"
+                className="ring-2 ring-white shadow-sm"
+              />
+              <button
+                type="button"
+                disabled={uploadingAvatar}
+                onClick={() => fileInputRef.current?.click()}
+                title="เปลี่ยนรูปโปรไฟล์"
+                className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-white shadow hover:bg-indigo-700 disabled:opacity-50 transition-colors ring-2 ring-white"
+              >
+                {uploadingAvatar ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Camera className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+
+            <div className="flex-1 min-w-0 space-y-2">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">
+                  อัปโหลดรูปโปรไฟล์ของคุณ
+                </p>
+                <p className="text-xs text-slate-500">
+                  รองรับไฟล์ JPG, PNG หรือ WebP — ระบบจะครอปจัตุรัสและย่อขนาดอัตโนมัติ (160×160 px) เพื่อโหลดไวและไม่เปลืองพื้นที่ระบบ
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleAvatarFileChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingAvatar}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" />
+                  )}
+                  {uploadingAvatar
+                    ? "กำลังอัปโหลด..."
+                    : avatarUrl
+                    ? "เปลี่ยนรูปโปรไฟล์"
+                    : "เลือกรูปโปรไฟล์"}
+                </button>
+
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    disabled={uploadingAvatar}
+                    onClick={() => saveAvatarToServer(null)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    ลบรูปโปรไฟล์
+                  </button>
+                )}
+              </div>
+
+              {avatarMessage && (
+                <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  {avatarMessage}
+                </p>
+              )}
+              {avatarError && (
+                <p className="flex items-center gap-1.5 text-xs font-medium text-rose-600">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  {avatarError}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 border-b border-slate-100 pb-2 pt-2">
             <UserCog className="h-4 w-4 text-indigo-600" />
             ข้อมูลส่วนตัว
           </h2>

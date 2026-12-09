@@ -43,6 +43,7 @@ export default async function HomePage() {
       degreeLevel: true,
       studentCode: true,
       department: true,
+      avatarUrl: true,
       thesis: { select: { id: true } },
     },
   });
@@ -227,6 +228,7 @@ export default async function HomePage() {
     degreeLevel: studentDegree,
     studentCode: dbUser.studentCode,
     department: dbUser.department,
+    avatarUrl: dbUser.avatarUrl ?? null,
     thesisId: dbUser.thesis?.id ?? null,
   };
 

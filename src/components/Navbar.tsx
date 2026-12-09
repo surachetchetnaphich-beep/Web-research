@@ -30,6 +30,7 @@ import FloatingChatButton from "@/components/FloatingChatButton";
 import GlobalSearchModal from "@/components/GlobalSearchModal";
 import ThemeToggle from "@/components/ThemeToggle";
 import AnnouncementBar from "@/components/AnnouncementBar";
+import UserAvatar from "@/components/UserAvatar";
 
 interface NavbarProps {
   user: AuthUser;
@@ -233,9 +234,14 @@ export default function Navbar({
                       : "border-slate-200 bg-slate-50/70 hover:border-indigo-200 hover:bg-indigo-50/40"
                   }`}
                 >
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 shrink-0">
-                    <UserCheck className="h-3.5 w-3.5" />
-                  </div>
+                  <UserAvatar
+                    name={user.name}
+                    avatarUrl={user.avatarUrl}
+                    role={user.role}
+                    degreeLevel={user.degreeLevel}
+                    size="xs"
+                    iconVariant="check"
+                  />
                   <span className="hidden lg:block text-xs font-semibold text-slate-800 max-w-[120px] truncate">
                     {user.name}
                   </span>
@@ -248,20 +254,30 @@ export default function Navbar({
 
                 {profileOpen && (
                   <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
-                    <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-3 space-y-1">
-                      <p className="text-sm font-bold text-slate-900 truncate">
-                        {user.name}
-                      </p>
-                      <p className="text-xs text-slate-500 truncate">
-                        {user.email}
-                      </p>
-                      <span
-                        className={`inline-block rounded-full border px-2 py-0 text-[10px] font-medium ${getRoleBadgeColor(
-                          user.role
-                        )}`}
-                      >
-                        {getRoleLabel(user.role, user.degreeLevel)}
-                      </span>
+                    <div className="border-b border-slate-100 bg-slate-50/80 px-4 py-3 flex items-center gap-3">
+                      <UserAvatar
+                        name={user.name}
+                        avatarUrl={user.avatarUrl}
+                        role={user.role}
+                        degreeLevel={user.degreeLevel}
+                        size="md"
+                        iconVariant="check"
+                      />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="text-sm font-bold text-slate-900 truncate">
+                          {user.name}
+                        </p>
+                        <p className="text-xs text-slate-500 truncate">
+                          {user.email}
+                        </p>
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0 text-[10px] font-medium ${getRoleBadgeColor(
+                            user.role
+                          )}`}
+                        >
+                          {getRoleLabel(user.role, user.degreeLevel)}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="p-1.5 space-y-0.5">
@@ -356,12 +372,22 @@ export default function Navbar({
         {/* Mobile Dropdown */}
         {mobileOpen && (
           <div className="md:hidden border-t border-slate-200 bg-white px-4 pb-4 pt-3 space-y-3">
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-800 truncate">
-                  {user.name}
-                </p>
-                <p className="text-xs text-slate-500 truncate">{user.email}</p>
+            <div className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <UserAvatar
+                  name={user.name}
+                  avatarUrl={user.avatarUrl}
+                  role={user.role}
+                  degreeLevel={user.degreeLevel}
+                  size="sm"
+                  iconVariant="check"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-800 truncate">
+                    {user.name}
+                  </p>
+                  <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                </div>
               </div>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium shrink-0 ${getRoleBadgeColor(

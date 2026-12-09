@@ -50,6 +50,7 @@ export default async function AdvisorPage(props: {
           role: true,
           studentCode: true,
           department: true,
+          avatarUrl: true,
         },
       }),
       prisma.thesisProfile.findMany({
@@ -160,6 +161,7 @@ export default async function AdvisorPage(props: {
     role: dbUser.role as AuthUser["role"],
     studentCode: dbUser.studentCode,
     department: dbUser.department,
+    avatarUrl: dbUser.avatarUrl ?? null,
   };
 
   const theses: ThesisItem[] = thesesRaw.map((t) => {
