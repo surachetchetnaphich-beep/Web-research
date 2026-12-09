@@ -29,6 +29,7 @@ import OnlineUsersMenu from "@/components/OnlineUsersMenu";
 import FloatingChatButton from "@/components/FloatingChatButton";
 import GlobalSearchModal from "@/components/GlobalSearchModal";
 import ThemeToggle from "@/components/ThemeToggle";
+import AnnouncementBar from "@/components/AnnouncementBar";
 
 interface NavbarProps {
   user: AuthUser;
@@ -467,6 +468,11 @@ export default function Navbar({
           </div>
         )}
       </header>
+      <AnnouncementBar
+        config={branding.announcementBar}
+        userRole={user.role}
+        userDegree={user.degreeLevel}
+      />
       <FloatingChatButton unreadCount={unreadChatCount} />
       <GlobalSearchModal
         open={searchOpen}

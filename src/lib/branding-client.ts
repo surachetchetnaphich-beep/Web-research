@@ -3,6 +3,7 @@ import {
   DEFAULT_DOCTORAL_MILESTONE_ITEMS,
   DEFAULT_MILESTONE_ITEMS,
 } from "@/lib/thesis-utils";
+import { DEFAULT_ANNOUNCEMENT_BAR } from "@/lib/announcement-bar";
 
 export const DEFAULT_BRANDING: SiteBranding = {
   siteName: "ThesisTrack",
@@ -16,6 +17,7 @@ export const DEFAULT_BRANDING: SiteBranding = {
   doctoralMilestoneDefinitions: DEFAULT_DOCTORAL_MILESTONE_ITEMS,
   chatRetentionDays: 30,
   mentorThresholdPercent: 50,
+  announcementBar: DEFAULT_ANNOUNCEMENT_BAR,
 };
 
 export const ACCENT_OPTIONS: {

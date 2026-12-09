@@ -10,14 +10,33 @@ import {
   Download,
   GraduationCap,
   Image as ImageIcon,
+  Link2,
   Lock,
+  Megaphone,
   Palette,
+  Plus,
+  RotateCcw,
   Save,
   ShieldCheck,
   Sparkles,
+  Trash2,
 } from "lucide-react";
-import type { AccentColor, SiteBranding } from "@/types/thesis";
+import type {
+  AccentColor,
+  AnnouncementBarConfig,
+  AnnouncementBarMode,
+  AnnouncementBarTone,
+  SiteBranding,
+  TargetDegree,
+} from "@/types/thesis";
 import { ACCENT_OPTIONS, getAccentTheme } from "@/lib/branding-client";
+import {
+  ANNOUNCEMENT_BAR_TONE_OPTIONS,
+  DEFAULT_ANNOUNCEMENT_BAR,
+  DEFAULT_RESEARCH_QUOTES,
+  MAX_ANNOUNCEMENT_QUOTES,
+} from "@/lib/announcement-bar";
+import AnnouncementBar from "@/components/AnnouncementBar";
 
 interface BrandingSettingsPanelProps {
   initialBranding: SiteBranding;
@@ -41,9 +60,54 @@ export default function BrandingSettingsPanel({
   const [mentorThresholdPercent, setMentorThresholdPercent] = useState<number>(
     initialBranding.mentorThresholdPercent ?? 50
   );
+  const [announcementBar, setAnnouncementBar] = useState<AnnouncementBarConfig>(
+    () => ({
+      ...(initialBranding.announcementBar || DEFAULT_ANNOUNCEMENT_BAR),
+      quotes:
+        initialBranding.announcementBar?.quotes?.length > 0
+          ? [...initialBranding.announcementBar.quotes]
+          : [...DEFAULT_RESEARCH_QUOTES],
+    })
+  );
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
+
+  function updateAnnBar<K extends keyof AnnouncementBarConfig>(
+    key: K,
+    value: AnnouncementBarConfig[K]
+  ) {
+    setAnnouncementBar((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handleQuoteChange(index: number, value: string) {
+    setAnnouncementBar((prev) => {
+      const next = [...prev.quotes];
+      next[index] = value;
+      return { ...prev, quotes: next };
+    });
+  }
+
+  function handleAddQuote() {
+    setAnnouncementBar((prev) => {
+      if (prev.quotes.length >= MAX_ANNOUNCEMENT_QUOTES) return prev;
+      return { ...prev, quotes: [...prev.quotes, ""] };
+    });
+  }
+
+  function handleRemoveQuote(index: number) {
+    setAnnouncementBar((prev) => {
+      if (prev.quotes.length <= 1) return prev;
+      return { ...prev, quotes: prev.quotes.filter((_, i) => i !== index) };
+    });
+  }
+
+  function handleResetDefaultQuotes() {
+    setAnnouncementBar((prev) => ({
+      ...prev,
+      quotes: [...DEFAULT_RESEARCH_QUOTES],
+    }));
+  }
 
   const theme = getAccentTheme(accentColor);
 
@@ -65,6 +129,7 @@ export default function BrandingSettingsPanel({
           accentColor,
           allowPeerLinkSharing,
           mentorThresholdPercent,
+          announcementBar,
         }),
       });
       const data = await res.json();
@@ -290,6 +355,286 @@ export default function BrandingSettingsPanel({
           </div>
         </div>
 
+        {/* Announcement Bar & Research Encouragement Quotes */}
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-950">
+                <Megaphone className="h-4 w-4 text-indigo-600" />
+                แถบประกาศด้านบน &amp; คำให้กำลังใจนักวิจัย (Announcement Bar)
+              </div>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                แสดงแถบบางๆ ใต้เมนูทุกหน้าโดยไม่กินโควต้าฐานข้อมูลเพิ่ม (ใช้ Cache ร่วมกับการตั้งค่าระบบ)
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={announcementBar.enabled}
+                onChange={(e) => updateAnnBar("enabled", e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>{announcementBar.enabled ? "เปิดแสดงผล" : "ปิดใช้งาน"}</span>
+            </label>
+          </div>
+
+          <div
+            className={`space-y-4 transition-opacity ${
+              announcementBar.enabled ? "opacity-100" : "opacity-60"
+            }`}
+          >
+            {/* Mode Selector */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {(
+                [
+                  {
+                    key: "QUOTES" as AnnouncementBarMode,
+                    title: "คำให้กำลังใจงานวิจัย",
+                    desc: "สลับแสดงชุดข้อความให้กำลังใจ (ปรับแก้เองได้)",
+                    icon: Sparkles,
+                  },
+                  {
+                    key: "URGENT" as AnnouncementBarMode,
+                    title: "ประกาศด่วน / เดดไลน์",
+                    desc: "แจ้งกำหนดส่ง นัดหมายสำคัญ หรือลิงก์เร่งด่วน",
+                    icon: Megaphone,
+                  },
+                ] as const
+              ).map((m) => {
+                const Icon = m.icon;
+                const active = announcementBar.mode === m.key;
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => updateAnnBar("mode", m.key)}
+                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all ${
+                      active
+                        ? "border-indigo-500 bg-white ring-1 ring-indigo-500 shadow-sm"
+                        : "border-slate-200 bg-white/70 hover:border-indigo-300"
+                    }`}
+                  >
+                    <div
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                        active
+                          ? "bg-indigo-600 text-white"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900">
+                        {m.title}
+                      </p>
+                      <p className="text-[11px] text-slate-500 leading-snug">
+                        {m.desc}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tone + Target Degree */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  โทนสีแถบประกาศ
+                </label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {ANNOUNCEMENT_BAR_TONE_OPTIONS.map((t) => {
+                    const selected = announcementBar.tone === t.key;
+                    return (
+                      <button
+                        key={t.key}
+                        type="button"
+                        onClick={() =>
+                          updateAnnBar("tone", t.key as AnnouncementBarTone)
+                        }
+                        className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-all text-left ${
+                          selected
+                            ? "border-slate-900 bg-white ring-1 ring-slate-900"
+                            : "border-slate-200 bg-white/80 hover:border-slate-300"
+                        }`}
+                      >
+                        <span
+                          className={`h-3 w-3 rounded-full shrink-0 ${t.swatchClass}`}
+                        />
+                        <span className="truncate text-slate-800">
+                          {t.label.split(" ")[0]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    กลุ่มเป้าหมายที่แสดง
+                  </label>
+                  <select
+                    value={announcementBar.targetDegree}
+                    onChange={(e) =>
+                      updateAnnBar(
+                        "targetDegree",
+                        e.target.value as TargetDegree
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value="ALL">ทุกคน (ป.โท + ป.เอก + อาจารย์)</option>
+                    <option value="MASTER">เฉพาะนักศึกษา ป.โท (และอาจารย์)</option>
+                    <option value="DOCTORAL">เฉพาะนักศึกษา ป.เอก (และอาจารย์)</option>
+                  </select>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-0.5">
+                  <input
+                    type="checkbox"
+                    checked={announcementBar.dismissible}
+                    onChange={(e) =>
+                      updateAnnBar("dismissible", e.target.checked)
+                    }
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span>อนุญาตให้ผู้ใช้กดปิด (×) ซ่อนชั่วคราวได้</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Mode-specific Content */}
+            {announcementBar.mode === "URGENT" ? (
+              <div className="rounded-xl border border-indigo-200/80 bg-white p-3.5 space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    ข้อความประกาศด่วน *
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={300}
+                    value={announcementBar.message}
+                    onChange={(e) => updateAnnBar("message", e.target.value)}
+                    placeholder="เช่น กำหนดส่งโครงร่างวิทยานิพนธ์ ภาค 1/2569 ภายในวันศุกร์นี้ เวลา 16:00 น."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="flex items-center gap-1 text-xs font-semibold text-slate-700 mb-1">
+                      <Link2 className="h-3 w-3 text-slate-400" />
+                      ลิงก์แนบเพิ่มเติม (ไม่บังคับ)
+                    </label>
+                    <input
+                      type="text"
+                      value={announcementBar.linkUrl || ""}
+                      onChange={(e) =>
+                        updateAnnBar("linkUrl", e.target.value || null)
+                      }
+                      placeholder="https://..."
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      ข้อความปุ่มลิงก์
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={announcementBar.linkLabel}
+                      onChange={(e) =>
+                        updateAnnBar("linkLabel", e.target.value)
+                      }
+                      placeholder="ดูรายละเอียด"
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-indigo-200/80 bg-white p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-slate-800">
+                      ชุดคำให้กำลังใจงานวิจัย ({announcementBar.quotes.length}/
+                      {MAX_ANNOUNCEMENT_QUOTES} ชุด)
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      แก้ไขข้อความ เพิ่มชุดใหม่ ลบ หรือคืนค่า 10 ชุดตัวอย่างเริ่มต้นได้ตามต้องการ
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={announcementBar.rotateSeconds}
+                      onChange={(e) =>
+                        updateAnnBar("rotateSeconds", Number(e.target.value))
+                      }
+                      title="ความเร็วในการสลับข้อความอัตโนมัติ (ทำงานฝั่งเบราว์เซอร์ ไม่กินโควต้า DB)"
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none"
+                    >
+                      <option value={0}>เปลี่ยนรายวัน / กดเลื่อนเอง</option>
+                      <option value={8}>สลับทุก 8 วินาที</option>
+                      <option value={12}>สลับทุก 12 วินาที</option>
+                      <option value={20}>สลับทุก 20 วินาที</option>
+                      <option value={30}>สลับทุก 30 วินาที</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleResetDefaultQuotes}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-indigo-700 transition-colors"
+                      title="คืนค่าคำให้กำลังใจ 10 ชุดเริ่มต้น"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      คืนค่า 10 ชุด
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {announcementBar.quotes.map((quote, idx) => (
+                    <div key={idx} className="flex items-start gap-2">
+                      <span className="mt-2 w-6 shrink-0 text-right text-[11px] font-bold text-slate-400 tabular-nums">
+                        {idx + 1}.
+                      </span>
+                      <input
+                        type="text"
+                        maxLength={280}
+                        value={quote}
+                        onChange={(e) => handleQuoteChange(idx, e.target.value)}
+                        placeholder={`คำให้กำลังใจชุดที่ ${idx + 1}...`}
+                        className="flex-1 rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveQuote(idx)}
+                        disabled={announcementBar.quotes.length <= 1}
+                        aria-label={`ลบข้อความชุดที่ ${idx + 1}`}
+                        className="mt-1 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30 transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {announcementBar.quotes.length < MAX_ANNOUNCEMENT_QUOTES && (
+                  <button
+                    type="button"
+                    onClick={handleAddQuote}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-indigo-300 bg-indigo-50/50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100/70 transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    เพิ่มคำให้กำลังใจชุดใหม่
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
         <div className="flex justify-end pt-3 border-t border-slate-100">
           <button
             type="submit"
@@ -308,6 +653,20 @@ export default function BrandingSettingsPanel({
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
             <Sparkles className="h-4 w-4 text-amber-500" />
             ตัวอย่างการแสดงผลแบบเรียลไทม์ (Live Preview)
+          </div>
+
+          {/* Preview: Announcement Bar */}
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold text-slate-400">
+              แถบประกาศ / คำให้กำลังใจด้านบน (Announcement Bar)
+            </p>
+            {announcementBar.enabled ? (
+              <AnnouncementBar config={announcementBar} previewMode />
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-400 text-center">
+                แถบประกาศด้านบนถูกปิดใช้งานอยู่
+              </div>
+            )}
           </div>
 
           {/* Preview: Navbar Brand */}

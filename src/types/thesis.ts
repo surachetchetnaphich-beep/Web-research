@@ -222,6 +222,22 @@ export interface AnnouncementItem {
 
 export type AccentColor = "indigo" | "blue" | "teal" | "emerald" | "rose";
 
+export type AnnouncementBarMode = "QUOTES" | "URGENT";
+export type AnnouncementBarTone = "indigo" | "emerald" | "amber" | "rose";
+
+export interface AnnouncementBarConfig {
+  enabled: boolean;
+  mode: AnnouncementBarMode;
+  tone: AnnouncementBarTone;
+  message: string;
+  linkUrl: string | null;
+  linkLabel: string;
+  targetDegree: TargetDegree;
+  dismissible: boolean;
+  quotes: string[];
+  rotateSeconds: number;
+}
+
 export interface SiteBranding {
   siteName: string;
   siteSubtitle: string;
@@ -234,6 +250,7 @@ export interface SiteBranding {
   doctoralMilestoneDefinitions: MilestoneDefinition[];
   chatRetentionDays?: number;
   mentorThresholdPercent: number;
+  announcementBar: AnnouncementBarConfig;
 }
 
 export interface ChatContactItem {

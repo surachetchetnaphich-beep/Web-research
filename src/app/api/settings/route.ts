@@ -3,6 +3,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings, invalidateSiteSettingsCache } from "@/lib/settings";
 import { normalizeSafeHttpUrl } from "@/lib/thesis-utils";
+import {
+  parseAnnouncementBarConfig,
+  sanitizeAnnouncementBarConfig,
+} from "@/lib/announcement-bar";
 
 const VALID_ACCENTS = ["indigo", "blue", "teal", "emerald", "rose"];
 
@@ -57,6 +61,20 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: logoError }, { status: 400 });
     }
 
+    let serializedAnnouncementBar: string | undefined;
+    if (body.announcementBar !== undefined) {
+      const currentSettings = await getSiteSettings();
+      const { config: nextAnnBar, error: annError } =
+        sanitizeAnnouncementBarConfig(
+          body.announcementBar,
+          currentSettings.announcementBar
+        );
+      if (annError) {
+        return NextResponse.json({ error: annError }, { status: 400 });
+      }
+      serializedAnnouncementBar = JSON.stringify(nextAnnBar);
+    }
+
     const updated = await prisma.siteSettings.upsert({
       where: { id: "default" },
       create: {
@@ -72,6 +90,9 @@ export async function PATCH(request: NextRequest) {
         accentColor,
         allowPeerLinkSharing,
         mentorThresholdPercent: mentorThresholdPercent ?? 50,
+        ...(serializedAnnouncementBar !== undefined
+          ? { announcementBarConfig: serializedAnnouncementBar }
+          : {}),
       },
       update: {
         siteName,
@@ -86,6 +107,9 @@ export async function PATCH(request: NextRequest) {
         allowPeerLinkSharing,
         ...(mentorThresholdPercent !== undefined
           ? { mentorThresholdPercent }
+          : {}),
+        ...(serializedAnnouncementBar !== undefined
+          ? { announcementBarConfig: serializedAnnouncementBar }
           : {}),
       },
     });
@@ -102,6 +126,9 @@ export async function PATCH(request: NextRequest) {
         accentColor: updated.accentColor,
         allowPeerLinkSharing: updated.allowPeerLinkSharing,
         mentorThresholdPercent: updated.mentorThresholdPercent,
+        announcementBar: parseAnnouncementBarConfig(
+          updated.announcementBarConfig
+        ),
       },
     });
   } catch (error) {

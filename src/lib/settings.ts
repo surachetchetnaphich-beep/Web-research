@@ -6,6 +6,7 @@ import {
   DEFAULT_MILESTONE_ITEMS,
   parseMilestoneConfig,
 } from "@/lib/thesis-utils";
+import { parseAnnouncementBarConfig } from "@/lib/announcement-bar";
 import type { AccentColor, SiteBranding } from "@/types/thesis";
 
 const VALID_ACCENTS: AccentColor[] = [
@@ -50,6 +51,7 @@ async function fetchSiteSettingsFromDb(): Promise<SiteBranding> {
       typeof row.mentorThresholdPercent === "number"
         ? Math.max(10, Math.min(100, Math.round(row.mentorThresholdPercent)))
         : 50,
+    announcementBar: parseAnnouncementBarConfig(row.announcementBarConfig),
   };
 }
 

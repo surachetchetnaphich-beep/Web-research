@@ -161,6 +161,7 @@ model SiteSettings {
   doctoralMilestoneConfig String?
   chatRetentionDays       Int      @default(30) // 0 = keep forever; >0 = auto-delete logs older than N days
   mentorThresholdPercent  Int      @default(50) // Minimum average % progress to earn the Mentor badge
+  announcementBarConfig   String?  // JSON config for top Announcement Bar & editable research quotes
   updatedAt               DateTime @updatedAt
 }
 
