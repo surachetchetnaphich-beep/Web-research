@@ -45,8 +45,10 @@ export default function Navbar({
   const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [presenceSyncTrigger, setPresenceSyncTrigger] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
+  const prevPathRef = useRef(pathname);
 
   // Global Ctrl+K / Cmd+K shortcut for Global Search
   useEffect(() => {
@@ -76,30 +78,12 @@ export default function Navbar({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [profileOpen]);
 
-  // Poll unread chat count for the Floating Chat Button
+  // Refresh unread chat count via consolidated presence summary only when leaving /chat
   useEffect(() => {
-    let active = true;
-    async function loadUnread() {
-      try {
-        const res = await fetch("/api/chat/unread");
-        if (res.ok && active) {
-          const data = await res.json();
-          setUnreadChatCount(Number(data.unreadCount) || 0);
-        }
-      } catch {
-        // silent fail
-      }
+    if (prevPathRef.current.startsWith("/chat") && !pathname.startsWith("/chat")) {
+      setPresenceSyncTrigger((n) => n + 1);
     }
-    loadUnread();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") {
-        loadUnread();
-      }
-    }, 25000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
+    prevPathRef.current = pathname;
   }, [pathname]);
 
   const theme = getAccentTheme(branding.accentColor);
@@ -212,24 +196,28 @@ export default function Navbar({
               </nav>
             </div>
 
-            {/* Right: 3 Compact Utility Icons + Consolidated Profile Dropdown */}
-            <div className="hidden md:flex items-center gap-2 shrink-0">
+            {/* Right: Shared Utility Icons (mounted once across mobile/desktop) + Profile/Mobile Menu */}
+            <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 title="ค้นหาภาพรวมทั้งระบบ (Ctrl+K)"
                 aria-label="ค้นหาภาพรวมทั้งระบบ"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:border-indigo-300 hover:bg-indigo-50/40 hover:text-indigo-700 transition-colors"
+                className="inline-flex h-9 w-9 md:w-auto items-center justify-center md:justify-start gap-1.5 rounded-xl border border-slate-200 bg-white md:px-2.5 text-xs font-medium text-slate-600 hover:border-indigo-300 hover:bg-indigo-50/40 hover:text-indigo-700 transition-colors"
               >
                 <Search className="h-4 w-4" />
                 <span className="hidden lg:inline">ค้นหา</span>
               </button>
 
-              <OnlineUsersMenu currentUserId={user.id} />
+              <OnlineUsersMenu
+                currentUserId={user.id}
+                onUnreadChatCountChange={setUnreadChatCount}
+                syncTrigger={presenceSyncTrigger}
+              />
               <NotificationBell userId={user.id} />
 
-              {/* Consolidated Profile Dropdown (Mentor + Dark Mode + Account + Guide + Feedback + Logout) */}
-              <div ref={profileRef} className="relative">
+              {/* Desktop Consolidated Profile Dropdown (Mentor + Dark Mode + Account + Guide + Feedback + Logout) */}
+              <div ref={profileRef} className="relative hidden md:block">
                 <button
                   type="button"
                   onClick={() => setProfileOpen((prev) => !prev)}
@@ -347,24 +335,11 @@ export default function Navbar({
                   </div>
                 )}
               </div>
-            </div>
-
-            {/* Mobile Search + Presence + Bell + Menu Button */}
-            <div className="flex md:hidden items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSearchOpen(true)}
-                aria-label="ค้นหาภาพรวมทั้งระบบ"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-              <OnlineUsersMenu currentUserId={user.id} />
-              <NotificationBell userId={user.id} />
+              {/* Mobile Menu Button */}
               <button
                 type="button"
                 onClick={() => setMobileOpen(!mobileOpen)}
-                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+                className="md:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100"
                 aria-label="Toggle Menu"
               >
                 {mobileOpen ? (

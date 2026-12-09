@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/settings";
 export { CHAT_RETENTION_OPTIONS, getChatRetentionLabel } from "@/lib/chat-utils";
 
 export function canUsersChat(roleA: string, roleB: string): boolean {
@@ -9,10 +10,10 @@ export function canUsersChat(roleA: string, roleB: string): boolean {
   return true;
 }
 
-// Lightweight in-memory throttle so auto-cleanup doesn't run DELETE on every single 4-second poll
+// Lightweight in-memory throttle so auto-cleanup doesn't run DELETE on every single poll
 let lastPruneAt = 0;
 let cachedRetentionDays = 30;
-const PRUNE_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+const PRUNE_INTERVAL_MS = 60 * 60 * 1000; // 60 minutes (retention is measured in days)
 
 export async function pruneExpiredChatMessages(force = false): Promise<{
   retentionDays: number;
@@ -24,12 +25,9 @@ export async function pruneExpiredChatMessages(force = false): Promise<{
   }
 
   try {
-    const settings = await prisma.siteSettings.findUnique({
-      where: { id: "default" },
-      select: { chatRetentionDays: true },
-    });
+    const settings = await getSiteSettings();
     const retentionDays =
-      typeof settings?.chatRetentionDays === "number"
+      typeof settings.chatRetentionDays === "number"
         ? settings.chatRetentionDays
         : 30;
 

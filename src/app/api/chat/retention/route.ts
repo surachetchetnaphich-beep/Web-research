@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, isAdvisorOrAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { pruneExpiredChatMessages } from "@/lib/chat-cleanup";
+import { invalidateSiteSettingsCache } from "@/lib/settings";
 
 export async function GET() {
   const session = await getCurrentUser();
@@ -74,6 +75,8 @@ export async function PUT(request: NextRequest) {
         chatRetentionDays: parsed,
       },
     });
+
+    invalidateSiteSettingsCache();
 
     // Immediately run cleanup based on the new retention window
     const { deletedCount } = await pruneExpiredChatMessages(true);

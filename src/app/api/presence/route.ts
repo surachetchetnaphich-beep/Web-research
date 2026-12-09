@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { touchUserPresence } from "@/lib/presence";
-import { getLatestActivityTime, isUserOnline } from "@/lib/thesis-utils";
+import {
+  getLatestActivityTime,
+  isUserOnline,
+  ONLINE_WINDOW_MS,
+} from "@/lib/thesis-utils";
 
 export async function POST() {
   const session = await getCurrentUser();
@@ -19,33 +23,70 @@ export async function POST() {
   );
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const session = await getCurrentUser();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const now = new Date();
+  const mode = request.nextUrl.searchParams.get("mode");
   await touchUserPresence(session.id, now);
 
+  // Lightweight summary mode for background Navbar polling (combines online count + unread chat badge)
+  if (mode === "summary") {
+    const onlineCutoff = new Date(now.getTime() - ONLINE_WINDOW_MS);
+    const [onlineCount, unreadChatCount] = await Promise.all([
+      prisma.user.count({
+        where: {
+          role: { in: ["ADVISOR", "CO_ADVISOR", "STUDENT"] },
+          lastActiveAt: { gte: onlineCutoff },
+        },
+      }),
+      prisma.chatMessage.count({
+        where: {
+          receiverId: session.id,
+          readAt: null,
+        },
+      }),
+    ]);
+
+    return NextResponse.json(
+      {
+        onlineCount,
+        unreadChatCount,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  // Full directory mode (loaded lazily when the user opens OnlineUsersMenu or clicks refresh)
   // Presence & recent login log is shared across Master's, Doctoral students, and Advisors/Co-Advisors
   // to encourage active participation, while ADMIN accounts are excluded from this list.
-  const users = await prisma.user.findMany({
-    where: {
-      role: { in: ["ADVISOR", "CO_ADVISOR", "STUDENT"] },
-    },
-    select: {
-      id: true,
-      name: true,
-      role: true,
-      degreeLevel: true,
-      studentCode: true,
-      loginCount: true,
-      lastLoginAt: true,
-      lastActiveAt: true,
-    },
-    orderBy: [{ lastActiveAt: "desc" }, { lastLoginAt: "desc" }, { name: "asc" }],
-  });
+  const [users, unreadChatCount] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        role: { in: ["ADVISOR", "CO_ADVISOR", "STUDENT"] },
+      },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        degreeLevel: true,
+        studentCode: true,
+        loginCount: true,
+        lastLoginAt: true,
+        lastActiveAt: true,
+      },
+      orderBy: [{ lastActiveAt: "desc" }, { lastLoginAt: "desc" }, { name: "asc" }],
+    }),
+    prisma.chatMessage.count({
+      where: {
+        receiverId: session.id,
+        readAt: null,
+      },
+    }),
+  ]);
 
   let masterTotalLogins = 0;
   let doctoralTotalLogins = 0;
@@ -87,6 +128,7 @@ export async function GET() {
     {
       users: presence,
       onlineCount: presence.filter((u) => u.isOnline).length,
+      unreadChatCount,
       cohortLoginStats: {
         masterTotalLogins,
         doctoralTotalLogins,

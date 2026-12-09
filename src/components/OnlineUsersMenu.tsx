@@ -8,6 +8,10 @@ import {
   getLatestActivityTime,
 } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
+import { isUserIdle, subscribeUserResume } from "@/lib/client-activity";
+
+const PRESENCE_POLL_INTERVAL_MS = 150_000; // 2.5 minutes (quota-friendly for Vercel & Neon)
+const PRESENCE_IDLE_PAUSE_MS = 5 * 60 * 1000; // Pause polling after 5 min idle so Neon can auto-suspend
 
 interface PresenceUser {
   id: string;
@@ -29,8 +33,12 @@ interface CohortLoginStats {
 
 export default function OnlineUsersMenu({
   currentUserId,
+  onUnreadChatCountChange,
+  syncTrigger = 0,
 }: {
   currentUserId: string;
+  onUnreadChatCountChange?: (count: number) => void;
+  syncTrigger?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [users, setUsers] = useState<PresenceUser[]>([]);
@@ -38,6 +46,16 @@ export default function OnlineUsersMenu({
   const [cohortStats, setCohortStats] = useState<CohortLoginStats | null>(null);
   const [loading, setLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef(open);
+  const unreadCbRef = useRef(onUnreadChatCountChange);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    unreadCbRef.current = onUnreadChatCountChange;
+  }, [onUnreadChatCountChange]);
 
   function getPresenceRoleBadgeClass(role: string, degreeLevel?: string | null) {
     if (role === "STUDENT") {
@@ -48,54 +66,78 @@ export default function OnlineUsersMenu({
     return getRoleBadgeColor(role);
   }
 
-  const fetchPresence = useCallback(async (showSpinner = true) => {
-    if (showSpinner) setLoading(true);
-    try {
-      const res = await fetch("/api/presence", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.users)) {
-          setUsers(data.users);
-          setOnlineCount(data.onlineCount ?? 0);
+  const fetchPresence = useCallback(
+    async (options: { full?: boolean; showSpinner?: boolean } = {}) => {
+      const full = Boolean(options.full);
+      const showSpinner = Boolean(options.showSpinner);
+      if (showSpinner) setLoading(true);
+      try {
+        const endpoint = full ? "/api/presence" : "/api/presence?mode=summary";
+        const res = await fetch(endpoint, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (typeof data.onlineCount === "number") {
+            setOnlineCount(data.onlineCount);
+          }
+          if (typeof data.unreadChatCount === "number") {
+            unreadCbRef.current?.(data.unreadChatCount);
+          }
+          if (full) {
+            if (Array.isArray(data.users)) {
+              setUsers(data.users);
+            }
+            if (data.cohortLoginStats) {
+              setCohortStats(data.cohortLoginStats);
+            }
+          }
         }
-        if (data.cohortLoginStats) {
-          setCohortStats(data.cohortLoginStats);
-        }
+      } catch {
+        // silent fail
+      } finally {
+        if (showSpinner) setLoading(false);
       }
-    } catch {
-      // silent fail
-    } finally {
-      if (showSpinner) setLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
-  // Initial fetch + live refresh & heartbeat every 60s when tab is visible, plus on tab refocus
+  // Initial lightweight summary fetch + smart polling (every 2.5 min while visible & not idle)
   useEffect(() => {
-    fetchPresence(false);
+    fetchPresence({ full: false, showSpinner: false });
 
     const interval = setInterval(() => {
-      if (document.visibilityState === "visible") {
-        fetchPresence(false);
+      if (
+        document.visibilityState === "visible" &&
+        !isUserIdle(PRESENCE_IDLE_PAUSE_MS)
+      ) {
+        fetchPresence({ full: openRef.current, showSpinner: false });
       }
-    }, 60_000);
+    }, PRESENCE_POLL_INTERVAL_MS);
 
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        fetchPresence(false);
-      }
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
+    const unsubscribeResume = subscribeUserResume({
+      idleThresholdMs: PRESENCE_IDLE_PAUSE_MS,
+      minCooldownMs: 30_000,
+      onResume: () => {
+        fetchPresence({ full: openRef.current, showSpinner: false });
+      },
+    });
 
     return () => {
       clearInterval(interval);
-      document.removeEventListener("visibilitychange", handleVisibility);
+      unsubscribeResume();
     };
   }, [fetchPresence]);
 
-  // Refresh whenever menu is opened
+  // Refresh summary when Navbar signals a chat-page exit
+  useEffect(() => {
+    if (syncTrigger > 0) {
+      fetchPresence({ full: openRef.current, showSpinner: false });
+    }
+  }, [syncTrigger, fetchPresence]);
+
+  // Lazily load full user list only when the dropdown menu is opened
   useEffect(() => {
     if (open) {
-      fetchPresence(true);
+      fetchPresence({ full: true, showSpinner: true });
     }
   }, [open, fetchPresence]);
 
@@ -159,7 +201,7 @@ export default function OnlineUsersMenu({
             </div>
             <button
               type="button"
-              onClick={() => fetchPresence(true)}
+              onClick={() => fetchPresence({ full: true, showSpinner: true })}
               disabled={loading}
               className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 disabled:opacity-50"
               title="รีเฟรชสถานะ"

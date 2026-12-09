@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getSiteSettings } from "@/lib/settings";
+import { getSiteSettings, invalidateSiteSettingsCache } from "@/lib/settings";
 import { normalizeSafeHttpUrl } from "@/lib/thesis-utils";
 
 const VALID_ACCENTS = ["indigo", "blue", "teal", "emerald", "rose"];
@@ -89,6 +89,8 @@ export async function PATCH(request: NextRequest) {
           : {}),
       },
     });
+
+    invalidateSiteSettingsCache();
 
     return NextResponse.json({
       settings: {

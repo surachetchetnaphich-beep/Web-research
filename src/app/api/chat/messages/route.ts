@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canUsersChat, pruneExpiredChatMessages } from "@/lib/chat-cleanup";
+import { touchUserPresence } from "@/lib/presence";
 import { isUserOnline, normalizeSafeHttpUrl } from "@/lib/thesis-utils";
 
 export async function GET(request: NextRequest) {
@@ -11,6 +12,7 @@ export async function GET(request: NextRequest) {
   }
 
   const peerId = request.nextUrl.searchParams.get("peerId")?.trim();
+  const isPoll = request.nextUrl.searchParams.get("poll") === "1";
   if (!peerId) {
     return NextResponse.json(
       { error: "กรุณาระบุผู้สนทนา (peerId)" },
@@ -24,8 +26,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const [pruneResult, peer] = await Promise.all([
-    pruneExpiredChatMessages(false),
+  const [pruneResult, peer, messagesRaw] = await Promise.all([
+    isPoll ? Promise.resolve(null) : pruneExpiredChatMessages(false),
     prisma.user.findUnique({
       where: { id: peerId },
       select: {
@@ -43,6 +45,16 @@ export async function GET(request: NextRequest) {
         },
       },
     }),
+    prisma.chatMessage.findMany({
+      where: {
+        OR: [
+          { senderId: session.id, receiverId: peerId },
+          { senderId: peerId, receiverId: session.id },
+        ],
+      },
+      orderBy: { createdAt: "asc" },
+      take: 300,
+    }),
   ]);
 
   if (!peer) {
@@ -57,34 +69,30 @@ export async function GET(request: NextRequest) {
   }
 
   const now = new Date();
-  // Mark incoming messages from this peer as read + refresh current user's online timestamp
-  await Promise.all([
-    prisma.chatMessage.updateMany({
-      where: {
-        senderId: peer.id,
-        receiverId: session.id,
-        readAt: null,
-      },
-      data: { readAt: now },
-    }),
-    prisma.user
-      .update({
-        where: { id: session.id },
-        data: { lastActiveAt: now },
-      })
-      .catch(() => {}),
-  ]);
+  const hasUnreadFromPeer = messagesRaw.some(
+    (m) => m.senderId === peer.id && m.readAt === null
+  );
 
-  const messagesRaw = await prisma.chatMessage.findMany({
-    where: {
-      OR: [
-        { senderId: session.id, receiverId: peer.id },
-        { senderId: peer.id, receiverId: session.id },
-      ],
-    },
-    orderBy: { createdAt: "asc" },
-    take: 300,
-  });
+  // Avoid unnecessary DB writes on background polls when there are no unread messages
+  const writes: Promise<unknown>[] = [];
+  if (hasUnreadFromPeer) {
+    writes.push(
+      prisma.chatMessage.updateMany({
+        where: {
+          senderId: peer.id,
+          receiverId: session.id,
+          readAt: null,
+        },
+        data: { readAt: now },
+      })
+    );
+  }
+  if (!isPoll || hasUnreadFromPeer) {
+    writes.push(touchUserPresence(session.id, now));
+  }
+  if (writes.length > 0) {
+    await Promise.all(writes);
+  }
 
   return NextResponse.json({
     peer: {
@@ -108,10 +116,15 @@ export async function GET(request: NextRequest) {
       content: m.content,
       attachmentUrl: m.attachmentUrl,
       attachmentLabel: m.attachmentLabel,
-      readAt: m.readAt ? m.readAt.toISOString() : null,
+      readAt:
+        m.readAt
+          ? m.readAt.toISOString()
+          : hasUnreadFromPeer && m.senderId === peer.id
+          ? now.toISOString()
+          : null,
       createdAt: m.createdAt.toISOString(),
     })),
-    retentionDays: pruneResult.retentionDays,
+    ...(pruneResult ? { retentionDays: pruneResult.retentionDays } : {}),
   });
 }
 

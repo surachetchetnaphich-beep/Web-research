@@ -53,6 +53,7 @@ export async function GET() {
       createdAt: true,
     },
     orderBy: { createdAt: "desc" },
+    take: 1000,
   });
 
   const unreadByPeer = new Map<string, number>();

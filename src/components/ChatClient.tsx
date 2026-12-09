@@ -39,6 +39,11 @@ import {
   CHAT_RETENTION_OPTIONS,
   getChatRetentionLabel,
 } from "@/lib/chat-utils";
+import { isUserIdle, subscribeUserResume } from "@/lib/client-activity";
+
+const CHAT_MSG_POLL_MS = 8_000; // 8s active chat poll (reduced from 4.5s to save Vercel/Neon quota)
+const CHAT_CONTACT_POLL_MS = 45_000; // 45s contact list poll (reduced from 15s)
+const CHAT_IDLE_PAUSE_MS = 4 * 60 * 1000; // Pause chat polling after 4 min idle so Neon can auto-suspend
 
 interface ChatClientProps {
   user: AuthUser;
@@ -143,7 +148,10 @@ export default function ChatClient({
       if (!silent) setLoadingMessages(true);
       try {
         const res = await fetch(
-          `/api/chat/messages?peerId=${encodeURIComponent(peerId)}`
+          `/api/chat/messages?peerId=${encodeURIComponent(peerId)}${
+            silent ? "&poll=1" : ""
+          }`,
+          { cache: "no-store" }
         );
         if (res.ok) {
           const data = await res.json();
@@ -203,23 +211,42 @@ export default function ChatClient({
     fetchMessages(selectedPeerId, false);
   }, [selectedPeerId, fetchMessages]);
 
-  // Smart polling for near real-time chat when tab is visible
+  // Smart polling for near real-time chat when tab is visible and user is active (pauses when idle)
   useEffect(() => {
     const msgTimer = setInterval(() => {
-      if (document.visibilityState === "visible" && selectedPeerId) {
+      if (
+        document.visibilityState === "visible" &&
+        selectedPeerId &&
+        !isUserIdle(CHAT_IDLE_PAUSE_MS)
+      ) {
         fetchMessages(selectedPeerId, true);
       }
-    }, 4500);
+    }, CHAT_MSG_POLL_MS);
 
     const contactTimer = setInterval(() => {
-      if (document.visibilityState === "visible") {
+      if (
+        document.visibilityState === "visible" &&
+        !isUserIdle(CHAT_IDLE_PAUSE_MS)
+      ) {
         fetchContacts(true);
       }
-    }, 15000);
+    }, CHAT_CONTACT_POLL_MS);
+
+    const unsubscribeResume = subscribeUserResume({
+      idleThresholdMs: CHAT_IDLE_PAUSE_MS,
+      minCooldownMs: 10_000,
+      onResume: () => {
+        if (selectedPeerId) {
+          fetchMessages(selectedPeerId, true);
+        }
+        fetchContacts(true);
+      },
+    });
 
     return () => {
       clearInterval(msgTimer);
       clearInterval(contactTimer);
+      unsubscribeResume();
     };
   }, [selectedPeerId, fetchMessages, fetchContacts]);
 

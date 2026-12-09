@@ -543,7 +543,7 @@ export function getDaysSince(dateInput: string | Date): number {
   return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
 }
 
-export const ONLINE_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
+export const ONLINE_WINDOW_MS = 7 * 60 * 1000; // 7 minutes (matches 2.5-min presence heartbeat)
 
 export function isUserOnline(lastActiveAt?: string | Date | null): boolean {
   if (!lastActiveAt) return false;

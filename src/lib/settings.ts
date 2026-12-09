@@ -1,3 +1,4 @@
+import { revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_BRANDING } from "@/lib/branding-client";
 import {
@@ -15,42 +16,69 @@ const VALID_ACCENTS: AccentColor[] = [
   "rose",
 ];
 
+const SITE_SETTINGS_CACHE_TAG = "site-settings";
+
+async function fetchSiteSettingsFromDb(): Promise<SiteBranding> {
+  const row = await prisma.siteSettings.findUnique({
+    where: { id: "default" },
+  });
+  if (!row) return DEFAULT_BRANDING;
+
+  const accentColor = VALID_ACCENTS.includes(row.accentColor as AccentColor)
+    ? (row.accentColor as AccentColor)
+    : "indigo";
+
+  return {
+    siteName: row.siteName || DEFAULT_BRANDING.siteName,
+    siteSubtitle: row.siteSubtitle || DEFAULT_BRANDING.siteSubtitle,
+    academicTerm: row.academicTerm || "",
+    contactNote: row.contactNote || DEFAULT_BRANDING.contactNote,
+    logoUrl: row.logoUrl || null,
+    accentColor,
+    allowPeerLinkSharing: row.allowPeerLinkSharing,
+    milestoneDefinitions: parseMilestoneConfig(
+      row.milestoneConfig,
+      DEFAULT_MILESTONE_ITEMS
+    ),
+    doctoralMilestoneDefinitions: parseMilestoneConfig(
+      row.doctoralMilestoneConfig,
+      DEFAULT_DOCTORAL_MILESTONE_ITEMS
+    ),
+    chatRetentionDays:
+      typeof row.chatRetentionDays === "number" ? row.chatRetentionDays : 30,
+    mentorThresholdPercent:
+      typeof row.mentorThresholdPercent === "number"
+        ? Math.max(10, Math.min(100, Math.round(row.mentorThresholdPercent)))
+        : 50,
+  };
+}
+
+const getCachedSiteSettings = unstable_cache(
+  fetchSiteSettingsFromDb,
+  ["site-settings-default"],
+  {
+    revalidate: 300, // 5 minutes; invalidated immediately on admin save
+    tags: [SITE_SETTINGS_CACHE_TAG],
+  }
+);
+
 export async function getSiteSettings(): Promise<SiteBranding> {
   try {
-    const row = await prisma.siteSettings.findUnique({
-      where: { id: "default" },
-    });
-    if (!row) return DEFAULT_BRANDING;
-
-    const accentColor = VALID_ACCENTS.includes(row.accentColor as AccentColor)
-      ? (row.accentColor as AccentColor)
-      : "indigo";
-
-    return {
-      siteName: row.siteName || DEFAULT_BRANDING.siteName,
-      siteSubtitle: row.siteSubtitle || DEFAULT_BRANDING.siteSubtitle,
-      academicTerm: row.academicTerm || "",
-      contactNote: row.contactNote || DEFAULT_BRANDING.contactNote,
-      logoUrl: row.logoUrl || null,
-      accentColor,
-      allowPeerLinkSharing: row.allowPeerLinkSharing,
-      milestoneDefinitions: parseMilestoneConfig(
-        row.milestoneConfig,
-        DEFAULT_MILESTONE_ITEMS
-      ),
-      doctoralMilestoneDefinitions: parseMilestoneConfig(
-        row.doctoralMilestoneConfig,
-        DEFAULT_DOCTORAL_MILESTONE_ITEMS
-      ),
-      chatRetentionDays:
-        typeof row.chatRetentionDays === "number" ? row.chatRetentionDays : 30,
-      mentorThresholdPercent:
-        typeof row.mentorThresholdPercent === "number"
-          ? Math.max(10, Math.min(100, Math.round(row.mentorThresholdPercent)))
-          : 50,
-    };
+    return await getCachedSiteSettings();
   } catch {
-    // Safe fallback during static build or before initial migration
-    return DEFAULT_BRANDING;
+    try {
+      return await fetchSiteSettingsFromDb();
+    } catch {
+      // Safe fallback during static build or before initial migration
+      return DEFAULT_BRANDING;
+    }
+  }
+}
+
+export function invalidateSiteSettingsCache(): void {
+  try {
+    revalidateTag(SITE_SETTINGS_CACHE_TAG);
+  } catch {
+    // Ignore when called outside a Next.js request context
   }
 }

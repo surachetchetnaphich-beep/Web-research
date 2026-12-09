@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, isAdvisorOrAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getSiteSettings } from "@/lib/settings";
+import { getSiteSettings, invalidateSiteSettingsCache } from "@/lib/settings";
 import type { MilestoneDefinition } from "@/types/thesis";
 
 export async function GET() {
@@ -102,6 +102,8 @@ export async function PUT(request: NextRequest) {
         },
       });
     }
+
+    invalidateSiteSettingsCache();
 
     return NextResponse.json({ milestones: cleaned, degreeLevel });
   } catch (error) {
