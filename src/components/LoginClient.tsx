@@ -1,19 +1,26 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  CheckCircle2,
+  ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   GraduationCap,
   Lock,
   Mail,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import type { SiteBranding } from "@/types/thesis";
 import { getAccentTheme } from "@/lib/branding-client";
+import { PDPA_POLICY_VERSION } from "@/lib/pdpa";
 import ThemeToggle from "@/components/ThemeToggle";
+import PdpaNoticeContent from "@/components/PdpaNoticeContent";
 import { clearAnnouncementBarDismissals } from "@/lib/announcement-bar";
 
 export default function LoginClient({ branding }: { branding: SiteBranding }) {
@@ -21,6 +28,8 @@ export default function LoginClient({ branding }: { branding: SiteBranding }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [pdpaAccepted, setPdpaAccepted] = useState(false);
+  const [pdpaModalOpen, setPdpaModalOpen] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -29,12 +38,23 @@ export default function LoginClient({ branding }: { branding: SiteBranding }) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    if (!pdpaAccepted) {
+      setError(
+        "กรุณาติ๊กยืนยันรับทราบประกาศความเป็นส่วนตัว (PDPA) ก่อนเข้าสู่ระบบ"
+      );
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+          pdpaAccepted: true,
+          pdpaVersion: PDPA_POLICY_VERSION,
+        }),
       });
 
       const data = await res.json();
@@ -148,12 +168,59 @@ export default function LoginClient({ branding }: { branding: SiteBranding }) {
             </div>
           </div>
 
+          {/* PDPA Privacy Notice Consent Checkbox */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={pdpaAccepted}
+                onChange={(e) => {
+                  setPdpaAccepted(e.target.checked);
+                  if (e.target.checked && error.includes("PDPA")) {
+                    setError("");
+                  }
+                }}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
+              />
+              <span className="text-xs leading-relaxed text-slate-700">
+                ข้าพเจ้าได้อ่านและรับทราบ{" "}
+                <button
+                  type="button"
+                  onClick={() => setPdpaModalOpen(true)}
+                  className="font-bold text-indigo-700 underline underline-offset-2 hover:text-indigo-800"
+                >
+                  ประกาศความเป็นส่วนตัว (PDPA)
+                </button>{" "}
+                และข้อตกลงการใช้งานระบบ รวมถึงรับทราบข้อควรระวังในการไม่กรอกข้อมูลส่วนบุคคลอ่อนไหวในช่องแชต AI
+              </span>
+            </label>
+            <div className="flex items-center justify-between pl-6 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setPdpaModalOpen(true)}
+                className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-800"
+              >
+                <FileText className="h-3 w-3" />
+                อ่านรายละเอียด PDPA (7 ข้อ)
+              </button>
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-slate-500 hover:text-indigo-700"
+              >
+                เปิดหน้าเต็ม
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            </div>
+          </div>
+
           <button
             type="submit"
-            disabled={loading}
-            className={`w-full rounded-xl py-2.5 text-sm font-semibold text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-60 transition-colors ${theme.brandBgClass} ${theme.brandHoverClass}`}
+            disabled={loading || !pdpaAccepted}
+            className={`w-full rounded-xl py-2.5 text-sm font-semibold text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${theme.brandBgClass} ${theme.brandHoverClass}`}
           >
-            {loading ? "กำลังตรวจสอบสิทธิ์..." : "เข้าสู่ระบบ"}
+            {loading ? "กำลังตรวจสอบสิทธิ์..." : "ยืนยันและเข้าสู่ระบบ"}
           </button>
         </form>
 
@@ -165,6 +232,72 @@ export default function LoginClient({ branding }: { branding: SiteBranding }) {
           <p className="text-[11px] text-slate-400">{branding.contactNote}</p>
         </div>
       </div>
+
+      {/* PDPA Privacy Notice Modal */}
+      {pdpaModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="ประกาศความเป็นส่วนตัว (PDPA)"
+        >
+          <div className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2 min-w-0">
+                <ShieldCheck className="h-5 w-5 text-indigo-600 shrink-0" />
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                  นโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA)
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPdpaModalOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                aria-label="ปิดหน้าต่าง"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-4 bg-slate-50/50">
+              <PdpaNoticeContent branding={branding} compact />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-5 py-3.5">
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-indigo-700"
+              >
+                เปิดอ่านในแท็บใหม่
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPdpaModalOpen(false)}
+                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  ปิด
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPdpaAccepted(true);
+                    setPdpaModalOpen(false);
+                    if (error.includes("PDPA")) setError("");
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors ${theme.brandBgClass} ${theme.brandHoverClass}`}
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  รับทราบและยอมรับ
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

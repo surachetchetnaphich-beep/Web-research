@@ -17,10 +17,12 @@ model User {
   studentCode  String?
   department   String?   @default("ภาควิชาวิทยาการคอมพิวเตอร์และเทคโนโลยีสารสนเทศ")
   avatarUrl    String?   // Compressed small square Data URL (WebP/JPEG <= 45KB)
-  loginCount   Int       @default(0)
-  lastLoginAt  DateTime?
-  lastActiveAt DateTime?
-  createdAt    DateTime  @default(now())
+  loginCount     Int       @default(0)
+  lastLoginAt    DateTime?
+  lastActiveAt   DateTime?
+  pdpaAcceptedAt DateTime?
+  pdpaVersion    String?
+  createdAt      DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
   thesis                   ThesisProfile?  @relation("StudentThesis")

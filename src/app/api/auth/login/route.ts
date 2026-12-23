@@ -12,16 +12,32 @@ import {
   getClientIp,
   recordFailedLogin,
 } from "@/lib/rate-limit";
+import { PDPA_POLICY_VERSION } from "@/lib/pdpa";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
+    const pdpaAccepted = body.pdpaAccepted === true;
+    const pdpaVersion =
+      typeof body.pdpaVersion === "string" && body.pdpaVersion.trim()
+        ? body.pdpaVersion.trim().slice(0, 32)
+        : PDPA_POLICY_VERSION;
 
     if (!email || !password) {
       return NextResponse.json(
         { error: "กรุณากรอกอีเมลและรหัสผ่านให้ครบถ้วน" },
+        { status: 400 }
+      );
+    }
+
+    if (!pdpaAccepted) {
+      return NextResponse.json(
+        {
+          error:
+            "กรุณาติ๊กยืนยันรับทราบประกาศความเป็นส่วนตัว (PDPA) ก่อนเข้าสู่ระบบ",
+        },
         { status: 400 }
       );
     }
@@ -81,6 +97,8 @@ export async function POST(request: NextRequest) {
         loginCount: { increment: 1 },
         lastLoginAt: now,
         lastActiveAt: now,
+        pdpaAcceptedAt: now,
+        pdpaVersion,
       },
     });
 
