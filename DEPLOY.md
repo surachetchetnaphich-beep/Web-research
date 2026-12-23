@@ -38,6 +38,8 @@ git push -u origin main
 3. เปิดหัวข้อ **Environment Variables** แล้วเพิ่มตัวแปรที่จำเป็น:
    - `DATABASE_URL` = *(วาง Connection String จากขั้นตอนที่ 2)*
    - `JWT_SECRET` = *(จำเป็นบน Production — พิมพ์ข้อความสุ่มยาวๆ อย่างน้อย 32 ตัวอักษร เช่น `my-thesis-tracker-secret-2026-x9k2m7p4q8`)*
+   - `GEMINI_API_KEY` = *(จำเป็นสำหรับฟีเจอร์ Thesis AI Assistant ในห้องแชต `/chat` — รับคีย์ได้ที่ https://aistudio.google.com/apikey)*
+   - *(ไม่บังคับ)* `GEMINI_MODEL` = ค่าเริ่มต้นคือ `gemini-2.5-flash`
    - *(ไม่บังคับ)* `INITIAL_ADMIN_EMAIL` และ `INITIAL_ADMIN_PASSWORD` สำหรับกำหนดบัญชีผู้ดูแลระบบเริ่มต้นในการ Deploy ครั้งแรก (หากไม่กำหนด ระบบจะใช้ `admin@university.ac.th` / `Admin@1234`)
 4. กดปุ่ม **Deploy** แล้วรอประมาณ 1–2 นาที
 

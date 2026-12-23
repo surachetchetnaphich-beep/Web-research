@@ -18,6 +18,8 @@ export const DEFAULT_BRANDING: SiteBranding = {
   chatRetentionDays: 30,
   mentorThresholdPercent: 50,
   announcementBar: DEFAULT_ANNOUNCEMENT_BAR,
+  aiAgentEnabled: true,
+  aiAgentDailyLimit: 30,
 };
 
 export const ACCENT_OPTIONS: {

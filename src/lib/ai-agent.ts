@@ -1,0 +1,342 @@
+import { prisma } from "@/lib/prisma";
+import { getRoleLabel } from "@/lib/auth-client";
+import { getDegreeMeta } from "@/lib/thesis-utils";
+import {
+  type AgentActor,
+  executeAgentTool,
+  getToolDeclarationsForRole,
+  getToolStatusLabel,
+} from "@/lib/ai-agent-tools";
+
+export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const MAX_TOOL_ROUNDS = 4;
+
+export function getGeminiConfig(): {
+  apiKey: string | null;
+  model: string;
+  configured: boolean;
+} {
+  const apiKey = process.env.GEMINI_API_KEY?.trim() || null;
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  return {
+    apiKey,
+    model,
+    configured: Boolean(apiKey),
+  };
+}
+
+/**
+ * Returns the start of the current calendar day in Asia/Bangkok (UTC+7) as a UTC Date.
+ */
+export function getStartOfBangkokDay(now = new Date()): Date {
+  const bangkokOffsetMs = 7 * 60 * 60 * 1000;
+  const shifted = new Date(now.getTime() + bangkokOffsetMs);
+  shifted.setUTCHours(0, 0, 0, 0);
+  return new Date(shifted.getTime() - bangkokOffsetMs);
+}
+
+export async function getUserAiQuotaStatus(
+  userId: string,
+  dailyLimit: number
+): Promise<{
+  dailyLimit: number;
+  usedToday: number;
+  remainingToday: number | null;
+  exceeded: boolean;
+}> {
+  const startOfDay = getStartOfBangkokDay();
+  const usedToday = await prisma.aiChatMessage.count({
+    where: {
+      userId,
+      role: "USER",
+      createdAt: { gte: startOfDay },
+    },
+  });
+
+  if (dailyLimit <= 0) {
+    return {
+      dailyLimit: 0,
+      usedToday,
+      remainingToday: null,
+      exceeded: false,
+    };
+  }
+
+  const remainingToday = Math.max(0, dailyLimit - usedToday);
+  return {
+    dailyLimit,
+    usedToday,
+    remainingToday,
+    exceeded: usedToday >= dailyLimit,
+  };
+}
+
+interface GeminiPart {
+  text?: string;
+  thought?: boolean;
+  thoughtSignature?: string;
+  functionCall?: {
+    name: string;
+    args?: Record<string, unknown>;
+  };
+  functionResponse?: {
+    name: string;
+    response: Record<string, unknown>;
+  };
+}
+
+interface GeminiContent {
+  role: "user" | "model";
+  parts: GeminiPart[];
+}
+
+function buildSystemInstruction(actor: AgentActor, siteName: string): string {
+  const roleLabel = getRoleLabel(actor.role, actor.degreeLevel);
+  const degreeLabel =
+    actor.role === "STUDENT"
+      ? `ระดับการศึกษา: ${getDegreeMeta(actor.degreeLevel).full}`
+      : "ดูแลได้ทั้งระดับ ป.โท และ ป.เอก";
+  const todayThai = new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    dateStyle: "full",
+  }).format(new Date());
+
+  const roleGuidelines =
+    actor.role === "STUDENT"
+      ? [
+          "- ผู้ใช้เป็นนักศึกษาระดับบัณฑิตศึกษา ใช้ภาษาไทยที่สุภาพ เป็นกันเอง และให้กำลังใจเชิงวิชาการ",
+          "- เมื่อนักศึกษาถามเรื่องความคืบหน้า เกณฑ์จบ นัดหมาย ข้อเสนอแนะ หรือให้ช่วยวางแผนงาน ให้เรียกใช้เครื่องมือดึงข้อมูลวิทยานิพนธ์ของนักศึกษาจริงก่อนเสมอ อย่าเดาตัวเลขหรือสถานะเอง",
+          "- หากช่วยร่างข้อความ (เช่น ร่างประเด็นพบอาจารย์ หรือข้อความตอบกลับคอมเมนต์) ให้จัดรูปแบบให้อ่านง่ายและคัดลอกไปใช้ได้ทันที",
+          "- คุณเป็นโหมดอ่านอย่างเดียว (Read-only) ไม่สามารถแก้ไขข้อมูลในฐานข้อมูลได้ หากผู้ใช้ขอให้บันทึก/อัปเดต ให้แนะนำหน้าเมนูที่เกี่ยวข้อง (เช่น /my-thesis) พร้อมร่างข้อความให้คัดลอก",
+        ]
+      : [
+          "- ผู้ใช้เป็นอาจารย์ที่ปรึกษาหรือผู้ดูแลระบบ ใช้ภาษาไทยเชิงวิชาการที่กระชับ ชัดเจน และตรงประเด็น",
+          "- เมื่อผู้ใช้ถามถึงภาพรวมนักศึกษา กลุ่มเสี่ยง ตารางนัดหมาย หรือข้อมูลนักศึกษารายบุคคล ให้เรียกใช้เครื่องมือดึงข้อมูลจริงจากระบบก่อนเสมอ อย่าแต่งข้อมูลขึ้นเอง",
+          "- หากอาจารย์ขอให้ช่วยร่างบันทึกการให้คำปรึกษา (Meeting Note) หรือ Next Action ให้จัดโครงสร้างชัดเจนเป็นหัวข้อเพื่อให้อาจารย์คัดลอกไปวางในหน้าข้อมูลนักศึกษาได้สะดวก",
+          "- คุณเป็นโหมดอ่านอย่างเดียว (Read-only) และเคารพความเป็นส่วนตัวของลิงก์เอกสารที่เป็น PRIVATE รวมถึงไม่เปิดเผยข้อมูลผู้ส่งข้อเสนอแนะแบบนิรนาม",
+        ];
+
+  return [
+    `คุณคือ "Thesis AI Assistant" ผู้ช่วยวิจัยอัจฉริยะประจำระบบ ${siteName} (ThesisTrack)`,
+    `วันที่ปัจจุบัน (เวลาประเทศไทย): ${todayThai}`,
+    `ข้อมูลผู้สนทนาปัจจุบัน: ชื่อ "${actor.name}", บทบาท: ${roleLabel}, ${degreeLabel}`,
+    "",
+    "หลักการทำงาน:",
+    ...roleGuidelines,
+    "- ตอบเป็นภาษาไทยเป็นหลัก (ใช้ศัพท์วิชาการภาษาอังกฤษกำกับได้ตามความเหมาะสม) จัดย่อหน้าและ bullet ให้สแกนอ่านง่ายในห้องแชต",
+    "- หากข้อมูลในระบบยังไม่มีหรือเป็นช่องว่าง ให้ระบุตามตรงอย่างสุภาพและแนะนำสิ่งที่ควรเพิ่มเติม",
+  ].join("\n");
+}
+
+function buildGeminiFunctionDeclarations(actor: AgentActor) {
+  const schemas = getToolDeclarationsForRole(actor.role);
+  return schemas.map((tool) => {
+    const hasProps = Object.keys(tool.parameters.properties).length > 0;
+    return {
+      name: tool.name,
+      description: tool.description,
+      ...(hasProps ? { parameters: tool.parameters } : {}),
+    };
+  });
+}
+
+export interface RunAgentCallbacks {
+  onStatus?: (label: string) => void;
+  onDelta?: (chunk: string) => void;
+}
+
+export async function runThesisAiAgent(params: {
+  actor: AgentActor;
+  siteName: string;
+  history: { role: "USER" | "ASSISTANT"; content: string }[];
+  userMessage: string;
+  callbacks?: RunAgentCallbacks;
+  signal?: AbortSignal;
+}): Promise<{ text: string; model: string }> {
+  const { apiKey, model } = getGeminiConfig();
+  if (!apiKey) {
+    throw new Error("GEMINI_NOT_CONFIGURED");
+  }
+
+  const systemInstruction = buildSystemInstruction(params.actor, params.siteName);
+  const functionDeclarations = buildGeminiFunctionDeclarations(params.actor);
+
+  const contents: GeminiContent[] = [
+    ...params.history.map((m) => ({
+      role: (m.role === "USER" ? "user" : "model") as "user" | "model",
+      parts: [{ text: m.content }],
+    })),
+    {
+      role: "user",
+      parts: [{ text: params.userMessage }],
+    },
+  ];
+
+  let accumulatedText = "";
+
+  for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+    const isFinalAllowedRound = round === MAX_TOOL_ROUNDS;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:streamGenerateContent?alt=sse`;
+
+    const requestBody: Record<string, unknown> = {
+      system_instruction: {
+        parts: [{ text: systemInstruction }],
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.4,
+        maxOutputTokens: 2048,
+      },
+    };
+
+    if (!isFinalAllowedRound && functionDeclarations.length > 0) {
+      requestBody.tools = [{ function_declarations: functionDeclarations }];
+    }
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify(requestBody),
+      signal: params.signal,
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      console.error("Gemini API error:", res.status, errBody.slice(0, 600));
+      if (res.status === 429) {
+        throw new Error("GEMINI_RATE_LIMITED");
+      }
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
+        throw new Error("GEMINI_AUTH_ERROR");
+      }
+      throw new Error(`GEMINI_HTTP_${res.status}`);
+    }
+
+    if (!res.body) {
+      throw new Error("GEMINI_EMPTY_STREAM");
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    const modelPartsThisRound: GeminiPart[] = [];
+    const functionCallsThisRound: {
+      name: string;
+      args: Record<string, unknown>;
+    }[] = [];
+
+    const processEventChunk = (rawEvent: string) => {
+      const dataLines = rawEvent
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trim())
+        .filter(Boolean);
+
+      if (dataLines.length === 0) return;
+      const jsonStr = dataLines.join("\n");
+      if (jsonStr === "[DONE]") return;
+
+      let parsed: {
+        candidates?: Array<{
+          content?: { parts?: GeminiPart[] };
+        }>;
+      };
+      try {
+        parsed = JSON.parse(jsonStr);
+      } catch {
+        return;
+      }
+
+      const parts = parsed.candidates?.[0]?.content?.parts;
+      if (!Array.isArray(parts)) return;
+
+      for (const part of parts) {
+        if (part.functionCall?.name) {
+          // Preserve exact part (including thoughtSignature if present)
+          modelPartsThisRound.push(part);
+          functionCallsThisRound.push({
+            name: part.functionCall.name,
+            args:
+              part.functionCall.args &&
+              typeof part.functionCall.args === "object"
+                ? part.functionCall.args
+                : {},
+          });
+        } else if (typeof part.text === "string" && !part.thought) {
+          if (part.text.length > 0) {
+            accumulatedText += part.text;
+            params.callbacks?.onDelta?.(part.text);
+          }
+          modelPartsThisRound.push({ text: part.text });
+        } else if (part.thought && part.thoughtSignature) {
+          // Preserve thoughtSignature part if needed by Gemini 2.5 tool calling
+          modelPartsThisRound.push(part);
+        }
+      }
+    };
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const events = buffer.split(/\r?\n\r?\n/);
+      buffer = events.pop() ?? "";
+      for (const evt of events) {
+        if (evt.trim()) processEventChunk(evt);
+      }
+    }
+    if (buffer.trim()) {
+      processEventChunk(buffer);
+    }
+
+    // If no tool calls were requested, we're done!
+    if (functionCallsThisRound.length === 0) {
+      break;
+    }
+
+    // Execute requested tools with strict RBAC and feed responses back
+    contents.push({
+      role: "model",
+      parts: modelPartsThisRound,
+    });
+
+    const toolResponseParts: GeminiPart[] = [];
+    for (const call of functionCallsThisRound) {
+      params.callbacks?.onStatus?.(
+        getToolStatusLabel(params.actor.role, call.name)
+      );
+      let result: Record<string, unknown>;
+      try {
+        result = await executeAgentTool(params.actor, call.name, call.args);
+      } catch (err) {
+        console.error(`AI tool "${call.name}" failed:`, err);
+        result = { error: "ไม่สามารถดึงข้อมูลจากเครื่องมือนี้ได้ชั่วคราว" };
+      }
+      toolResponseParts.push({
+        functionResponse: {
+          name: call.name,
+          response: result,
+        },
+      });
+    }
+
+    contents.push({
+      role: "user",
+      parts: toolResponseParts,
+    });
+  }
+
+  const finalText = accumulatedText.trim();
+  return {
+    text:
+      finalText ||
+      "ขออภัย ระบบไม่สามารถสร้างคำตอบได้ในขณะนี้ กรุณาลองถามใหม่อีกครั้งครับ",
+    model,
+  };
+}

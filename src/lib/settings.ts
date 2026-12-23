@@ -52,6 +52,12 @@ async function fetchSiteSettingsFromDb(): Promise<SiteBranding> {
         ? Math.max(10, Math.min(100, Math.round(row.mentorThresholdPercent)))
         : 50,
     announcementBar: parseAnnouncementBarConfig(row.announcementBarConfig),
+    aiAgentEnabled:
+      typeof row.aiAgentEnabled === "boolean" ? row.aiAgentEnabled : true,
+    aiAgentDailyLimit:
+      typeof row.aiAgentDailyLimit === "number"
+        ? Math.max(0, Math.min(500, Math.round(row.aiAgentDailyLimit)))
+        : 30,
   };
 }
 

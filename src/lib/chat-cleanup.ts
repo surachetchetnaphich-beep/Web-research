@@ -39,13 +39,25 @@ export async function pruneExpiredChatMessages(force = false): Promise<{
     }
 
     const cutoff = new Date(now - retentionDays * 24 * 60 * 60 * 1000);
-    const result = await prisma.chatMessage.deleteMany({
-      where: {
-        createdAt: { lt: cutoff },
-      },
-    });
+    const [chatResult, aiResult] = await Promise.all([
+      prisma.chatMessage.deleteMany({
+        where: {
+          createdAt: { lt: cutoff },
+        },
+      }),
+      prisma.aiChatMessage
+        .deleteMany({
+          where: {
+            createdAt: { lt: cutoff },
+          },
+        })
+        .catch(() => ({ count: 0 })),
+    ]);
 
-    return { retentionDays, deletedCount: result.count };
+    return {
+      retentionDays,
+      deletedCount: chatResult.count + aiResult.count,
+    };
   } catch (error) {
     console.error("Chat auto-prune error:", error);
     return { retentionDays: cachedRetentionDays, deletedCount: 0 };

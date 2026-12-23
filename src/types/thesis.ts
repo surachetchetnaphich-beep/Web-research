@@ -254,6 +254,8 @@ export interface SiteBranding {
   chatRetentionDays?: number;
   mentorThresholdPercent: number;
   announcementBar: AnnouncementBarConfig;
+  aiAgentEnabled: boolean;
+  aiAgentDailyLimit: number;
 }
 
 export interface ChatContactItem {

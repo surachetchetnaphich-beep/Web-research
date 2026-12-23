@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings, invalidateSiteSettingsCache } from "@/lib/settings";
+import { getGeminiConfig } from "@/lib/ai-agent";
 import { normalizeSafeHttpUrl } from "@/lib/thesis-utils";
 import {
   parseAnnouncementBarConfig,
@@ -12,7 +13,12 @@ const VALID_ACCENTS = ["indigo", "blue", "teal", "emerald", "rose"];
 
 export async function GET() {
   const settings = await getSiteSettings();
-  return NextResponse.json({ settings });
+  const gemini = getGeminiConfig();
+  return NextResponse.json({
+    settings,
+    aiConfigured: gemini.configured,
+    aiModel: gemini.model,
+  });
 }
 
 export async function PATCH(request: NextRequest) {
@@ -47,6 +53,18 @@ export async function PATCH(request: NextRequest) {
     const mentorThresholdPercent =
       rawThreshold !== undefined && Number.isFinite(rawThreshold)
         ? Math.max(10, Math.min(100, Math.round(rawThreshold)))
+        : undefined;
+    const aiAgentEnabled =
+      typeof body.aiAgentEnabled === "boolean"
+        ? body.aiAgentEnabled
+        : undefined;
+    const rawAiLimit =
+      body.aiAgentDailyLimit !== undefined
+        ? Number(body.aiAgentDailyLimit)
+        : undefined;
+    const aiAgentDailyLimit =
+      rawAiLimit !== undefined && Number.isFinite(rawAiLimit)
+        ? Math.max(0, Math.min(500, Math.round(rawAiLimit)))
         : undefined;
 
     if (!siteName) {
@@ -90,6 +108,8 @@ export async function PATCH(request: NextRequest) {
         accentColor,
         allowPeerLinkSharing,
         mentorThresholdPercent: mentorThresholdPercent ?? 50,
+        aiAgentEnabled: aiAgentEnabled ?? true,
+        aiAgentDailyLimit: aiAgentDailyLimit ?? 30,
         ...(serializedAnnouncementBar !== undefined
           ? { announcementBarConfig: serializedAnnouncementBar }
           : {}),
@@ -108,6 +128,8 @@ export async function PATCH(request: NextRequest) {
         ...(mentorThresholdPercent !== undefined
           ? { mentorThresholdPercent }
           : {}),
+        ...(aiAgentEnabled !== undefined ? { aiAgentEnabled } : {}),
+        ...(aiAgentDailyLimit !== undefined ? { aiAgentDailyLimit } : {}),
         ...(serializedAnnouncementBar !== undefined
           ? { announcementBarConfig: serializedAnnouncementBar }
           : {}),
@@ -126,6 +148,8 @@ export async function PATCH(request: NextRequest) {
         accentColor: updated.accentColor,
         allowPeerLinkSharing: updated.allowPeerLinkSharing,
         mentorThresholdPercent: updated.mentorThresholdPercent,
+        aiAgentEnabled: updated.aiAgentEnabled,
+        aiAgentDailyLimit: updated.aiAgentDailyLimit,
         announcementBar: parseAnnouncementBarConfig(
           updated.announcementBarConfig
         ),

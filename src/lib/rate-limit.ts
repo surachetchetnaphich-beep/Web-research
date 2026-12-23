@@ -94,3 +94,31 @@ export function recordFailedLogin(ip: string, email: string): {
 export function clearLoginRateLimit(ip: string, email: string) {
   accountStore.delete(`${ip}:${email.toLowerCase()}`);
 }
+
+const AI_BURST_WINDOW_MS = 60 * 1000; // 1 minute
+const AI_MAX_REQUESTS_PER_MINUTE = 8;
+const aiBurstStore = new Map<string, RateLimitRecord>();
+
+export function checkAiBurstRateLimit(userId: string): {
+  allowed: boolean;
+  retryAfterSeconds: number;
+} {
+  const now = Date.now();
+  pruneStore(aiBurstStore, now);
+
+  const rec = aiBurstStore.get(userId);
+  if (rec && rec.resetAt > now && rec.count >= AI_MAX_REQUESTS_PER_MINUTE) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil((rec.resetAt - now) / 1000)),
+    };
+  }
+
+  if (!rec || rec.resetAt <= now) {
+    aiBurstStore.set(userId, { count: 1, resetAt: now + AI_BURST_WINDOW_MS });
+  } else {
+    aiBurstStore.set(userId, { count: rec.count + 1, resetAt: rec.resetAt });
+  }
+
+  return { allowed: true, retryAfterSeconds: 0 };
+}

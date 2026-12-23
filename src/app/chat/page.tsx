@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
+import { getGeminiConfig } from "@/lib/ai-agent";
 import Navbar from "@/components/Navbar";
 import ChatClient from "@/components/ChatClient";
 import type { AuthUser, DegreeLevel } from "@/types/thesis";
@@ -49,6 +50,8 @@ export default async function ChatPage(props: {
     thesisId: dbUser.thesis?.id ?? null,
   };
 
+  const gemini = getGeminiConfig();
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar user={user} branding={branding} />
@@ -57,6 +60,10 @@ export default async function ChatPage(props: {
           user={user}
           initialPeerId={sp.peer || null}
           initialRetentionDays={branding.chatRetentionDays ?? 30}
+          initialAiEnabled={branding.aiAgentEnabled}
+          initialAiDailyLimit={branding.aiAgentDailyLimit}
+          initialAiConfigured={gemini.configured}
+          initialAiModel={gemini.model}
         />
       </main>
     </div>

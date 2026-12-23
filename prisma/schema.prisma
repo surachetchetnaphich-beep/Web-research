@@ -36,6 +36,7 @@ model User {
   mentorAskedQuestions     MentorQuestion[] @relation("MentorAskedQuestions")
   mentorTargetedQuestions  MentorQuestion[] @relation("MentorTargetedQuestions")
   mentorAnswers            MentorAnswer[]   @relation("MentorGivenAnswers")
+  aiChatMessages           AiChatMessage[]  @relation("UserAiChatMessages")
 }
 
 model ThesisProfile {
@@ -163,6 +164,8 @@ model SiteSettings {
   chatRetentionDays       Int      @default(30) // 0 = keep forever; >0 = auto-delete logs older than N days
   mentorThresholdPercent  Int      @default(50) // Minimum average % progress to earn the Mentor badge
   announcementBarConfig   String?  // JSON config for top Announcement Bar & editable research quotes
+  aiAgentEnabled          Boolean  @default(true)
+  aiAgentDailyLimit       Int      @default(30) // Max AI messages per user per day (0 = unlimited)
   updatedAt               DateTime @updatedAt
 }
 
@@ -246,4 +249,18 @@ model MentorAnswer {
 
   @@index([questionId, createdAt])
   @@index([mentorId, isBest])
+}
+
+model AiChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  role      String   // USER | ASSISTANT
+  content   String
+  model     String?
+  createdAt DateTime @default(now())
+
+  user User @relation("UserAiChatMessages", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }

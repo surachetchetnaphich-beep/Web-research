@@ -1,10 +1,11 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Award,
+  Bot,
   CheckCircle2,
   Database,
   Download,
@@ -60,6 +61,16 @@ export default function BrandingSettingsPanel({
   const [mentorThresholdPercent, setMentorThresholdPercent] = useState<number>(
     initialBranding.mentorThresholdPercent ?? 50
   );
+  const [aiAgentEnabled, setAiAgentEnabled] = useState<boolean>(
+    initialBranding.aiAgentEnabled ?? true
+  );
+  const [aiAgentDailyLimit, setAiAgentDailyLimit] = useState<number>(
+    initialBranding.aiAgentDailyLimit ?? 30
+  );
+  const [aiServerStatus, setAiServerStatus] = useState<{
+    configured: boolean;
+    model: string;
+  } | null>(null);
   const [announcementBar, setAnnouncementBar] = useState<AnnouncementBarConfig>(
     () => ({
       ...(initialBranding.announcementBar || DEFAULT_ANNOUNCEMENT_BAR),
@@ -72,6 +83,25 @@ export default function BrandingSettingsPanel({
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        if (typeof data.aiConfigured === "boolean") {
+          setAiServerStatus({
+            configured: data.aiConfigured,
+            model: String(data.aiModel || "gemini-2.5-flash"),
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function updateAnnBar<K extends keyof AnnouncementBarConfig>(
     key: K,
@@ -129,6 +159,8 @@ export default function BrandingSettingsPanel({
           accentColor,
           allowPeerLinkSharing,
           mentorThresholdPercent,
+          aiAgentEnabled,
+          aiAgentDailyLimit,
           announcementBar,
         }),
       });
@@ -351,6 +383,76 @@ export default function BrandingSettingsPanel({
               <strong>Mentor</strong> อัตโนมัติ ส่วนนักศึกษาที่ต่ำกว่า{" "}
               <strong>{mentorThresholdPercent}%</strong> จะเปิดช่องทางขอคำแนะนำจาก Mentor ได้ และ Mentor ที่ได้รับเลือกเป็นคำแนะนำที่เป็นประโยชน์สูงสุดมากที่สุดในกลุ่มจะได้เครื่องหมาย{" "}
               <strong>The Best Mentor</strong>
+            </p>
+          </div>
+        </div>
+
+        {/* AI Agent Contact in Chat Settings */}
+        <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-sky-950">
+              <Bot className="h-4 w-4 text-sky-600" />
+              ผู้ช่วยวิจัย AI ในห้องแชต (Thesis AI Assistant · Gemini)
+            </div>
+            <label className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={aiAgentEnabled}
+                onChange={(e) => setAiAgentEnabled(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>{aiAgentEnabled ? "เปิดใช้งาน" : "ปิดใช้งาน"}</span>
+            </label>
+          </div>
+
+          <div className="rounded-xl border border-sky-200/80 bg-white p-3.5 space-y-3">
+            {aiServerStatus && (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                  aiServerStatus.configured
+                    ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
+                    : "border-amber-200 bg-amber-50/80 text-amber-900"
+                }`}
+              >
+                <span className="font-semibold">
+                  {aiServerStatus.configured
+                    ? `เชื่อมต่อ Gemini API พร้อมใช้งาน (${aiServerStatus.model})`
+                    : "ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน .env หรือ Vercel Environment Variables"}
+                </span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-slate-800">
+                  โควต้าข้อความ AI สูงสุดต่อคนต่อวัน
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  ช่วยควบคุมการใช้งาน API (ใส่ 0 = ไม่จำกัดจำนวนครั้งต่อวัน, แนะนำ 20–50 ครั้ง)
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <input
+                  type="number"
+                  min={0}
+                  max={500}
+                  value={aiAgentDailyLimit}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (!Number.isNaN(n)) {
+                      setAiAgentDailyLimit(Math.max(0, Math.min(500, Math.round(n))));
+                    }
+                  }}
+                  className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-center text-sm font-bold tabular-nums focus:border-sky-500 focus:outline-none"
+                />
+                <span className="text-xs font-semibold text-slate-500">
+                  ครั้ง/วัน
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              AI Contact จะแสดงปักหมุดด้านบนสุดในหน้าห้องแชต (<code>/chat</code>) ใช้ได้ทุกบทบาทในโหมดอ่านอย่างเดียว (Read-only) โดยดึงข้อมูลตามสิทธิ์ RBAC และลบประวัติอัตโนมัติตามรอบการเก็บ Log แชตของระบบ
             </p>
           </div>
         </div>
