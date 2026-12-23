@@ -256,6 +256,7 @@ export interface SiteBranding {
   announcementBar: AnnouncementBarConfig;
   aiAgentEnabled: boolean;
   aiAgentDailyLimit: number;
+  aiAgentCustomPrompt: string;
 }
 
 export interface ChatContactItem {

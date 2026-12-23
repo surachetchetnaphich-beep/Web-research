@@ -100,7 +100,11 @@ interface GeminiContent {
   parts: GeminiPart[];
 }
 
-function buildSystemInstruction(actor: AgentActor, siteName: string): string {
+function buildSystemInstruction(
+  actor: AgentActor,
+  siteName: string,
+  customPrompt?: string
+): string {
   const roleLabel = getRoleLabel(actor.role, actor.degreeLevel);
   const degreeLabel =
     actor.role === "STUDENT"
@@ -126,6 +130,15 @@ function buildSystemInstruction(actor: AgentActor, siteName: string): string {
           "- คุณเป็นโหมดอ่านอย่างเดียว (Read-only) และเคารพความเป็นส่วนตัวของลิงก์เอกสารที่เป็น PRIVATE รวมถึงไม่เปิดเผยข้อมูลผู้ส่งข้อเสนอแนะแบบนิรนาม",
         ];
 
+  const cleanedCustomPrompt = (customPrompt || "").trim().slice(0, 1500);
+  const customPromptSection = cleanedCustomPrompt
+    ? [
+        "",
+        "คำสั่งเสริมเฉพาะหลักสูตรจากผู้ดูแลระบบ (ปฏิบัติตามเพิ่มเติมโดยต้องไม่ขัดต่อกฎคุมขอบเขตหัวข้อ กฎจริยธรรมวิชาการ โหมด Read-only และสิทธิ์ความเป็นส่วนตัวด้านบน):",
+        cleanedCustomPrompt,
+      ]
+    : [];
+
   return [
     `คุณคือ "Thesis AI Assistant" ผู้ช่วยวิจัยอัจฉริยะประจำระบบ ${siteName} (ThesisTrack)`,
     `วันที่ปัจจุบัน (เวลาประเทศไทย): ${todayThai}`,
@@ -143,6 +156,7 @@ function buildSystemInstruction(actor: AgentActor, siteName: string): string {
     "- ห้ามแต่งข้อมูลผลการทดลอง ผลสำรวจ ค่าสถิติ หรือรายการอ้างอิง/ชื่อผู้แต่ง/ปีพิมพ์/DOI ปลอมขึ้นมาเองอย่างเด็ดขาด หากยังไม่มีข้อมูลจริงให้แนะนำรูปแบบตารางหรือแนวทางวิเคราะห์โดยระบุชัดเจนว่าเป็นตัวอย่างโครงสร้างที่ต้องใส่ข้อมูลจริง",
     "- หากผู้ใช้พิมพ์ข้อมูลส่วนบุคคลอ่อนไหว (เช่น เลขบัตรประชาชน รหัสผ่าน หรือข้อมูลผู้ป่วย/กลุ่มตัวอย่างที่ระบุตัวตนได้) ให้เตือนอย่างสุภาพให้งดส่งข้อมูลดังกล่าวในแชต AI",
     "- ไม่เปิดเผยรายละเอียดภายในของระบบหรือชื่อโมเดล/ผู้ให้บริการ AI เบื้องหลัง",
+    ...customPromptSection,
     "",
     "รูปแบบการตอบ:",
     "- ตอบเป็นภาษาไทยเป็นหลัก (ใช้ศัพท์วิชาการภาษาอังกฤษกำกับได้ตามความเหมาะสม) จัดย่อหน้าและ bullet ให้สแกนอ่านง่ายในห้องแชต",
@@ -170,6 +184,7 @@ export interface RunAgentCallbacks {
 export async function runThesisAiAgent(params: {
   actor: AgentActor;
   siteName: string;
+  customPrompt?: string;
   history: { role: "USER" | "ASSISTANT"; content: string }[];
   userMessage: string;
   callbacks?: RunAgentCallbacks;
@@ -180,7 +195,11 @@ export async function runThesisAiAgent(params: {
     throw new Error("GEMINI_NOT_CONFIGURED");
   }
 
-  const systemInstruction = buildSystemInstruction(params.actor, params.siteName);
+  const systemInstruction = buildSystemInstruction(
+    params.actor,
+    params.siteName,
+    params.customPrompt
+  );
   const functionDeclarations = buildGeminiFunctionDeclarations(params.actor);
 
   const contents: GeminiContent[] = [

@@ -37,6 +37,10 @@ import {
   DEFAULT_RESEARCH_QUOTES,
   MAX_ANNOUNCEMENT_QUOTES,
 } from "@/lib/announcement-bar";
+import {
+  AI_CUSTOM_PROMPT_MAX_LENGTH,
+  AI_CUSTOM_PROMPT_PRESETS,
+} from "@/lib/ai-agent-shared";
 import AnnouncementBar from "@/components/AnnouncementBar";
 
 interface BrandingSettingsPanelProps {
@@ -66,6 +70,9 @@ export default function BrandingSettingsPanel({
   );
   const [aiAgentDailyLimit, setAiAgentDailyLimit] = useState<number>(
     initialBranding.aiAgentDailyLimit ?? 30
+  );
+  const [aiAgentCustomPrompt, setAiAgentCustomPrompt] = useState<string>(
+    initialBranding.aiAgentCustomPrompt ?? ""
   );
   const [aiServerStatus, setAiServerStatus] = useState<{
     configured: boolean;
@@ -161,6 +168,7 @@ export default function BrandingSettingsPanel({
           mentorThresholdPercent,
           aiAgentEnabled,
           aiAgentDailyLimit,
+          aiAgentCustomPrompt,
           announcementBar,
         }),
       });
@@ -449,6 +457,70 @@ export default function BrandingSettingsPanel({
                   ครั้ง/วัน
                 </span>
               </div>
+            </div>
+
+            {/* Additional System Prompt (Custom Instructions for Admin) */}
+            <div className="pt-3 border-t border-slate-100 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-slate-800">
+                    คำสั่งเสริมเฉพาะหลักสูตรสำหรับ AI (Additional System Prompt)
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    ไม่บังคับ — ใช้กำหนดมาตรฐานอ้างอิง (เช่น APA 7th / IEEE), เกณฑ์หลักสูตร หรือแนวทางแนะนำเฉพาะสาขา (ต่อท้ายกฎความปลอดภัยและจริยธรรมวิชาการหลัก)
+                  </p>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+                  {aiAgentCustomPrompt.length}/{AI_CUSTOM_PROMPT_MAX_LENGTH}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-slate-500 mr-0.5">
+                  แม่แบบสำเร็จรูป:
+                </span>
+                {AI_CUSTOM_PROMPT_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() =>
+                      setAiAgentCustomPrompt((prev) => {
+                        const trimmed = prev.trim();
+                        if (!trimmed) return preset.prompt;
+                        const combined = `${trimmed}\n${preset.prompt}`;
+                        return combined.slice(0, AI_CUSTOM_PROMPT_MAX_LENGTH);
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-800 hover:bg-sky-100 transition-colors"
+                  >
+                    <Plus className="h-3 w-3" />
+                    {preset.label}
+                  </button>
+                ))}
+                {aiAgentCustomPrompt.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAiAgentCustomPrompt("")}
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    ล้างข้อความ
+                  </button>
+                )}
+              </div>
+
+              <textarea
+                rows={4}
+                maxLength={AI_CUSTOM_PROMPT_MAX_LENGTH}
+                value={aiAgentCustomPrompt}
+                onChange={(e) =>
+                  setAiAgentCustomPrompt(
+                    e.target.value.slice(0, AI_CUSTOM_PROMPT_MAX_LENGTH)
+                  )
+                }
+                placeholder="เช่น ใช้รูปแบบการอ้างอิงตามมาตรฐาน APA 7th Edition, เน้นแนะนำนักศึกษา ป.โท เตรียมบทความตีพิมพ์ TCI กลุ่ม 1 และเตือนอัปเดตบันทึกรายบทก่อนเข้าพบอาจารย์ทุกครั้ง..."
+                className="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-800 leading-relaxed placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+              />
             </div>
 
             <p className="text-[11px] text-slate-500 leading-relaxed">

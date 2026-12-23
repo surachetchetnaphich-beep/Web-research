@@ -168,6 +168,7 @@ model SiteSettings {
   announcementBarConfig   String?  // JSON config for top Announcement Bar & editable research quotes
   aiAgentEnabled          Boolean  @default(true)
   aiAgentDailyLimit       Int      @default(30) // Max AI messages per user per day (0 = unlimited)
+  aiAgentCustomPrompt     String   @default("") // Optional Admin supplementary instructions (max 1500 chars)
   updatedAt               DateTime @updatedAt
 }
 

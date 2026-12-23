@@ -212,6 +212,7 @@ export async function POST(request: NextRequest) {
         const result = await runThesisAiAgent({
           actor,
           siteName: settings.siteName,
+          customPrompt: settings.aiAgentCustomPrompt,
           history,
           userMessage: content,
           signal: request.signal,

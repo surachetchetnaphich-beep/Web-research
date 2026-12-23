@@ -68,6 +68,10 @@ export async function PATCH(request: NextRequest) {
       rawAiLimit !== undefined && Number.isFinite(rawAiLimit)
         ? Math.max(0, Math.min(500, Math.round(rawAiLimit)))
         : undefined;
+    const aiAgentCustomPrompt =
+      typeof body.aiAgentCustomPrompt === "string"
+        ? body.aiAgentCustomPrompt.trim().slice(0, 1500)
+        : undefined;
 
     if (!siteName) {
       return NextResponse.json(
@@ -112,6 +116,7 @@ export async function PATCH(request: NextRequest) {
         mentorThresholdPercent: mentorThresholdPercent ?? 50,
         aiAgentEnabled: aiAgentEnabled ?? true,
         aiAgentDailyLimit: aiAgentDailyLimit ?? 30,
+        aiAgentCustomPrompt: aiAgentCustomPrompt ?? "",
         ...(serializedAnnouncementBar !== undefined
           ? { announcementBarConfig: serializedAnnouncementBar }
           : {}),
@@ -132,6 +137,7 @@ export async function PATCH(request: NextRequest) {
           : {}),
         ...(aiAgentEnabled !== undefined ? { aiAgentEnabled } : {}),
         ...(aiAgentDailyLimit !== undefined ? { aiAgentDailyLimit } : {}),
+        ...(aiAgentCustomPrompt !== undefined ? { aiAgentCustomPrompt } : {}),
         ...(serializedAnnouncementBar !== undefined
           ? { announcementBarConfig: serializedAnnouncementBar }
           : {}),
@@ -152,6 +158,7 @@ export async function PATCH(request: NextRequest) {
         mentorThresholdPercent: updated.mentorThresholdPercent,
         aiAgentEnabled: updated.aiAgentEnabled,
         aiAgentDailyLimit: updated.aiAgentDailyLimit,
+        aiAgentCustomPrompt: updated.aiAgentCustomPrompt,
         announcementBar: parseAnnouncementBarConfig(
           updated.announcementBarConfig
         ),

@@ -15,6 +15,43 @@ export interface AiQuickPrompt {
   prompt: string;
 }
 
+export const AI_CUSTOM_PROMPT_MAX_LENGTH = 1500;
+
+export interface AiCustomPromptPreset {
+  id: string;
+  label: string;
+  prompt: string;
+}
+
+export const AI_CUSTOM_PROMPT_PRESETS: AiCustomPromptPreset[] = [
+  {
+    id: "cs-ieee",
+    label: "สายวิทยาการคอมฯ / IEEE",
+    prompt: [
+      "- เน้นบริบทงานวิจัยสายวิทยาการคอมพิวเตอร์ เทคโนโลยีสารสนเทศ และปัญญาประดิษฐ์",
+      "- ใช้รูปแบบการอ้างอิงมาตรฐาน IEEE Citation Style พร้อมแนะนำคำศัพท์เทคนิคภาษาอังกฤษกำกับคู่ภาษาไทย",
+      "- เมื่อแนะนำการออกแบบการทดลอง ให้เน้นการกำหนด Dataset, Baseline, ตัวชี้วัดประเมินผล (Metrics เช่น Accuracy/F1/RMSE) และความสามารถในการทำซ้ำ (Reproducibility)",
+    ].join("\n"),
+  },
+  {
+    id: "apa7-social",
+    label: "มาตรฐาน APA 7th / วิจัยสังคม-ศึกษาศาสตร์",
+    prompt: [
+      "- ใช้รูปแบบการอ้างอิงและบรรณานุกรมตามมาตรฐาน APA 7th Edition",
+      "- ให้ความสำคัญกับความสอดคล้องของกรอบแนวคิดการวิจัย (Conceptual Framework), นิยามศัพท์เฉพาะ, การตรวจสอบคุณภาพเครื่องมือ (IOC / Cronbach's Alpha) และจริยธรรมการวิจัยในมนุษย์ (IRB)",
+      "- ใช้ภาษาไทยวิชาการที่สุภาพ ชัดเจน และเป็นทางการตามแนวทางคู่มือบัณฑิตวิทยาลัย",
+    ].join("\n"),
+  },
+  {
+    id: "grad-policy",
+    label: "เน้นเกณฑ์จบ & การตีพิมพ์ของหลักสูตร",
+    prompt: [
+      "- คอยเตือนนักศึกษา ป.โท เรื่องการเตรียมบทความตีพิมพ์ระดับชาติ/TCI กลุ่ม 1 หรือการประชุมวิชาการระดับชาติ และเตือนนักศึกษา ป.เอก เรื่องเกณฑ์ตีพิมพ์วารสารระดับนานาชาติ (Scopus/ISI) และสอบ QE",
+      "- แนะนำให้นักศึกษาอัปเดตบันทึกรายบทและพิมพ์ไฟล์ PDF สรุปความคืบหน้าก่อนเข้าพบอาจารย์ที่ปรึกษาทุกครั้ง",
+    ].join("\n"),
+  },
+];
+
 export function getAiQuickPrompts(role: UserRole): AiQuickPrompt[] {
   if (role === "STUDENT") {
     return [
