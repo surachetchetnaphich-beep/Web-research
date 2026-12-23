@@ -63,7 +63,6 @@ export default async function ChatPage(props: {
           initialAiEnabled={branding.aiAgentEnabled}
           initialAiDailyLimit={branding.aiAgentDailyLimit}
           initialAiConfigured={gemini.configured}
-          initialAiModel={gemini.model}
         />
       </main>
     </div>

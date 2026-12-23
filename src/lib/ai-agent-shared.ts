@@ -5,7 +5,7 @@ export const AI_CONTACT_ID = "ai-thesis-agent";
 export const AI_CONTACT_META = {
   id: AI_CONTACT_ID,
   name: "Thesis AI Assistant",
-  subtitle: "ผู้ช่วยวิจัยอัจฉริยะ (Gemini · Read-only)",
+  subtitle: "ผู้ช่วยวิจัยอัจฉริยะ",
   badgeLabel: "AI Agent",
   relationLabel: "ผู้ช่วยวิจัย 24 ชม.",
 } as const;

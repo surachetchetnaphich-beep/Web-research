@@ -63,7 +63,6 @@ interface ChatClientProps {
   initialAiEnabled?: boolean;
   initialAiDailyLimit?: number;
   initialAiConfigured?: boolean;
-  initialAiModel?: string;
 }
 
 function formatThaiTimeOnly(iso: string): string {
@@ -94,7 +93,6 @@ export default function ChatClient({
   initialAiEnabled = true,
   initialAiDailyLimit = 30,
   initialAiConfigured = false,
-  initialAiModel = "gemini-2.5-flash",
 }: ChatClientProps) {
   const isStudent = user.role === "STUDENT";
   const canConfigureRetention =
@@ -123,7 +121,6 @@ export default function ChatClient({
   // AI Contact state
   const [aiEnabled, setAiEnabled] = useState<boolean>(initialAiEnabled);
   const [aiConfigured, setAiConfigured] = useState<boolean>(initialAiConfigured);
-  const [aiModel, setAiModel] = useState<string>(initialAiModel);
   const [aiDailyLimit, setAiDailyLimit] = useState<number>(initialAiDailyLimit);
   const [aiUsedToday, setAiUsedToday] = useState<number>(0);
   const [aiRemainingToday, setAiRemainingToday] = useState<number | null>(
@@ -184,7 +181,6 @@ export default function ChatClient({
         if (typeof data.enabled === "boolean") setAiEnabled(data.enabled);
         if (typeof data.configured === "boolean")
           setAiConfigured(data.configured);
-        if (typeof data.model === "string") setAiModel(data.model);
         if (typeof data.dailyLimit === "number")
           setAiDailyLimit(data.dailyLimit);
         if (typeof data.usedToday === "number") setAiUsedToday(data.usedToday);
@@ -377,7 +373,7 @@ export default function ChatClient({
     setSending(true);
     setSendError("");
     setAiStreamingText("");
-    setAiToolStatus("กำลังส่งคำถามไปยัง Gemini AI...");
+    setAiToolStatus("กำลังส่งคำถามไปยังผู้ช่วยวิจัย AI...");
     if (!promptOverride) setText("");
 
     const controller = new AbortController();
@@ -703,7 +699,6 @@ export default function ChatClient({
       AI_CONTACT_META.subtitle,
       "ai",
       "agent",
-      "gemini",
       "bot",
       "ผู้ช่วย",
     ]
@@ -895,7 +890,7 @@ export default function ChatClient({
                         ? "ปิดใช้งานอยู่"
                         : aiConfigured
                         ? "พร้อมช่วยเหลือ 24 ชม."
-                        : "รอตั้งค่า GEMINI_API_KEY"
+                        : "ยังไม่พร้อมใช้งาน"
                     }
                     className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-white ${
                       !aiEnabled
@@ -1132,10 +1127,7 @@ export default function ChatClient({
                         {AI_CONTACT_META.name}
                       </h3>
                       <span className="rounded-full border border-violet-200 bg-violet-100 px-2 py-0 text-[10px] font-bold text-violet-800">
-                        {aiModel}
-                      </span>
-                      <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0 text-[10px] font-medium text-slate-600">
-                        Read-only
+                        {AI_CONTACT_META.badgeLabel}
                       </span>
                     </div>
 
@@ -1207,13 +1199,9 @@ export default function ChatClient({
 
                 {aiEnabled && !aiConfigured && (
                   <div className="mx-auto max-w-xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 space-y-1">
-                    <p className="font-bold">ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์</p>
+                    <p className="font-bold">ระบบผู้ช่วยวิจัย AI ยังไม่พร้อมใช้งานชั่วคราว</p>
                     <p>
-                      กรุณาเพิ่มตัวแปรสภาพแวดล้อม{" "}
-                      <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
-                        GEMINI_API_KEY
-                      </code>{" "}
-                      ในไฟล์ <code className="font-mono">.env</code> หรือหน้าตั้งค่า Vercel Environment Variables แล้วรีสตาร์ตเซิร์ฟเวอร์
+                      กรุณาติดต่อผู้ดูแลระบบเพื่อตรวจสอบการตั้งค่าการเชื่อมต่อ AI บนเซิร์ฟเวอร์
                     </p>
                   </div>
                 )}
@@ -1438,7 +1426,7 @@ export default function ChatClient({
                       !aiEnabled
                         ? "ผู้ดูแลระบบปิดใช้งาน AI Assistant ชั่วคราว"
                         : !aiConfigured
-                        ? "กรุณาตั้งค่า GEMINI_API_KEY ก่อนเริ่มใช้งาน"
+                        ? "ระบบผู้ช่วย AI ยังไม่พร้อมใช้งานชั่วคราว"
                         : "ถาม Thesis AI Assistant ได้เลย... (กด Enter เพื่อส่ง)"
                     }
                     className="flex-1 max-h-28 resize-none rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500/20 disabled:opacity-60"

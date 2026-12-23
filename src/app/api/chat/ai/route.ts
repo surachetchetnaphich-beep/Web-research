@@ -65,7 +65,6 @@ export async function GET() {
   return NextResponse.json({
     enabled: settings.aiAgentEnabled,
     configured: gemini.configured,
-    model: gemini.model,
     dailyLimit: quota.dailyLimit,
     usedToday: quota.usedToday,
     remainingToday: quota.remainingToday,
@@ -93,7 +92,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาแจ้งผู้ดูแลระบบเพิ่มตัวแปร GEMINI_API_KEY ในไฟล์ .env หรือ Vercel Environment Variables",
+          "ระบบผู้ช่วยวิจัย AI ยังไม่พร้อมใช้งานชั่วคราว กรุณาติดต่อผู้ดูแลระบบ",
       },
       { status: 503 }
     );
@@ -259,16 +258,16 @@ export async function POST(request: NextRequest) {
         }
 
         let friendly =
-          "เกิดข้อผิดพลาดระหว่างเชื่อมต่อ Gemini AI กรุณาลองใหม่อีกครั้งครับ";
+          "เกิดข้อผิดพลาดระหว่างเชื่อมต่อระบบ AI กรุณาลองใหม่อีกครั้งครับ";
         if (code === "GEMINI_NOT_CONFIGURED") {
           friendly =
-            "ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ กรุณาติดต่อผู้ดูแลระบบ";
+            "ระบบผู้ช่วยวิจัย AI ยังไม่พร้อมใช้งานชั่วคราว กรุณาติดต่อผู้ดูแลระบบ";
         } else if (code === "GEMINI_RATE_LIMITED") {
           friendly =
-            "Gemini API มีผู้ใช้งานหนาแน่นชั่วคราว (Rate limit) กรุณารอสักครู่แล้วลองส่งใหม่ครับ";
+            "ระบบ AI มีผู้ใช้งานหนาแน่นชั่วคราว กรุณารอสักครู่แล้วลองส่งใหม่ครับ";
         } else if (code === "GEMINI_AUTH_ERROR") {
           friendly =
-            "ไม่สามารถยืนยันตัวตนกับ Gemini API ได้ กรุณาตรวจสอบค่า GEMINI_API_KEY และชื่อโมเดลบนเซิร์ฟเวอร์";
+            "ไม่สามารถเชื่อมต่อระบบ AI ได้ชั่วคราว กรุณาติดต่อผู้ดูแลระบบ";
         }
 
         sendEvent("error", {
