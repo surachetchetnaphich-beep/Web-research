@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Award,
   BookOpen,
+  Bot,
   CheckCircle2,
   Crown,
   FileEdit,
@@ -33,7 +34,15 @@ interface GuideSection {
   }[];
 }
 
-function buildGuideSections(mentorThreshold: number): GuideSection[] {
+function buildGuideSections(
+  mentorThreshold: number,
+  aiAgentEnabled: boolean,
+  aiDailyLimit: number
+): GuideSection[] {
+  const aiQuotaText =
+    aiDailyLimit > 0
+      ? `ใช้งานได้สูงสุด ${aiDailyLimit} ครั้งต่อวัน (รีเซ็ตโควต้าอัตโนมัติเวลา 00:00 น. ทุกวัน)`
+      : "ใช้งานได้ไม่จำกัดจำนวนครั้งต่อวัน";
   return [
     {
       step: "ขั้นตอนที่ 1",
@@ -121,6 +130,35 @@ function buildGuideSections(mentorThreshold: number): GuideSection[] {
     },
     {
       step: "ขั้นตอนที่ 7",
+      title: "ผู้ช่วยวิจัยอัจฉริยะ (Thesis AI Assistant) ในห้องแชต 🤖",
+      icon: Bot,
+      bullets: [
+        `เปิดหน้าห้องแชต (/chat) แล้วคลิกที่รายชื่อ 'Thesis AI Assistant' ที่ปักหมุดไว้ด้านบนสุดของรายชื่อฝั่งซ้าย (${aiAgentEnabled ? "เปิดใช้งานอยู่ในระบบ" : "ขึ้นอยู่กับการเปิดใช้งานโดยผู้ดูแลระบบ"})`,
+        "ผู้ช่วย AI สามารถอ่านข้อมูลวิทยานิพนธ์ของตัวคุณเอง (หัวข้อ ไอเดีย ระเบียบวิธีวิจัย ความคืบหน้าบทที่ 1–5 เกณฑ์จบ บันทึกพบอาจารย์ คอมเมนต์ล่าสุด ประกาศหลักสูตร และกระทู้ Mentor ในระดับหลักสูตรเดียวกัน) เพื่อช่วยวางแผนงานรายสัปดาห์และเตรียมตัวก่อนพบอาจารย์ได้ทันที",
+        "เลือกกดปุ่ม 'คำถามด่วน (Quick Prompts)' เพื่อเริ่มใช้งานได้ใน 1 คลิก เช่น สรุปแผนงานสัปดาห์นี้, เตรียมประเด็นก่อนพบอาจารย์, เช็กเกณฑ์จบและประกาศล่าสุด หรือตรวจความสอดคล้องของโครงร่างวิจัย",
+        `มีปุ่ม 'คัดลอก' ใต้ทุกคำตอบของ AI เพื่อนำข้อความที่ช่วยร่างไปใช้งานต่อได้สะดวก และมีปุ่ม 'ล้างประวัติคุย' เมื่อต้องการเริ่มบทสนทนาใหม่ (${aiQuotaText})`,
+        "ปลอดภัยและเคารพความเป็นส่วนตัว: ผู้ช่วย AI ทำงานในโหมดอ่านอย่างเดียว (ไม่สามารถแก้ไขข้อมูลในระบบแทนคุณได้) และจะไม่เข้าถึงข้อมูลส่วนตัวของเพื่อนคนอื่น ทั้งนี้ควรตรวจสอบข้อมูลสำคัญกับอาจารย์ที่ปรึกษาหรือประกาศทางการของหลักสูตรอีกครั้งเสมอ",
+      ],
+      highlightCards: [
+        {
+          title: "📋 วางแผนวิจัย & เตรียมพบอาจารย์",
+          desc: "สรุปความคืบหน้า บทที่ค้าง และประเด็นคำถามสำคัญก่อนเข้าพบอาจารย์ที่ปรึกษา",
+          tone: "violet",
+        },
+        {
+          title: "🎓 เช็กเกณฑ์จบ & ประกาศหลักสูตร",
+          desc: "ตรวจสอบเกณฑ์สำเร็จการศึกษาที่เหลือ พร้อมค้นหาแบบฟอร์มและประกาศล่าสุด",
+          tone: "indigo",
+        },
+        {
+          title: "🔒 ปลอดภัย & คัดลอกง่ายใน 1 คลิก",
+          desc: "ดึงข้อมูลตามสิทธิ์ของคุณเท่านั้น โหมดอ่านอย่างเดียว และคัดลอกคำตอบไปใช้ได้ทันที",
+          tone: "amber",
+        },
+      ],
+    },
+    {
+      step: "ขั้นตอนที่ 8",
       title: `ระบบพี่เลี้ยงวิจัย (Mentor) และรางวัล The Best Mentor 🏆`,
       icon: Award,
       bullets: [
@@ -148,7 +186,7 @@ function buildGuideSections(mentorThreshold: number): GuideSection[] {
       ],
     },
     {
-      step: "ขั้นตอนที่ 8",
+      step: "ขั้นตอนที่ 9",
       title: "การพิมพ์ / บันทึกไฟล์ PDF สรุปภาพรวมก่อนเข้าพบอาจารย์",
       icon: Printer,
       image: "/manual/05-pdf-report.png",
@@ -161,7 +199,7 @@ function buildGuideSections(mentorThreshold: number): GuideSection[] {
       ],
     },
     {
-      step: "ขั้นตอนที่ 9",
+      step: "ขั้นตอนที่ 10",
       title: "ติดตามข่าวสาร ลิงก์แบบฟอร์ม และประเมินระบบ / แจ้งปัญหาวิจัย",
       icon: Megaphone,
       image: "/manual/06-announcements.png",
@@ -182,7 +220,13 @@ export default function StudentGuideClient({
   branding: SiteBranding;
 }) {
   const mentorThreshold = branding.mentorThresholdPercent ?? 50;
-  const sections = buildGuideSections(mentorThreshold);
+  const aiAgentEnabled = branding.aiAgentEnabled ?? true;
+  const aiDailyLimit = branding.aiAgentDailyLimit ?? 30;
+  const sections = buildGuideSections(
+    mentorThreshold,
+    aiAgentEnabled,
+    aiDailyLimit
+  );
 
   return (
     <div className="space-y-6">
@@ -216,7 +260,7 @@ export default function StudentGuideClient({
           คู่มือการใช้งานระบบติดตามความคืบหน้าวิทยานิพนธ์ (ฉบับนักศึกษา)
         </h1>
         <p className="mt-2 text-sm text-indigo-100 print:text-slate-600 max-w-2xl">
-          แนะนำวิธีใช้งานทีละขั้นตอนอย่างเข้าใจง่าย ตั้งแต่การเข้าสู่ระบบ โหมดกลางคืน การจดบันทึกและวางลิงก์เอกสารส่วนตัวประจำแต่ละบท ระบบพี่เลี้ยงวิจัย Mentor ไปจนถึงการออกใบสรุป PDF เตรียมเข้าพบอาจารย์
+          แนะนำวิธีใช้งานทีละขั้นตอนอย่างเข้าใจง่าย ตั้งแต่การเข้าสู่ระบบ โหมดกลางคืน การจดบันทึกและวางลิงก์เอกสารส่วนตัวประจำแต่ละบท ห้องแชตกับอาจารย์และผู้ช่วยวิจัย AI ระบบพี่เลี้ยงวิจัย Mentor ไปจนถึงการออกใบสรุป PDF เตรียมเข้าพบอาจารย์
         </p>
       </header>
 
@@ -251,13 +295,22 @@ export default function StudentGuideClient({
       </section>
 
       {/* Quick Feature Highlights Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
         <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 flex items-start gap-2.5">
           <Lock className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
           <div>
             <p className="font-bold text-amber-950">ลิงก์ส่วนตัวแยกบท 1–5</p>
             <p className="text-slate-600 mt-0.5">
               ตั้งค่าส่วนตัว (เฉพาะฉัน) หรือเปิดแชร์เฉพาะอาจารย์ / กลุ่มได้ทีละบท
+            </p>
+          </div>
+        </div>
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 flex items-start gap-2.5">
+          <Bot className="h-4 w-4 text-indigo-700 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold text-indigo-950">Thesis AI Assistant</p>
+            <p className="text-slate-600 mt-0.5">
+              ผู้ช่วยวิจัย AI ปักหมุดในห้องแชต ช่วยวางแผนงานและเตรียมตัวก่อนพบอาจารย์ 24 ชม.
             </p>
           </div>
         </div>

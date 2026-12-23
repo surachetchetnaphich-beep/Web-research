@@ -11,14 +11,14 @@
 ## ฟีเจอร์หลัก
 - **Dashboard & My Thesis Spotlight**: ติดตามความคืบหน้าบทที่ 1–5, บันทึกและลิงก์เอกสารประจำบทแบบกำหนดความเป็นส่วนตัวรายบท (`PRIVATE / ADVISORS / PEERS`), เกณฑ์จบ (Milestones), นัดหมายครั้งถัดไป และ Full JSON Backup
 - **Peer Mentor Hub (`/mentor`)**: เครื่องหมาย `Mentor` อัตโนมัติตามเกณฑ์ % ที่ Admin กำหนด, กระทู้ขอคำแนะนำรายบท และตำแหน่ง `The Best Mentor`
-- **Chat Online / Offline (`/chat`)**: สนทนาระหว่างนักศึกษาและอาจารย์ พร้อมแนบลิงก์เอกสาร รูปโปรไฟล์ และตั้งค่าลบ Log อัตโนมัติ
+- **Chat Online / Offline & Thesis AI Assistant (`/chat`)**: สนทนาระหว่างนักศึกษาและอาจารย์ พร้อมแนบลิงก์เอกสาร รูปโปรไฟล์ ตั้งค่าลบ Log อัตโนมัติ และมี **Thesis AI Assistant** (AI Contact ปักหมุดในห้องแชต) ช่วยวิเคราะห์ความคืบหน้า เตรียมพบอาจารย์ และสรุปภาพรวมนักศึกษาตามสิทธิ์ RBAC โดย Admin เปิด–ปิดและตั้งโควต้ารายวันได้ในหน้าตั้งค่าเว็บไซต์
 - **Profile Avatar Upload (`/account`)**: อัปโหลดรูปโปรไฟล์ JPG/PNG/WebP พร้อมครอปจัตุรัสและย่อขนาดอัตโนมัติในเบราว์เซอร์ แสดงในแชต หน้าหลัก รายชื่อผู้ใช้ออนไลน์ ทำเนียบ Mentor และแถบเมนู
 - **Announcement Bar (Marquee)**: แถบตัวหนังสือวิ่งใต้เมนู รองรับทั้งโหมดคำให้กำลังใจนักวิจัย 10 ชุด (ปรับแก้/เพิ่ม/ลบได้เอง) และโหมดประกาศด่วน
 - **Quota-Friendly Polling & Caching**: รวม Polling บน Navbar, หยุด Polling อัตโนมัติเมื่อ Idle เพื่อให้ Neon Auto-suspend ได้ และ Cache `SiteSettings` ฝั่ง Server
 
 ## วิธีติดตั้งและรันบนเครื่อง Localhost
 
-1. คัดลอกไฟล์ `.env.example` เป็น `.env` แล้วใส่ค่า `DATABASE_URL` (PostgreSQL) และ `JWT_SECRET`
+1. คัดลอกไฟล์ `.env.example` เป็น `.env` แล้วใส่ค่า `DATABASE_URL` (PostgreSQL), `JWT_SECRET` และ `GEMINI_API_KEY` (สำหรับฟีเจอร์ Thesis AI Assistant ในห้องแชต)
 2. ติดตั้ง Dependencies และเตรียมฐานข้อมูล:
 
 ```bash
