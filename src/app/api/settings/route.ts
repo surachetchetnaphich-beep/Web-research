@@ -11,6 +11,8 @@ import {
 
 const VALID_ACCENTS = ["indigo", "blue", "teal", "emerald", "rose"];
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const settings = await getSiteSettings();
   const gemini = getGeminiConfig();

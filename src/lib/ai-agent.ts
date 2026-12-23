@@ -11,13 +11,23 @@ import {
 export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 const MAX_TOOL_ROUNDS = 4;
 
+function cleanEnvValue(raw?: string): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim().replace(/^["']|["']$/g, "").trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export function getGeminiConfig(): {
   apiKey: string | null;
   model: string;
   configured: boolean;
 } {
-  const apiKey = process.env.GEMINI_API_KEY?.trim() || null;
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  const apiKey =
+    cleanEnvValue(process.env.GEMINI_API_KEY) ||
+    cleanEnvValue(process.env.GOOGLE_GENERATIVE_AI_API_KEY) ||
+    cleanEnvValue(process.env.GOOGLE_API_KEY) ||
+    cleanEnvValue(process.env.NEXT_PUBLIC_GEMINI_API_KEY);
+  const model = cleanEnvValue(process.env.GEMINI_MODEL) || DEFAULT_GEMINI_MODEL;
   return {
     apiKey,
     model,
