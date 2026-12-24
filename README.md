@@ -9,12 +9,14 @@
 - **Authentication**: JWT HTTP-Only Cookie (`jose`) + Password Hashing (`bcryptjs`) + Role-Based Access Control (RBAC) + Degree Isolation (แยกข้อมูล ป.โท / ป.เอก)
 
 ## ฟีเจอร์หลัก
-- **Dashboard & My Thesis Spotlight**: ติดตามความคืบหน้าบทที่ 1–5, บันทึกและลิงก์เอกสารประจำบทแบบกำหนดความเป็นส่วนตัวรายบท (`PRIVATE / ADVISORS / PEERS`), เกณฑ์จบ (Milestones), นัดหมายครั้งถัดไป และ Full JSON Backup
+- **Dashboard, My Thesis Spotlight & Revision Checklist**: ติดตามความคืบหน้าบทที่ 1–5, บันทึกและแนบ **ลิงก์เอกสารหลายรอบ Revise (สูงสุด 20 ลิงก์ต่อบท)** พร้อมกำหนดความเป็นส่วนตัวแยกทีละลิงก์ (`PRIVATE / ADVISORS / PEERS`), **Revision Action Checklist** (ส่งตรวจ → อาจารย์รับรอง พร้อมแจ้งเตือนกระดิ่ง 🔔), เกณฑ์จบ (Milestones), นัดหมายครั้งถัดไป และ Full JSON Backup
+- **Personal & Shared Research Library (`/library`)**: ห้องสมุดงานวิจัยส่วนตัวสำหรับเก็บ Paper/Dataset/โน้ตสรุป และเลือกติ๊กแชร์เฉพาะรายการให้ **ป.โท** และ/หรือ **ป.เอก** แสดงในส่วนกลางและหน้าหลักทันที พร้อมค้นหาผ่าน `Ctrl + K`
 - **Peer Mentor Hub (`/mentor`)**: เครื่องหมาย `Mentor` อัตโนมัติตามเกณฑ์ % ที่ Admin กำหนด, กระทู้ขอคำแนะนำรายบท และตำแหน่ง `The Best Mentor`
-- **Chat Online / Offline & Thesis AI Assistant (`/chat`)**: สนทนาระหว่างนักศึกษาและอาจารย์ พร้อมแนบลิงก์เอกสาร รูปโปรไฟล์ ตั้งค่าลบ Log อัตโนมัติ และมี **Thesis AI Assistant** (AI Contact ปักหมุดในห้องแชต) ช่วยวิเคราะห์ความคืบหน้า เตรียมพบอาจารย์ และสรุปภาพรวมนักศึกษาตามสิทธิ์ RBAC โดย Admin เปิด–ปิดและตั้งโควต้ารายวันได้ในหน้าตั้งค่าเว็บไซต์
-- **Profile Avatar Upload (`/account`)**: อัปโหลดรูปโปรไฟล์ JPG/PNG/WebP พร้อมครอปจัตุรัสและย่อขนาดอัตโนมัติในเบราว์เซอร์ แสดงในแชต หน้าหลัก รายชื่อผู้ใช้ออนไลน์ ทำเนียบ Mentor และแถบเมนู
-- **Announcement Bar (Marquee)**: แถบตัวหนังสือวิ่งใต้เมนู รองรับทั้งโหมดคำให้กำลังใจนักวิจัย 10 ชุด (ปรับแก้/เพิ่ม/ลบได้เอง) และโหมดประกาศด่วน
-- **Quota-Friendly Polling & Caching**: รวม Polling บน Navbar, หยุด Polling อัตโนมัติเมื่อ Idle เพื่อให้ Neon Auto-suspend ได้ และ Cache `SiteSettings` ฝั่ง Server
+- **Chat Online / Offline & Thesis AI Assistant (`/chat`)**: สนทนาระหว่างนักศึกษาและอาจารย์ พร้อม **Thesis AI Assistant** ที่เชื่อมบริบททั้งระบบ (AI เตรียมพบอาจารย์, AI สรุป Brief, AI แตก Revision Checklist แบบ Human-in-the-loop, AI ร่างบทสรุปผู้บริหารใน `/report`, AI แนะนำ Paper จากห้องสมุด) คุมขอบเขต/จริยธรรมวิชาการ, ตั้ง **Additional System Prompt**, **เพดาน Token รายวันทั้งระบบ**, และ **AI Token Usage Monitor** สำหรับ Admin
+- **PDPA Privacy Notice (`/privacy` & `/login`)**: ยืนยันรับทราบประกาศความเป็นส่วนตัวก่อนเข้าสู่ระบบพร้อมบันทึก `pdpaAcceptedAt / pdpaVersion` และแผงตรวจสอบสถานะ PDPA สำหรับ Admin
+- **2-Edition User Guide (`/guide`)**: คู่มือใช้งานแยกแท็บ **ฉบับนักศึกษา** และ **ฉบับอาจารย์ & ผู้ดูแลระบบ** พร้อมสั่งพิมพ์ PDF ได้ทันที
+- **Profile Avatar Upload (`/account`)**: อัปโหลดรูปโปรไฟล์ JPG/PNG/WebP พร้อมครอปจัตุรัสและย่อขนาดอัตโนมัติในเบราว์เซอร์
+- **Announcement Bar (Marquee) & Quota-Friendly Caching**: แถบตัวหนังสือวิ่งใต้เมนู, รวม Polling บน Navbar, หยุด Polling อัตโนมัติเมื่อ Idle เพื่อให้ Neon Auto-suspend ได้ และ Cache `SiteSettings` ฝั่ง Server
 
 ## วิธีติดตั้งและรันบนเครื่อง Localhost
 

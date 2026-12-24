@@ -52,7 +52,7 @@ export default async function StudentGuidePage() {
         <Navbar user={user} branding={branding} />
       </div>
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 print:p-0 print:max-w-none">
-        <StudentGuideClient branding={branding} />
+        <StudentGuideClient branding={branding} userRole={user.role} />
       </main>
     </div>
   );

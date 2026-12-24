@@ -7,6 +7,8 @@ import {
   Bell,
   CalendarClock,
   CheckCheck,
+  ClipboardCheck,
+  Library,
   Megaphone,
   MessageCircle,
   MessageSquare,
@@ -26,7 +28,9 @@ interface ActivityItem {
     | "UPCOMING_MEETING"
     | "CHAT"
     | "FEEDBACK"
-    | "MENTOR";
+    | "MENTOR"
+    | "REVISION_TASK"
+    | "LIBRARY";
   title: string;
   subtitle: string;
   href: string;
@@ -143,6 +147,16 @@ export default function NotificationBell({ userId }: { userId: string }) {
           icon: Award,
           bg: "bg-amber-100 text-amber-800",
         };
+      case "REVISION_TASK":
+        return {
+          icon: ClipboardCheck,
+          bg: "bg-indigo-100 text-indigo-700",
+        };
+      case "LIBRARY":
+        return {
+          icon: Library,
+          bg: "bg-emerald-100 text-emerald-700",
+        };
       case "MEETING_NOTE":
       default:
         return {
@@ -181,7 +195,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
                 ความเคลื่อนไหวล่าสุด
               </h3>
               <p className="text-[11px] text-slate-500">
-                ข้อความแชต ข่าวสาร ข้อเสนอแนะ คำตอบกลับ และวันนัดหมาย
+                แชต Checklist ข่าวสาร ห้องสมุดวิจัย ข้อเสนอแนะ และวันนัดหมาย
               </p>
             </div>
             {unreadCount > 0 && (

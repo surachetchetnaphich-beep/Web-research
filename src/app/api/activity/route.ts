@@ -14,7 +14,9 @@ export interface ActivityNotification {
     | "UPCOMING_MEETING"
     | "CHAT"
     | "FEEDBACK"
-    | "MENTOR";
+    | "MENTOR"
+    | "REVISION_TASK"
+    | "LIBRARY";
   title: string;
   subtitle: string;
   href: string;
@@ -70,6 +72,8 @@ export async function GET() {
     mentorQuestions,
     mentorReplies,
     myBestAnswers,
+    revisionTasks,
+    sharedLibraryItems,
   ] = await Promise.all([
       prisma.announcement.findMany({
         where: isStudent
@@ -182,6 +186,70 @@ export async function GET() {
             take: 4,
           })
         : Promise.resolve([]),
+      // Revision Checklist events:
+      // - STUDENT: newly assigned by advisor or verified by advisor
+      // - FACULTY/ADMIN: submitted by student as STUDENT_DONE (awaiting verification)
+      isStudent
+        ? prisma.revisionTask.findMany({
+            where: {
+              thesis: { studentId: session.id },
+              OR: [
+                { createdById: { not: session.id } },
+                { status: "VERIFIED" },
+              ],
+            },
+            include: {
+              createdBy: { select: { name: true } },
+              verifiedBy: { select: { name: true } },
+              thesis: {
+                select: { id: true, student: { select: { name: true } } },
+              },
+            },
+            orderBy: { updatedAt: "desc" },
+            take: 6,
+          })
+        : prisma.revisionTask.findMany({
+            where: {
+              status: "STUDENT_DONE",
+              ...(session.role === "CO_ADVISOR"
+                ? {
+                    thesis: {
+                      OR: [
+                        { coAdvisorId: session.id },
+                        { advisorId: session.id },
+                        { thesisAdvisors: { some: { userId: session.id } } },
+                      ],
+                    },
+                  }
+                : {}),
+            },
+            include: {
+              createdBy: { select: { name: true } },
+              verifiedBy: { select: { name: true } },
+              thesis: {
+                select: { id: true, student: { select: { name: true } } },
+              },
+            },
+            orderBy: { updatedAt: "desc" },
+            take: 6,
+          }),
+      // Shared Research Library events (exclude own shares)
+      prisma.researchLibraryItem.findMany({
+        where: {
+          ownerId: { not: session.id },
+          isShared: true,
+          ...(isStudent
+            ? studentDegree === "DOCTORAL"
+              ? { shareToDoctoral: true }
+              : { shareToMaster: true }
+            : { OR: [{ shareToMaster: true }, { shareToDoctoral: true }] }),
+        },
+        include: {
+          owner: { select: { name: true } },
+        },
+        orderBy: [{ sharedAt: "desc" }, { updatedAt: "desc" }],
+        take: 5,
+      }),
     ]);
 
   const items: ActivityNotification[] = [];
@@ -316,12 +384,59 @@ export async function GET() {
     });
   }
 
+  for (const rt of revisionTasks) {
+    if (isStudent) {
+      const isVerified = rt.status === "VERIFIED";
+      items.push({
+        id: `revtask-${rt.id}-${rt.status}`,
+        type: "REVISION_TASK",
+        title: isVerified
+          ? `ตรวจรับรองแล้ว ✓ (${rt.verifiedBy?.name || "อาจารย์"})`
+          : `รายการแก้ไขใหม่จาก ${rt.createdBy.name}`,
+        subtitle: rt.title,
+        href: `/students/${rt.thesis.id}`,
+        timestamp: (
+          (isVerified ? rt.verifiedAt : null) ||
+          rt.updatedAt ||
+          rt.createdAt
+        ).toISOString(),
+        actorName: isVerified
+          ? rt.verifiedBy?.name || "อาจารย์"
+          : rt.createdBy.name,
+      });
+    } else {
+      items.push({
+        id: `revtask-done-${rt.id}-${rt.updatedAt.getTime()}`,
+        type: "REVISION_TASK",
+        title: `${rt.thesis.student.name} แก้ไขงานเสร็จแล้ว (รอตรวจ)`,
+        subtitle: rt.title,
+        href: `/students/${rt.thesis.id}`,
+        timestamp: (rt.completedAt || rt.updatedAt).toISOString(),
+        actorName: rt.thesis.student.name,
+      });
+    }
+  }
+
+  for (const lib of sharedLibraryItems) {
+    items.push({
+      id: `lib-${lib.id}`,
+      type: "LIBRARY",
+      title: `ห้องสมุดวิจัยส่วนกลาง: ${lib.title}`,
+      subtitle: `แชร์โดย ${lib.owner.name}${
+        lib.authorsYear ? ` · ${lib.authorsYear}` : ""
+      }`,
+      href: "/library?tab=shared",
+      timestamp: (lib.sharedAt || lib.updatedAt).toISOString(),
+      actorName: lib.owner.name,
+    });
+  }
+
   // Sort newest first (keep upcoming meetings near the top by sorting all by timestamp desc)
   items.sort(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
   );
 
   return NextResponse.json({
-    activities: items.slice(0, 20),
+    activities: items.slice(0, 24),
   });
 }
