@@ -50,6 +50,7 @@ import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
 import MentorBadge from "@/components/MentorBadge";
 import ProgressTrendChart from "@/components/ProgressTrendChart";
+import RevisionTasksPanel from "@/components/RevisionTasksPanel";
 
 interface StudentDetailClientProps {
   user: AuthUser;
@@ -591,6 +592,17 @@ export default function StudentDetailClient({
               editable={isOwnerStudent || canManageProgress}
               canEditLinks={isOwnerStudent}
               detailed
+            />
+          </section>
+
+          {/* Revision Action Items Checklist */}
+          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+            <RevisionTasksPanel
+              thesisId={initialThesis.id}
+              initialTasks={initialThesis.revisionTasks || []}
+              currentUserId={user.id}
+              isOwnerStudent={isOwnerStudent}
+              canVerify={canManageProgress}
             />
           </section>
 

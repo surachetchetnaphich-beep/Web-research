@@ -185,6 +185,47 @@ export interface ThesisItem extends ThesisMilestones {
   };
   meetingNotes?: MeetingNoteItem[];
   comments?: CommentItem[];
+  revisionTasks?: RevisionTaskItem[];
+}
+
+export type RevisionTaskStatus = "TODO" | "STUDENT_DONE" | "VERIFIED";
+
+export interface RevisionTaskItem {
+  id: string;
+  thesisId: string;
+  chapter: string; // GENERAL | chapter1..chapter5
+  title: string;
+  note: string;
+  status: RevisionTaskStatus;
+  dueDate?: string | null;
+  completedAt?: string | null;
+  verifiedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: {
+    id: string;
+    name: string;
+    role: string;
+  };
+  verifiedBy?: {
+    id: string;
+    name: string;
+    role: string;
+  } | null;
+}
+
+export interface AdminInsights {
+  totalUsers: number;
+  pdpaAcceptedCount: number;
+  pdpaCurrentVersionCount: number;
+  pdpaPolicyVersion: string;
+  aiMessagesToday: number;
+  aiMessages7Days: number;
+  aiMessagesTotal: number;
+  aiActiveUsers7Days: number;
+  totalLibraryItems: number;
+  sharedLibraryItems: number;
+  openRevisionTasks: number;
 }
 
 export interface ManagedUser {
@@ -197,6 +238,9 @@ export interface ManagedUser {
   department?: string | null;
   lastLoginAt?: string | null;
   lastActiveAt?: string | null;
+  loginCount?: number;
+  pdpaAcceptedAt?: string | null;
+  pdpaVersion?: string | null;
   createdAt: string;
   thesis?: {
     id: string;

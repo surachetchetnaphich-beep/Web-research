@@ -116,6 +116,26 @@ export function getToolDeclarationsForRole(role: UserRole): AgentToolSchema[] {
       },
     },
     {
+      name: "search_research_library",
+      description:
+        "ค้นหาเอกสารและบทความวิจัยในห้องสมุดส่วนตัวของผู้ใช้ และห้องสมุดวิจัยส่วนกลางที่แชร์ให้หลักสูตรนี้ (ช่วยแนะนำ Paper อ้างอิงหรือทบทวนวรรณกรรม)",
+      statusLabel: "กำลังค้นหาเอกสารในห้องสมุดวิจัย...",
+      parameters: {
+        type: "OBJECT",
+        properties: {
+          query: {
+            type: "STRING",
+            description: "คำค้นหา (ชื่อบทความ ผู้แต่ง แท็ก หรือคำสำคัญ เว้นว่างเพื่อดึงรายการล่าสุด)",
+          },
+          scope: {
+            type: "STRING",
+            description: "ALL = ทั้งห้องสมุดส่วนตัวและส่วนกลาง, MY = เฉพาะส่วนตัว, SHARED = เฉพาะส่วนกลาง",
+            enum: ["ALL", "MY", "SHARED"],
+          },
+        },
+      },
+    },
+    {
       name: "get_system_guide",
       description:
         "อ่านคู่มือการใช้งานระบบ ThesisTrack เพื่อตอบคำถามเรื่องวิธีใช้งานฟีเจอร์ต่างๆ",
@@ -252,6 +272,8 @@ export async function executeAgentTool(
       return runSearchAnnouncements(actor, args);
     case "search_mentor_qa":
       return runSearchMentorQA(actor, args);
+    case "search_research_library":
+      return runSearchResearchLibrary(actor, args);
     case "get_system_guide":
       return { guideMarkdown: await readStudentGuideText() };
     default:
@@ -269,6 +291,17 @@ async function runGetMyThesisProfile(actor: AgentActor) {
         thesisAdvisors: {
           include: {
             user: { select: { id: true, name: true, email: true, department: true } },
+          },
+        },
+        revisionTasks: {
+          orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+          take: 25,
+          select: {
+            title: true,
+            chapter: true,
+            status: true,
+            dueDate: true,
+            note: true,
           },
         },
       },
@@ -339,6 +372,13 @@ async function runGetMyThesisProfile(actor: AgentActor) {
     milestones,
     advisors: advisors.map((a) => a.name),
     coAdvisors: coAdvisors.map((a) => a.name),
+    revisionChecklist: thesis.revisionTasks.map((rt) => ({
+      chapter: rt.chapter,
+      title: rt.title,
+      status: rt.status,
+      dueDateThai: rt.dueDate ? formatThaiDate(rt.dueDate) : null,
+      note: rt.note || "",
+    })),
     daysSinceLastUpdate: getDaysSince(thesis.updatedAt),
     lastAdvisorUpdateThai: formatThaiDateTime(thesis.lastAdvisorUpdate),
   };
@@ -550,6 +590,17 @@ async function runGetStudentThesisDetail(
             },
           },
         },
+        revisionTasks: {
+          orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+          take: 25,
+          select: {
+            title: true,
+            chapter: true,
+            status: true,
+            dueDate: true,
+            note: true,
+          },
+        },
       },
     }),
     getSiteSettings(),
@@ -654,6 +705,13 @@ async function runGetStudentThesisDetail(
             author: r.author.name,
             content: r.content,
           })),
+        })),
+        revisionChecklist: t.revisionTasks.map((rt) => ({
+          chapter: rt.chapter,
+          title: rt.title,
+          status: rt.status,
+          dueDateThai: rt.dueDate ? formatThaiDate(rt.dueDate) : null,
+          note: rt.note || "",
         })),
       };
     }),
@@ -819,6 +877,70 @@ async function runSearchMentorQA(
         isBest: a.isBest,
         content: a.content,
       })),
+    })),
+  };
+}
+
+async function runSearchResearchLibrary(
+  actor: AgentActor,
+  args: Record<string, unknown>
+) {
+  const query = String(args.query || "").trim().toLowerCase();
+  const scope =
+    args.scope === "MY" || args.scope === "SHARED" ? args.scope : "ALL";
+
+  const sharedCondition =
+    actor.role === "STUDENT"
+      ? actor.degreeLevel === "DOCTORAL"
+        ? { isShared: true, shareToDoctoral: true }
+        : { isShared: true, shareToMaster: true }
+      : {
+          isShared: true,
+          OR: [{ shareToMaster: true }, { shareToDoctoral: true }],
+        };
+
+  const where =
+    scope === "MY"
+      ? { ownerId: actor.id }
+      : scope === "SHARED"
+      ? sharedCondition
+      : { OR: [{ ownerId: actor.id }, sharedCondition] };
+
+  const rows = await prisma.researchLibraryItem.findMany({
+    where,
+    include: { owner: { select: { name: true, role: true, degreeLevel: true } } },
+    orderBy: [{ updatedAt: "desc" }],
+    take: 40,
+  });
+
+  const filtered = query
+    ? rows.filter((item) =>
+        [
+          item.title,
+          item.authorsYear,
+          item.tags,
+          item.summary,
+          item.owner.name,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query)
+      )
+    : rows;
+
+  return {
+    scopeUsed: scope,
+    total: filtered.length,
+    items: filtered.slice(0, 12).map((item) => ({
+      title: item.title,
+      url: item.url,
+      authorsYear: item.authorsYear || null,
+      category: item.category,
+      tags: item.tags || "",
+      summary: item.summary || "",
+      source: item.ownerId === actor.id ? "ห้องสมุดส่วนตัวของคุณ" : `ส่วนกลาง (แชร์โดย ${item.owner.name})`,
+      isShared: item.isShared,
+      addedDateThai: formatThaiDate(item.createdAt),
     })),
   };
 }

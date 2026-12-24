@@ -40,6 +40,8 @@ model User {
   mentorAnswers            MentorAnswer[]        @relation("MentorGivenAnswers")
   aiChatMessages           AiChatMessage[]       @relation("UserAiChatMessages")
   researchLibraryItems     ResearchLibraryItem[] @relation("UserResearchLibrary")
+  createdRevisionTasks     RevisionTask[]        @relation("CreatedRevisionTasks")
+  verifiedRevisionTasks    RevisionTask[]        @relation("VerifiedRevisionTasks")
 }
 
 model ThesisProfile {
@@ -89,6 +91,7 @@ model ThesisProfile {
   thesisAdvisors ThesisAdvisor[]
   meetingNotes   MeetingNote[]
   comments       Comment[]
+  revisionTasks  RevisionTask[]
 }
 
 model ThesisAdvisor {
@@ -290,4 +293,26 @@ model ResearchLibraryItem {
   @@index([ownerId, createdAt])
   @@index([isShared, shareToMaster, sharedAt])
   @@index([isShared, shareToDoctoral, sharedAt])
+}
+
+model RevisionTask {
+  id           String    @id @default(cuid())
+  thesisId     String
+  chapter      String    @default("GENERAL") // GENERAL | chapter1..chapter5
+  title        String
+  note         String    @default("")
+  status       String    @default("TODO") // TODO | STUDENT_DONE | VERIFIED
+  dueDate      DateTime?
+  createdById  String
+  completedAt  DateTime?
+  verifiedById String?
+  verifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  thesis     ThesisProfile @relation(fields: [thesisId], references: [id], onDelete: Cascade)
+  createdBy  User          @relation("CreatedRevisionTasks", fields: [createdById], references: [id], onDelete: Cascade)
+  verifiedBy User?         @relation("VerifiedRevisionTasks", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([thesisId, status, createdAt])
 }

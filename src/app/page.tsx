@@ -64,6 +64,7 @@ export default async function HomePage() {
     studentLoginRows,
     activeTopStudentRows,
     sharedLibraryItems,
+    myRevisionTasksRaw,
   ] = await Promise.all([
     prisma.thesisProfile.findMany({
       where: isStudent ? { degreeLevel: studentDegree } : undefined,
@@ -175,6 +176,17 @@ export default async function HomePage() {
       degreeLevel: studentDegree,
       take: 12,
     }),
+    isStudent && dbUser.thesis?.id
+      ? prisma.revisionTask.findMany({
+          where: { thesisId: dbUser.thesis.id },
+          include: {
+            createdBy: { select: { id: true, name: true, role: true } },
+            verifiedBy: { select: { id: true, name: true, role: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 25,
+        })
+      : Promise.resolve([]),
   ]);
 
   let masterTotalLogins = 0;
@@ -282,6 +294,21 @@ export default async function HomePage() {
       averageProgress: calculateAverageProgress(t),
       lastAdvisorUpdate: t.lastAdvisorUpdate.toISOString(),
       updatedAt: t.updatedAt.toISOString(),
+      ...(isStudent && t.studentId === dbUser.id
+        ? {
+            revisionTasks: myRevisionTasksRaw.map((rt) => ({
+              ...rt,
+              status: (rt.status === "VERIFIED" || rt.status === "STUDENT_DONE"
+                ? rt.status
+                : "TODO") as "TODO" | "STUDENT_DONE" | "VERIFIED",
+              dueDate: rt.dueDate ? rt.dueDate.toISOString() : null,
+              completedAt: rt.completedAt ? rt.completedAt.toISOString() : null,
+              verifiedAt: rt.verifiedAt ? rt.verifiedAt.toISOString() : null,
+              createdAt: rt.createdAt.toISOString(),
+              updatedAt: rt.updatedAt.toISOString(),
+            })),
+          }
+        : {}),
     };
   });
 

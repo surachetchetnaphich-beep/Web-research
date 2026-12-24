@@ -33,6 +33,7 @@ import MilestoneChecklist from "@/components/MilestoneChecklist";
 import DraftLinksBar from "@/components/DraftLinksBar";
 import MentorBadge from "@/components/MentorBadge";
 import UserAvatar from "@/components/UserAvatar";
+import RevisionTasksPanel from "@/components/RevisionTasksPanel";
 
 interface StudentSpotlightCardProps {
   thesis: ThesisItem;
@@ -172,6 +173,18 @@ export default function StudentSpotlightCard({
             {thesis.nextAction || "ยังไม่มีรายการที่อาจารย์มอบหมายในขณะนี้"}
           </p>
         </div>
+      </div>
+
+      {/* Revision Action Checklist (compact) */}
+      <div className="rounded-xl border border-indigo-100 bg-white p-4">
+        <RevisionTasksPanel
+          thesisId={thesis.id}
+          initialTasks={thesis.revisionTasks || []}
+          currentUserId={thesis.studentId}
+          isOwnerStudent
+          canVerify={false}
+          compact
+        />
       </div>
 
       {/* Chapter 1-5 Progress & Milestones */}

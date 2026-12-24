@@ -83,6 +83,13 @@ export default async function StudentReportPage(props: {
           },
           orderBy: { createdAt: "desc" },
         },
+        revisionTasks: {
+          include: {
+            createdBy: { select: { id: true, name: true, role: true } },
+            verifiedBy: { select: { id: true, name: true, role: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        },
       },
     }),
     getSiteSettings(),
@@ -143,6 +150,17 @@ export default async function StudentReportPage(props: {
         createdAt: r.createdAt.toISOString(),
         updatedAt: r.updatedAt.toISOString(),
       })),
+    })),
+    revisionTasks: thesisRaw.revisionTasks.map((rt) => ({
+      ...rt,
+      status: (rt.status === "VERIFIED" || rt.status === "STUDENT_DONE"
+        ? rt.status
+        : "TODO") as "TODO" | "STUDENT_DONE" | "VERIFIED",
+      dueDate: rt.dueDate ? rt.dueDate.toISOString() : null,
+      completedAt: rt.completedAt ? rt.completedAt.toISOString() : null,
+      verifiedAt: rt.verifiedAt ? rt.verifiedAt.toISOString() : null,
+      createdAt: rt.createdAt.toISOString(),
+      updatedAt: rt.updatedAt.toISOString(),
     })),
   };
 

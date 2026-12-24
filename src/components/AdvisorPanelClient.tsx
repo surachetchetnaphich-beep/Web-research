@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import type {
+  AdminInsights,
   AuthUser,
   DegreeLevel,
   FacultyBrief,
@@ -61,6 +62,7 @@ import DraftLinksBar from "@/components/DraftLinksBar";
 import BrandingSettingsPanel from "@/components/BrandingSettingsPanel";
 import MilestoneConfigModal from "@/components/MilestoneConfigModal";
 import AdvisorMultiSelect from "@/components/AdvisorMultiSelect";
+import AdminInsightsCards from "@/components/AdminInsightsCards";
 
 interface AdvisorPanelClientProps {
   currentUser: AuthUser;
@@ -71,6 +73,7 @@ interface AdvisorPanelClientProps {
   initialCoAdvisors: FacultyBrief[];
   initialSelectedThesisId?: string;
   initialTab?: string;
+  adminInsights?: AdminInsights | null;
 }
 
 type TabKey = "progress" | "students" | "users" | "branding";
@@ -101,6 +104,7 @@ export default function AdvisorPanelClient({
   initialCoAdvisors,
   initialSelectedThesisId,
   initialTab,
+  adminInsights = null,
 }: AdvisorPanelClientProps) {
   const isAdmin = currentUser.role === "ADMIN";
   const isCoAdvisor = currentUser.role === "CO_ADVISOR";
@@ -1866,7 +1870,16 @@ export default function AdvisorPanelClient({
       {/* TAB 3: USER & ROLE MANAGEMENT (ADMIN ONLY)                        */}
       {/* ================================================================= */}
       {activeTab === "users" && isAdmin && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="space-y-6">
+          {adminInsights && (
+            <AdminInsightsCards
+              insights={adminInsights}
+              branding={initialBranding}
+              onOpenAiSettings={() => setActiveTab("branding")}
+            />
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Create Advisor / Co-Advisor / Admin Form */}
           <form
             onSubmit={handleCreateUser}
@@ -2048,6 +2061,23 @@ export default function AdvisorPanelClient({
                                 : "ยังไม่เคยเข้าสู่ระบบ";
                             })()}
                           </p>
+                          <div className="mt-1">
+                            {u.pdpaAcceptedAt ? (
+                              <span
+                                title={`ยืนยัน PDPA เมื่อ ${formatThaiDateTime(
+                                  u.pdpaAcceptedAt
+                                )}`}
+                                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0 text-[10px] font-semibold text-emerald-700"
+                              >
+                                <CheckCircle2 className="h-2.5 w-2.5" />
+                                PDPA v{u.pdpaVersion || "1.0"}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0 text-[10px] font-semibold text-amber-800">
+                                ยังไม่ยืนยัน PDPA
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3 px-4">
                           {isSelf ? (
@@ -2147,6 +2177,7 @@ export default function AdvisorPanelClient({
                 </tbody>
               </table>
             </div>
+          </div>
           </div>
         </div>
       )}

@@ -231,6 +231,54 @@ export default function StudentReportPrintClient({
           </p>
         </section>
 
+        {/* Revision Action Checklist (when items exist) */}
+        {thesis.revisionTasks && thesis.revisionTasks.length > 0 && (
+          <section className="rounded-xl border border-slate-200 p-4 space-y-2 break-inside-avoid">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-bold uppercase tracking-wide text-slate-800">
+                Checklist รายการแก้ไขค้างส่ง (Revision Action Items)
+              </h2>
+              <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
+                รับรองแล้ว{" "}
+                {
+                  thesis.revisionTasks.filter((t) => t.status === "VERIFIED")
+                    .length
+                }
+                /{thesis.revisionTasks.length}
+              </span>
+            </div>
+            <ul className="space-y-1.5 text-xs">
+              {thesis.revisionTasks.map((task) => {
+                const statusLabel =
+                  task.status === "VERIFIED"
+                    ? "รับรองแล้ว"
+                    : task.status === "STUDENT_DONE"
+                    ? "แก้แล้ว (รอตรวจ)"
+                    : "รอแก้ไข";
+                return (
+                  <li key={task.id} className="flex items-start gap-2">
+                    <span className="font-bold text-slate-700 shrink-0">
+                      {task.status === "VERIFIED"
+                        ? "[✓]"
+                        : task.status === "STUDENT_DONE"
+                        ? "[~]"
+                        : "[ ]"}
+                    </span>
+                    <span className="text-slate-800">
+                      <strong>{task.title}</strong> ({statusLabel}
+                      {task.dueDate
+                        ? ` · กำหนด ${formatThaiDate(task.dueDate)}`
+                        : ""}
+                      )
+                      {task.note ? ` — ${task.note}` : ""}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         {/* Section 3: Chapter 1-5 Progress + Milestones */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-5 break-inside-avoid">
           <div className="rounded-xl border border-slate-200 p-4 space-y-3">

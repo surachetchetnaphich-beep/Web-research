@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
+import { getStartOfBangkokDay } from "@/lib/ai-agent";
+import { PDPA_POLICY_VERSION } from "@/lib/pdpa";
 import {
   applyChapterLinksPrivacy,
   calculateAverageProgress,
@@ -12,6 +14,7 @@ import {
 import Navbar from "@/components/Navbar";
 import AdvisorPanelClient from "@/components/AdvisorPanelClient";
 import type {
+  AdminInsights,
   AuthUser,
   DegreeLevel,
   FacultyBrief,
@@ -39,7 +42,7 @@ export default async function AdvisorPage(props: {
   const isAdmin = session.role === "ADMIN";
   const isCoAdvisor = session.role === "CO_ADVISOR";
 
-  const [dbUser, thesesRaw, facultyRaw, usersRaw, branding] =
+  const [dbUser, thesesRaw, facultyRaw, usersRaw, branding, adminStatsRaw] =
     await Promise.all([
       prisma.user.findUnique({
         where: { id: session.id },
@@ -129,8 +132,11 @@ export default async function AdvisorPage(props: {
               degreeLevel: true,
               studentCode: true,
               department: true,
+              loginCount: true,
               lastLoginAt: true,
               lastActiveAt: true,
+              pdpaAcceptedAt: true,
+              pdpaVersion: true,
               createdAt: true,
               thesis: {
                 select: { id: true, titleTh: true },
@@ -150,6 +156,50 @@ export default async function AdvisorPage(props: {
           })
         : Promise.resolve([]),
       getSiteSettings(),
+      isAdmin
+        ? (async () => {
+            const startOfToday = getStartOfBangkokDay();
+            const sevenDaysAgo = new Date(
+              Date.now() - 7 * 24 * 60 * 60 * 1000
+            );
+            const [
+              aiMessagesToday,
+              aiMessages7Days,
+              aiMessagesTotal,
+              aiActiveUsersRows,
+              totalLibraryItems,
+              sharedLibraryItems,
+              openRevisionTasks,
+            ] = await Promise.all([
+              prisma.aiChatMessage.count({
+                where: { role: "USER", createdAt: { gte: startOfToday } },
+              }),
+              prisma.aiChatMessage.count({
+                where: { role: "USER", createdAt: { gte: sevenDaysAgo } },
+              }),
+              prisma.aiChatMessage.count({ where: { role: "USER" } }),
+              prisma.aiChatMessage.findMany({
+                where: { role: "USER", createdAt: { gte: sevenDaysAgo } },
+                distinct: ["userId"],
+                select: { userId: true },
+              }),
+              prisma.researchLibraryItem.count(),
+              prisma.researchLibraryItem.count({ where: { isShared: true } }),
+              prisma.revisionTask.count({
+                where: { status: { in: ["TODO", "STUDENT_DONE"] } },
+              }),
+            ]);
+            return {
+              aiMessagesToday,
+              aiMessages7Days,
+              aiMessagesTotal,
+              aiActiveUsers7Days: aiActiveUsersRows.length,
+              totalLibraryItems,
+              sharedLibraryItems,
+              openRevisionTasks,
+            };
+          })()
+        : Promise.resolve(null),
     ]);
 
   if (!dbUser) redirect("/login");
@@ -229,6 +279,9 @@ export default async function AdvisorPage(props: {
         : "MASTER") as DegreeLevel,
       lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
       lastActiveAt: u.lastActiveAt ? u.lastActiveAt.toISOString() : null,
+      loginCount: u.loginCount,
+      pdpaAcceptedAt: u.pdpaAcceptedAt ? u.pdpaAcceptedAt.toISOString() : null,
+      pdpaVersion: u.pdpaVersion ?? null,
       createdAt: u.createdAt.toISOString(),
       _count: {
         ...u._count,
@@ -237,6 +290,20 @@ export default async function AdvisorPage(props: {
       },
     };
   });
+
+  const adminInsights: AdminInsights | null =
+    isAdmin && adminStatsRaw
+      ? {
+          totalUsers: users.length,
+          pdpaAcceptedCount: users.filter((u) => Boolean(u.pdpaAcceptedAt))
+            .length,
+          pdpaCurrentVersionCount: users.filter(
+            (u) => u.pdpaVersion === PDPA_POLICY_VERSION
+          ).length,
+          pdpaPolicyVersion: PDPA_POLICY_VERSION,
+          ...adminStatsRaw,
+        }
+      : null;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
@@ -251,6 +318,7 @@ export default async function AdvisorPage(props: {
           initialCoAdvisors={coAdvisors}
           initialSelectedThesisId={searchParams.student}
           initialTab={searchParams.tab}
+          adminInsights={adminInsights}
         />
       </main>
     </div>

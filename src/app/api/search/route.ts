@@ -7,10 +7,17 @@ import {
   isUserOnline,
 } from "@/lib/thesis-utils";
 import { getRoleLabel } from "@/lib/auth-client";
+import { LIBRARY_CATEGORY_META, normalizeLibraryCategory } from "@/lib/library-utils";
 
 export interface GlobalSearchResultItem {
   id: string;
-  group: "THESIS" | "ANNOUNCEMENT" | "COMMENT" | "MEETING_NOTE" | "CHAT";
+  group:
+    | "THESIS"
+    | "ANNOUNCEMENT"
+    | "LIBRARY"
+    | "COMMENT"
+    | "MEETING_NOTE"
+    | "CHAT";
   title: string;
   subtitle: string;
   badge?: string;
@@ -41,7 +48,7 @@ export async function GET(request: NextRequest) {
   const myDegree = dbMe.degreeLevel === "DOCTORAL" ? "DOCTORAL" : "MASTER";
   const ci = { contains: q, mode: "insensitive" as const };
 
-  const [theses, announcements, comments, meetingNotes, chatUsers] =
+  const [theses, announcements, libraryItems, comments, meetingNotes, chatUsers] =
     await Promise.all([
       // 1. Theses & Students (strictly degree-isolated for STUDENT)
       prisma.thesisProfile.findMany({
@@ -102,6 +109,49 @@ export async function GET(request: NextRequest) {
         },
         orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
         take: 5,
+      }),
+
+      // 2b. Research Library (own personal items + shared items visible to cohort)
+      prisma.researchLibraryItem.findMany({
+        where: {
+          AND: [
+            {
+              OR: [
+                { ownerId: dbMe.id },
+                isStudent
+                  ? myDegree === "DOCTORAL"
+                    ? { isShared: true, shareToDoctoral: true }
+                    : { isShared: true, shareToMaster: true }
+                  : {
+                      isShared: true,
+                      OR: [{ shareToMaster: true }, { shareToDoctoral: true }],
+                    },
+              ],
+            },
+            {
+              OR: [
+                { title: ci },
+                { authorsYear: ci },
+                { tags: ci },
+                { summary: ci },
+                { url: ci },
+              ],
+            },
+          ],
+        },
+        select: {
+          id: true,
+          ownerId: true,
+          title: true,
+          authorsYear: true,
+          category: true,
+          tags: true,
+          summary: true,
+          isShared: true,
+          owner: { select: { name: true } },
+        },
+        orderBy: [{ updatedAt: "desc" }],
+        take: 6,
       }),
 
       // 3. Comments & Replies (strictly degree-isolated for STUDENT)
@@ -203,6 +253,27 @@ export async function GET(request: NextRequest) {
           : "ประกาศรวม",
       badgeVariant: "indigo",
       href: "/announcements",
+    });
+  }
+
+  for (const lib of libraryItems) {
+    const cat = LIBRARY_CATEGORY_META[normalizeLibraryCategory(lib.category)];
+    const isMine = lib.ownerId === dbMe.id;
+    results.push({
+      id: `lib-${lib.id}`,
+      group: "LIBRARY",
+      title: lib.title,
+      subtitle:
+        [lib.authorsYear, lib.summary || lib.tags, `โดย ${lib.owner.name}`]
+          .filter(Boolean)
+          .join(" · ") || "เอกสารในห้องสมุดวิจัย",
+      badge: isMine
+        ? lib.isShared
+          ? `${cat.short} · แชร์แล้ว`
+          : `${cat.short} · ส่วนตัว`
+        : `${cat.short} · ส่วนกลาง`,
+      badgeVariant: lib.isShared ? "emerald" : "amber",
+      href: isMine ? "/library" : "/library?tab=shared",
     });
   }
 

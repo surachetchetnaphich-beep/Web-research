@@ -9,6 +9,7 @@ import {
   GraduationCap,
   HelpCircle,
   LayoutDashboard,
+  Library,
   Loader2,
   Megaphone,
   MessageCircle,
@@ -29,7 +30,13 @@ interface GlobalSearchModalProps {
   userRole: UserRole;
 }
 
-type GroupFilter = "ALL" | "THESIS" | "ANNOUNCEMENT" | "NOTES" | "CHAT";
+type GroupFilter =
+  | "ALL"
+  | "THESIS"
+  | "ANNOUNCEMENT"
+  | "LIBRARY"
+  | "NOTES"
+  | "CHAT";
 
 const BADGE_CLASSES: Record<
   NonNullable<GlobalSearchResultItem["badgeVariant"]>,
@@ -79,6 +86,12 @@ export default function GlobalSearchModal({
         desc: "ประกาศสำคัญ Template และเอกสารจากอาจารย์",
         href: "/announcements",
         icon: Megaphone,
+      },
+      {
+        label: "ห้องสมุดวิจัยส่วนตัว & ส่วนกลาง",
+        desc: "เก็บลิงก์ Paper งานวิจัยส่วนตัวและเปิดแชร์ให้ ป.โท / ป.เอก",
+        href: "/library",
+        icon: Library,
       },
       {
         label: "พี่เลี้ยงวิจัย (Mentor & The Best Mentor)",
@@ -254,6 +267,12 @@ export default function GlobalSearchModal({
           bg: "bg-sky-100 text-sky-700",
           label: "ข่าวสาร",
         };
+      case "LIBRARY":
+        return {
+          icon: Library,
+          bg: "bg-emerald-100 text-emerald-700",
+          label: "ห้องสมุดวิจัย",
+        };
       case "COMMENT":
         return {
           icon: MessageSquare,
@@ -281,6 +300,7 @@ export default function GlobalSearchModal({
     ALL: results.length,
     THESIS: results.filter((r) => r.group === "THESIS").length,
     ANNOUNCEMENT: results.filter((r) => r.group === "ANNOUNCEMENT").length,
+    LIBRARY: results.filter((r) => r.group === "LIBRARY").length,
     NOTES: results.filter(
       (r) => r.group === "COMMENT" || r.group === "MEETING_NOTE"
     ).length,
@@ -340,6 +360,7 @@ export default function GlobalSearchModal({
               [
                 { key: "ALL", label: "ทั้งหมด" },
                 { key: "THESIS", label: "วิทยานิพนธ์" },
+                { key: "LIBRARY", label: "ห้องสมุดวิจัย" },
                 { key: "ANNOUNCEMENT", label: "ข่าวสาร & ลิงก์" },
                 { key: "NOTES", label: "ข้อเสนอแนะ & บันทึก" },
                 { key: "CHAT", label: "เปิดแชต" },

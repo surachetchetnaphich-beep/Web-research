@@ -30,9 +30,12 @@ export async function GET() {
       comments,
       announcements,
       chatMessageCount,
+      aiChatMessageCount,
       feedbackEntries,
       mentorQuestions,
       mentorAnswers,
+      researchLibraryItems,
+      revisionTasks,
     ] = await Promise.all([
       prisma.siteSettings.findUnique({ where: { id: "default" } }),
       prisma.user.findMany({
@@ -47,6 +50,8 @@ export async function GET() {
           loginCount: true,
           lastLoginAt: true,
           lastActiveAt: true,
+          pdpaAcceptedAt: true,
+          pdpaVersion: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -68,6 +73,7 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
       }),
       prisma.chatMessage.count(),
+      prisma.aiChatMessage.count(),
       prisma.feedbackEntry.findMany({
         orderBy: { createdAt: "desc" },
       }),
@@ -75,6 +81,12 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
       }),
       prisma.mentorAnswer.findMany({
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.researchLibraryItem.findMany({
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.revisionTask.findMany({
         orderBy: { createdAt: "desc" },
       }),
     ]);
@@ -102,9 +114,12 @@ export async function GET() {
         totalComments: comments.length,
         totalAnnouncements: announcements.length,
         storedChatMessages: chatMessageCount,
+        storedAiChatMessages: aiChatMessageCount,
         totalFeedbackEntries: feedbackEntries.length,
         totalMentorQuestions: mentorQuestions.length,
         totalMentorAnswers: mentorAnswers.length,
+        totalResearchLibraryItems: researchLibraryItems.length,
+        totalRevisionTasks: revisionTasks.length,
       },
       siteSettings,
       users,
@@ -122,6 +137,8 @@ export async function GET() {
       feedbackEntries,
       mentorQuestions,
       mentorAnswers,
+      researchLibraryItems,
+      revisionTasks,
     };
 
     return new NextResponse(JSON.stringify(payload, null, 2), {
