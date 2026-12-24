@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
 import { getMentorDirectory } from "@/lib/mentor-server";
+import { fetchSharedLibraryForDashboard } from "@/lib/library-server";
 import {
   applyChapterLinksPrivacy,
   applyPeerLinkPrivacy,
@@ -62,6 +63,7 @@ export default async function HomePage() {
     branding,
     studentLoginRows,
     activeTopStudentRows,
+    sharedLibraryItems,
   ] = await Promise.all([
     prisma.thesisProfile.findMany({
       where: isStudent ? { degreeLevel: studentDegree } : undefined,
@@ -167,6 +169,11 @@ export default async function HomePage() {
         { lastLoginAt: "desc" },
         { name: "asc" },
       ],
+    }),
+    fetchSharedLibraryForDashboard({
+      role: dbUser.role as AuthUser["role"],
+      degreeLevel: studentDegree,
+      take: 12,
     }),
   ]);
 
@@ -295,6 +302,7 @@ export default async function HomePage() {
           branding={branding}
           initialTheses={theses}
           initialAnnouncements={announcements}
+          initialSharedLibrary={sharedLibraryItems}
           loginActivityStats={loginActivityStats}
         />
       </main>

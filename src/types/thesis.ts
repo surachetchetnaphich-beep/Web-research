@@ -412,3 +412,36 @@ export interface MentorQuestionItem {
   } | null;
   answers: MentorAnswerItem[];
 }
+
+export type ResearchLibraryCategory =
+  | "PAPER"
+  | "THESIS"
+  | "DATASET"
+  | "TOOL"
+  | "BOOK"
+  | "OTHER";
+
+export interface ResearchLibraryItemDto {
+  id: string;
+  ownerId: string;
+  title: string;
+  url: string;
+  authorsYear: string;
+  category: ResearchLibraryCategory;
+  tags: string;
+  summary: string;
+  isShared: boolean;
+  shareToMaster: boolean;
+  shareToDoctoral: boolean;
+  sharedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  owner: {
+    id: string;
+    name: string;
+    role: UserRole;
+    degreeLevel: DegreeLevel;
+    studentCode?: string | null;
+    avatarUrl?: string | null;
+  };
+}

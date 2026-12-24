@@ -33,6 +33,7 @@ import type {
   AnnouncementItem,
   AuthUser,
   LoginActivityStats,
+  ResearchLibraryItemDto,
   SiteBranding,
   ThesisItem,
 } from "@/types/thesis";
@@ -59,6 +60,7 @@ import {
   OverallProgressBadge,
 } from "@/components/ProgressBars";
 import DashboardAnnouncements from "@/components/DashboardAnnouncements";
+import DashboardSharedLibrary from "@/components/DashboardSharedLibrary";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
 import UpcomingMeetingsStrip from "@/components/UpcomingMeetingsStrip";
 import MilestoneChecklist from "@/components/MilestoneChecklist";
@@ -74,6 +76,7 @@ interface DashboardClientProps {
   branding: SiteBranding;
   initialTheses: ThesisItem[];
   initialAnnouncements: AnnouncementItem[];
+  initialSharedLibrary?: ResearchLibraryItemDto[];
   loginActivityStats: LoginActivityStats;
 }
 
@@ -82,6 +85,7 @@ export default function DashboardClient({
   branding,
   initialTheses,
   initialAnnouncements,
+  initialSharedLibrary = [],
   loginActivityStats,
 }: DashboardClientProps) {
   const [search, setSearch] = useState("");
@@ -555,6 +559,13 @@ export default function DashboardClient({
       <DashboardAnnouncements
         user={user}
         announcements={initialAnnouncements}
+      />
+
+      {/* Central Shared Research Library Strip */}
+      <DashboardSharedLibrary
+        user={user}
+        items={initialSharedLibrary}
+        degreeTab={degreeTab}
       />
 
       {/* Upcoming Meetings Strip (Faculty/Admin only; Students see their own meeting in Spotlight above) */}

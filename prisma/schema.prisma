@@ -37,8 +37,9 @@ model User {
   feedbackEntries          FeedbackEntry[]  @relation("UserFeedbackEntries")
   mentorAskedQuestions     MentorQuestion[] @relation("MentorAskedQuestions")
   mentorTargetedQuestions  MentorQuestion[] @relation("MentorTargetedQuestions")
-  mentorAnswers            MentorAnswer[]   @relation("MentorGivenAnswers")
-  aiChatMessages           AiChatMessage[]  @relation("UserAiChatMessages")
+  mentorAnswers            MentorAnswer[]        @relation("MentorGivenAnswers")
+  aiChatMessages           AiChatMessage[]       @relation("UserAiChatMessages")
+  researchLibraryItems     ResearchLibraryItem[] @relation("UserResearchLibrary")
 }
 
 model ThesisProfile {
@@ -266,4 +267,27 @@ model AiChatMessage {
 
   @@index([userId, createdAt])
   @@index([createdAt])
+}
+
+model ResearchLibraryItem {
+  id              String    @id @default(cuid())
+  ownerId         String
+  title           String
+  url             String
+  authorsYear     String    @default("")
+  category        String    @default("PAPER") // PAPER | THESIS | DATASET | TOOL | BOOK | OTHER
+  tags            String    @default("")
+  summary         String    @default("")
+  isShared        Boolean   @default(false)
+  shareToMaster   Boolean   @default(false)
+  shareToDoctoral Boolean   @default(false)
+  sharedAt        DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  owner User @relation("UserResearchLibrary", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt])
+  @@index([isShared, shareToMaster, sharedAt])
+  @@index([isShared, shareToDoctoral, sharedAt])
 }

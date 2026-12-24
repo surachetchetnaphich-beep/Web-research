@@ -10,6 +10,7 @@ import {
   GraduationCap,
   HelpCircle,
   LayoutDashboard,
+  Library,
   LogOut,
   Megaphone,
   Menu,
@@ -104,6 +105,12 @@ export default function Navbar({
       href: "/announcements",
       label: "ข่าวสาร & ลิงก์",
       icon: Megaphone,
+      show: true,
+    },
+    {
+      href: "/library",
+      label: "ห้องสมุดวิจัย",
+      icon: Library,
       show: true,
     },
     {
