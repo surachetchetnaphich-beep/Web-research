@@ -9,12 +9,14 @@ import {
   countCompletedMilestones,
   extractMilestoneState,
   extractThesisAdvisors,
+  formatThaiDate,
   formatThaiDateTime,
   getDaysSince,
   getDegreeMeta,
   getMeetingTypeMeta,
   getMilestonesForDegree,
   getStatusMeta,
+  parseChapterLinks,
   parseChapterNotes,
 } from "@/lib/thesis-utils";
 import type { DegreeLevel, UserRole } from "@/types/thesis";
@@ -294,6 +296,7 @@ async function runGetMyThesisProfile(actor: AgentActor) {
     completed: Boolean(mState[m.key]),
   }));
   const chapterNotes = parseChapterNotes(thesis.chapterNotes);
+  const chapterLinks = parseChapterLinks(thesis.chapterLinks);
   const { advisors, coAdvisors } = extractThesisAdvisors(thesis);
 
   return {
@@ -305,11 +308,21 @@ async function runGetMyThesisProfile(actor: AgentActor) {
     status: thesis.status,
     statusLabel: getStatusMeta(thesis.status).label,
     averageProgress: avg,
-    chapters: CHAPTER_LABELS.map((c) => ({
-      chapter: c.full,
-      percent: thesis[c.key],
-      note: chapterNotes[c.key] || "",
-    })),
+    chapters: CHAPTER_LABELS.map((c) => {
+      const revLinks = chapterLinks[c.key]?.items || [];
+      return {
+        chapter: c.full,
+        percent: thesis[c.key],
+        note: chapterNotes[c.key] || "",
+        revisionLinksCount: revLinks.length,
+        revisionHistory: revLinks.map((l, idx) => ({
+          round: idx + 1,
+          label: l.label || `ฉบับที่ ${idx + 1}`,
+          visibility: l.visibility,
+          addedAtThai: l.addedAt ? formatThaiDate(l.addedAt) : null,
+        })),
+      };
+    }),
     ideaSummary: thesis.ideaSummary,
     methodology: thesis.methodology,
     studentNotes: thesis.studentNotes,
@@ -606,12 +619,20 @@ async function runGetStudentThesisDetail(
           : null,
         advisors: advisors.map((a) => a.name),
         coAdvisors: coAdvisors.map((a) => a.name),
-        chapters: CHAPTER_LABELS.map((c) => ({
-          chapter: c.full,
-          percent: t[c.key],
-          note: chapterNotes[c.key] || "",
-          hasSharedLink: Boolean(safeLinks[c.key]?.url),
-        })),
+        chapters: CHAPTER_LABELS.map((c) => {
+          const sharedLinks = safeLinks[c.key]?.items || [];
+          return {
+            chapter: c.full,
+            percent: t[c.key],
+            note: chapterNotes[c.key] || "",
+            sharedRevisionLinksCount: sharedLinks.length,
+            sharedRevisionHistory: sharedLinks.map((l, idx) => ({
+              round: idx + 1,
+              label: l.label || `ฉบับที่ ${idx + 1}`,
+              addedAtThai: l.addedAt ? formatThaiDate(l.addedAt) : null,
+            })),
+          };
+        }),
         milestones: milestoneDefs.map((m) => ({
           label: m.full,
           completed: Boolean(mState[m.key]),

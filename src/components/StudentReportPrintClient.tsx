@@ -14,6 +14,7 @@ import {
   countCompletedMilestones,
   extractMilestoneState,
   formatAdvisorNames,
+  formatThaiDate,
   formatThaiDateTime,
   getCoAdvisors,
   getDegreeMeta,
@@ -247,7 +248,19 @@ export default function StudentReportPrintClient({
                 const val = thesis[ch.key];
                 const noteText = (thesis.chapterNotes?.[ch.key] || "").trim();
                 const linkItem = thesis.chapterLinks?.[ch.key];
-                const linkUrl = linkItem?.url || null;
+                const linkEntries =
+                  Array.isArray(linkItem?.items) && linkItem.items.length > 0
+                    ? linkItem.items
+                    : linkItem?.url
+                    ? [
+                        {
+                          id: "legacy-1",
+                          url: linkItem.url,
+                          label: linkItem.label || "",
+                          visibility: linkItem.visibility,
+                        },
+                      ]
+                    : [];
                 return (
                   <div key={ch.key} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
@@ -267,11 +280,25 @@ export default function StudentReportPrintClient({
                         {noteText}
                       </p>
                     )}
-                    {linkUrl && (
-                      <p className="text-[11px] text-indigo-700 break-all">
-                        • ลิงก์เอกสาร{linkItem?.label ? ` (${linkItem.label})` : ""}:{" "}
-                        {linkUrl}
-                      </p>
+                    {linkEntries.length > 0 && (
+                      <div className="space-y-0.5 pl-1">
+                        {linkEntries.map((entry, idx) => (
+                          <p
+                            key={entry.id || idx}
+                            className="text-[11px] text-indigo-700 break-all"
+                          >
+                            • ลิงก์ #{idx + 1}
+                            {entry.label ? ` (${entry.label}` : ""}
+                            {entry.addedAt
+                              ? `${entry.label ? " · " : " ("}${formatThaiDate(
+                                  entry.addedAt
+                                )}`
+                              : ""}
+                            {entry.label || entry.addedAt ? ")" : ""}:{" "}
+                            {entry.url}
+                          </p>
+                        ))}
+                      </div>
                     )}
                   </div>
                 );

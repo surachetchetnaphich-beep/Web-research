@@ -110,7 +110,17 @@ export type ChapterNotes = Record<ChapterKey, string>;
 
 export type ChapterLinkVisibility = "PRIVATE" | "ADVISORS" | "PEERS";
 
+export interface ChapterLinkEntry {
+  id: string;
+  url: string;
+  label: string;
+  visibility: ChapterLinkVisibility;
+  addedAt?: string;
+}
+
 export interface ChapterLinkItem {
+  items: ChapterLinkEntry[];
+  hiddenCount?: number;
   url: string | null;
   label: string;
   visibility: ChapterLinkVisibility;

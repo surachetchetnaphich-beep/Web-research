@@ -60,7 +60,19 @@ export function mergeChapterNotes(
 
 export type ChapterLinkVisibility = "PRIVATE" | "ADVISORS" | "PEERS";
 
+export const MAX_LINKS_PER_CHAPTER = 20;
+
+export interface ChapterLinkEntry {
+  id: string;
+  url: string;
+  label: string;
+  visibility: ChapterLinkVisibility;
+  addedAt?: string;
+}
+
 export interface ChapterLinkItem {
+  items: ChapterLinkEntry[];
+  hiddenCount?: number;
   url: string | null;
   label: string;
   visibility: ChapterLinkVisibility;
@@ -69,8 +81,23 @@ export interface ChapterLinkItem {
 
 export type ChapterLinks = Record<ChapterKey, ChapterLinkItem>;
 
+function summarizeChapterLinkItems(
+  items: ChapterLinkEntry[],
+  hiddenCount = 0
+): ChapterLinkItem {
+  const latest = items.length > 0 ? items[items.length - 1] : null;
+  return {
+    items,
+    hiddenCount,
+    url: latest ? latest.url : null,
+    label: latest ? latest.label : "",
+    visibility: latest ? latest.visibility : "PRIVATE",
+    hiddenByPrivacy: items.length === 0 && hiddenCount > 0,
+  };
+}
+
 export function createEmptyChapterLink(): ChapterLinkItem {
-  return { url: null, label: "", visibility: "PRIVATE" };
+  return summarizeChapterLinkItems([], 0);
 }
 
 export function createEmptyChapterLinks(): ChapterLinks {
@@ -90,6 +117,71 @@ function normalizeVisibility(raw: unknown): ChapterLinkVisibility {
   return "PRIVATE";
 }
 
+function normalizeIsoTimestamp(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || !raw.trim()) return undefined;
+  const dt = new Date(raw.trim());
+  if (Number.isNaN(dt.getTime())) return undefined;
+  return dt.toISOString();
+}
+
+function parseSingleLinkList(
+  rawEntry: unknown,
+  chapterKey: ChapterKey
+): ChapterLinkEntry[] {
+  if (!rawEntry) return [];
+
+  // Format A: array of entries directly
+  if (Array.isArray(rawEntry)) {
+    return rawEntry
+      .map((item, idx) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+        const obj = item as Record<string, unknown>;
+        const urlVal = typeof obj.url === "string" ? obj.url.trim() : "";
+        if (!urlVal) return null;
+        const idVal =
+          typeof obj.id === "string" && obj.id.trim()
+            ? obj.id.trim().slice(0, 64)
+            : `${chapterKey}-rev-${idx + 1}`;
+        const labelVal =
+          typeof obj.label === "string" ? obj.label.trim().slice(0, 120) : "";
+        const addedAt = normalizeIsoTimestamp(obj.addedAt);
+        return {
+          id: idVal,
+          url: urlVal,
+          label: labelVal,
+          visibility: normalizeVisibility(obj.visibility),
+          ...(addedAt ? { addedAt } : {}),
+        };
+      })
+      .filter((x): x is ChapterLinkEntry => x !== null)
+      .slice(0, MAX_LINKS_PER_CHAPTER);
+  }
+
+  if (typeof rawEntry !== "object") return [];
+  const obj = rawEntry as Record<string, unknown>;
+
+  // Format B: { items: [...] } (v2 multi-link object)
+  if (Array.isArray(obj.items)) {
+    return parseSingleLinkList(obj.items, chapterKey);
+  }
+
+  // Format C: legacy single-link object { url, label, visibility }
+  const urlVal = typeof obj.url === "string" ? obj.url.trim() : "";
+  if (!urlVal) return [];
+  const labelVal =
+    typeof obj.label === "string" ? obj.label.trim().slice(0, 120) : "";
+  const addedAt = normalizeIsoTimestamp(obj.addedAt);
+  return [
+    {
+      id: `legacy-${chapterKey}-1`,
+      url: urlVal,
+      label: labelVal,
+      visibility: normalizeVisibility(obj.visibility),
+      ...(addedAt ? { addedAt } : {}),
+    },
+  ];
+}
+
 export function parseChapterLinks(raw?: string | null): ChapterLinks {
   const result = createEmptyChapterLinks();
   if (!raw || typeof raw !== "string") return result;
@@ -98,18 +190,8 @@ export function parseChapterLinks(raw?: string | null): ChapterLinks {
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       for (const key of CHAPTER_KEYS) {
         const entry = (parsed as Record<string, unknown>)[key];
-        if (entry && typeof entry === "object" && !Array.isArray(entry)) {
-          const obj = entry as Record<string, unknown>;
-          const urlVal =
-            typeof obj.url === "string" && obj.url.trim() ? obj.url.trim() : null;
-          const labelVal =
-            typeof obj.label === "string" ? obj.label.trim().slice(0, 120) : "";
-          result[key] = {
-            url: urlVal,
-            label: labelVal,
-            visibility: normalizeVisibility(obj.visibility),
-          };
-        }
+        const items = parseSingleLinkList(entry, key);
+        result[key] = summarizeChapterLinkItems(items, 0);
       }
     }
   } catch {
@@ -127,37 +209,120 @@ export function mergeChapterLinks(
     return { links: merged };
   }
 
+  const nowIso = new Date().toISOString();
+
   for (const key of CHAPTER_KEYS) {
     const rawEntry = (patch as Record<string, unknown>)[key];
-    if (!rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry)) {
+    if (rawEntry === undefined || rawEntry === null) {
       continue;
     }
-    const obj = rawEntry as Record<string, unknown>;
-    const current = merged[key];
 
-    let nextUrl = current.url;
-    if ("url" in obj) {
-      const normalized = normalizeSafeHttpUrl(obj.url);
-      if (normalized.error) {
-        return { links: merged, error: normalized.error };
+    const existingItems = merged[key]?.items || [];
+
+    // Multi-link payload: either { items: [...] } or [...] directly
+    const rawItemsArray = Array.isArray(rawEntry)
+      ? rawEntry
+      : typeof rawEntry === "object" &&
+        Array.isArray((rawEntry as Record<string, unknown>).items)
+      ? ((rawEntry as Record<string, unknown>).items as unknown[])
+      : null;
+
+    if (rawItemsArray !== null) {
+      if (rawItemsArray.length > MAX_LINKS_PER_CHAPTER) {
+        return {
+          links: merged,
+          error: `สามารถแนบลิงก์ได้สูงสุด ${MAX_LINKS_PER_CHAPTER} รายการต่อบท`,
+        };
       }
-      nextUrl = normalized.url;
+
+      const nextItems: ChapterLinkEntry[] = [];
+      for (let i = 0; i < rawItemsArray.length; i++) {
+        const rawItem = rawItemsArray[i];
+        if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) {
+          continue;
+        }
+        const obj = rawItem as Record<string, unknown>;
+        const rawUrlStr = typeof obj.url === "string" ? obj.url.trim() : "";
+        if (!rawUrlStr) {
+          // Skip completely empty rows cleanly
+          continue;
+        }
+        const normalized = normalizeSafeHttpUrl(rawUrlStr);
+        if (normalized.error || !normalized.url) {
+          return {
+            links: merged,
+            error: `ลิงก์ลำดับที่ ${i + 1}: ${
+              normalized.error || "รูปแบบ URL ไม่ถูกต้อง"
+            }`,
+          };
+        }
+
+        const rawId =
+          typeof obj.id === "string" && obj.id.trim()
+            ? obj.id.trim().slice(0, 64)
+            : `${key}-${Date.now()}-${i + 1}`;
+        const existingMatch =
+          existingItems.find((e) => e.id === rawId) ||
+          existingItems.find((e) => e.url === normalized.url);
+        const addedAt =
+          normalizeIsoTimestamp(obj.addedAt) ||
+          existingMatch?.addedAt ||
+          nowIso;
+
+        nextItems.push({
+          id: rawId,
+          url: normalized.url,
+          label: String(obj.label || "").trim().slice(0, 120),
+          visibility: normalizeVisibility(obj.visibility),
+          addedAt,
+        });
+      }
+
+      merged[key] = summarizeChapterLinkItems(nextItems, 0);
+      continue;
     }
 
-    const nextLabel =
-      "label" in obj
-        ? String(obj.label || "").trim().slice(0, 120)
-        : current.label;
-    const nextVisibility =
-      "visibility" in obj
-        ? normalizeVisibility(obj.visibility)
-        : current.visibility;
+    // Backward-compatible legacy single-link patch: { url, label, visibility }
+    if (typeof rawEntry === "object" && !Array.isArray(rawEntry)) {
+      const obj = rawEntry as Record<string, unknown>;
+      const current = merged[key] || createEmptyChapterLink();
 
-    merged[key] = {
-      url: nextUrl,
-      label: nextUrl ? nextLabel : "",
-      visibility: nextVisibility,
-    };
+      let nextUrl = current.url;
+      if ("url" in obj) {
+        const normalized = normalizeSafeHttpUrl(obj.url);
+        if (normalized.error) {
+          return { links: merged, error: normalized.error };
+        }
+        nextUrl = normalized.url;
+      }
+
+      const nextLabel =
+        "label" in obj
+          ? String(obj.label || "").trim().slice(0, 120)
+          : current.label;
+      const nextVisibility =
+        "visibility" in obj
+          ? normalizeVisibility(obj.visibility)
+          : current.visibility;
+
+      if (!nextUrl) {
+        merged[key] = createEmptyChapterLink();
+      } else {
+        const prevFirst = existingItems[0];
+        merged[key] = summarizeChapterLinkItems(
+          [
+            {
+              id: prevFirst?.id || `legacy-${key}-1`,
+              url: nextUrl,
+              label: nextLabel,
+              visibility: nextVisibility,
+              addedAt: prevFirst?.addedAt || nowIso,
+            },
+          ],
+          0
+        );
+      }
+    }
   }
 
   return { links: merged };
@@ -175,45 +340,59 @@ export function applyChapterLinksPrivacy(
       : rawOrParsed;
 
   const isOwner = viewer.id === thesisStudentId;
-  if (isOwner) return parsed;
+  if (isOwner) {
+    const owned = createEmptyChapterLinks();
+    for (const key of CHAPTER_KEYS) {
+      const item = parsed[key] || createEmptyChapterLink();
+      const items = Array.isArray(item.items)
+        ? item.items
+        : item.url
+        ? [
+            {
+              id: `legacy-${key}-1`,
+              url: item.url,
+              label: item.label || "",
+              visibility: item.visibility || "PRIVATE",
+            },
+          ]
+        : [];
+      owned[key] = summarizeChapterLinkItems(items, 0);
+    }
+    return owned;
+  }
 
   const isFacultyOrAdmin = viewer.role !== "STUDENT";
   const result = createEmptyChapterLinks();
 
   for (const key of CHAPTER_KEYS) {
     const item = parsed[key] || createEmptyChapterLink();
-    if (!item.url) {
-      result[key] = {
-        url: null,
-        label: "",
-        visibility: item.visibility,
-        hiddenByPrivacy: false,
-      };
+    const allItems: ChapterLinkEntry[] = Array.isArray(item.items)
+      ? item.items
+      : item.url
+      ? [
+          {
+            id: `legacy-${key}-1`,
+            url: item.url,
+            label: item.label || "",
+            visibility: item.visibility || "PRIVATE",
+          },
+        ]
+      : [];
+
+    if (allItems.length === 0) {
+      result[key] = createEmptyChapterLink();
       continue;
     }
 
-    const canView =
-      (isFacultyOrAdmin &&
-        (item.visibility === "ADVISORS" || item.visibility === "PEERS")) ||
-      (!isFacultyOrAdmin &&
-        item.visibility === "PEERS" &&
-        allowPeerLinkSharing);
+    const visibleItems = allItems.filter((entry) => {
+      if (isFacultyOrAdmin) {
+        return entry.visibility === "ADVISORS" || entry.visibility === "PEERS";
+      }
+      return entry.visibility === "PEERS" && allowPeerLinkSharing;
+    });
 
-    if (canView) {
-      result[key] = {
-        url: item.url,
-        label: item.label,
-        visibility: item.visibility,
-        hiddenByPrivacy: false,
-      };
-    } else {
-      result[key] = {
-        url: null,
-        label: "",
-        visibility: item.visibility,
-        hiddenByPrivacy: true,
-      };
-    }
+    const hiddenCount = allItems.length - visibleItems.length;
+    result[key] = summarizeChapterLinkItems(visibleItems, hiddenCount);
   }
 
   return result;
