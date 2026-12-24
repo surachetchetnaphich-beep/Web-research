@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Download, Printer } from "lucide-react";
+import { useState } from "react";
+import {
+  ArrowLeft,
+  Download,
+  Loader2,
+  Printer,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import type { SiteBranding, ThesisItem } from "@/types/thesis";
 import {
   countCompletedMilestones,
@@ -23,6 +32,7 @@ interface ReportPrintClientProps {
   degreeFilter?: string;
   generatedAt: string;
   generatedBy: string;
+  aiAvailable?: boolean;
 }
 
 export default function ReportPrintClient({
@@ -31,7 +41,41 @@ export default function ReportPrintClient({
   degreeFilter,
   generatedAt,
   generatedBy,
+  aiAvailable = false,
 }: ReportPrintClientProps) {
+  const [execSummary, setExecSummary] = useState("");
+  const [includeInPrint, setIncludeInPrint] = useState(true);
+  const [generatingSummary, setGeneratingSummary] = useState(false);
+  const [summaryError, setSummaryError] = useState("");
+
+  async function handleGenerateExecutiveSummary() {
+    if (generatingSummary || theses.length === 0) return;
+    setGeneratingSummary(true);
+    setSummaryError("");
+    try {
+      const res = await fetch("/api/ai/report-summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          degreeFilter:
+            degreeFilter === "MASTER" || degreeFilter === "DOCTORAL"
+              ? degreeFilter
+              : undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSummaryError(data.error || "ไม่สามารถร่างบทสรุปผู้บริหารได้");
+        return;
+      }
+      setExecSummary(String(data.summary || "").trim());
+      setIncludeInPrint(true);
+    } catch {
+      setSummaryError("เกิดข้อผิดพลาดในการเชื่อมต่อระบบ AI");
+    } finally {
+      setGeneratingSummary(false);
+    }
+  }
   const avgGroup =
     theses.length > 0
       ? Math.round(
@@ -54,7 +98,29 @@ export default function ReportPrintClient({
           กลับหน้า Dashboard
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {aiAvailable && theses.length > 0 && (
+            <button
+              type="button"
+              disabled={generatingSummary}
+              onClick={handleGenerateExecutiveSummary}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2 text-xs sm:text-sm font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-50 transition-colors"
+            >
+              {generatingSummary ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  กำลังร่างบทสรุป...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  {execSummary
+                    ? "ร่างบทสรุปผู้บริหารใหม่"
+                    : "ให้ AI ร่างบทสรุปผู้บริหาร"}
+                </>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={() =>
@@ -118,6 +184,67 @@ export default function ReportPrintClient({
             </p>
           </div>
         </header>
+
+        {summaryError && (
+          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700 print:hidden">
+            {summaryError}
+          </div>
+        )}
+
+        {/* Editable AI Executive Summary (Included in print when enabled) */}
+        {execSummary && (
+          <section
+            className={`mb-6 rounded-xl border border-slate-300 bg-slate-50/70 p-4 space-y-2 break-inside-avoid print:bg-white print:border-slate-400 ${
+              includeInPrint ? "" : "print:hidden opacity-60"
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900">
+                บทสรุปผู้บริหารและข้อเสนอแนะเชิงบริหาร (Executive Summary)
+              </h2>
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeInPrint}
+                    onChange={(e) => setIncludeInPrint(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                  />
+                  รวมในหน้าพิมพ์ PDF
+                </label>
+                <button
+                  type="button"
+                  disabled={generatingSummary}
+                  onClick={handleGenerateExecutiveSummary}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  ร่างใหม่
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExecSummary("")}
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  ลบ
+                </button>
+              </div>
+            </div>
+
+            {/* Editable on screen */}
+            <textarea
+              rows={6}
+              value={execSummary}
+              onChange={(e) => setExecSummary(e.target.value)}
+              className="print:hidden w-full rounded-lg border border-slate-200 bg-white p-3 text-xs sm:text-sm text-slate-800 leading-relaxed focus:border-indigo-500 focus:outline-none"
+            />
+            {/* Crisp static text when printing to PDF */}
+            <p className="hidden print:block text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+              {execSummary}
+            </p>
+          </section>
+        )}
 
         {/* Summary Table */}
         {theses.length === 0 ? (

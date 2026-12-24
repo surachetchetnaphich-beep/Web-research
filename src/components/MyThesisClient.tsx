@@ -16,9 +16,11 @@ import {
   Printer,
   Save,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import type { MilestoneDefinition, ThesisItem } from "@/types/thesis";
 import { formatThaiDateTime } from "@/lib/thesis-utils";
+import { buildAiChatPromptUrl } from "@/lib/ai-agent-shared";
 import { OverallProgressBadge } from "@/components/ProgressBars";
 import ChapterNotesProgress from "@/components/ChapterNotesProgress";
 import MeetingAppointmentBox from "@/components/MeetingBadge";
@@ -112,6 +114,15 @@ export default function MyThesisClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={buildAiChatPromptUrl(
+              "ช่วยวิเคราะห์หัวข้อวิทยานิพนธ์และบทที่ฉันยังได้ % น้อย เทียบกับเอกสารที่มีอยู่ในห้องสมุดวิจัยส่วนตัวและส่วนกลาง แล้วแนะนำว่าควรหยิบ Paper ไหนมาใช้อ้างอิงในบทที่ 2 หรือบทที่ 3 ต่อดี"
+            )}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100 transition-colors"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            AI แนะนำ Paper จากห้องสมุด
+          </Link>
           <Link
             href={`/students/${initialThesis.id}/report`}
             className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"

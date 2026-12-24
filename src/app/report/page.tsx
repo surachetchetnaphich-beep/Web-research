@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
+import { getGeminiConfig } from "@/lib/ai-agent";
 import {
   applyChapterLinksPrivacy,
   calculateAverageProgress,
@@ -109,6 +110,9 @@ export default async function ReportPage(props: {
     };
   });
 
+  const aiAvailable =
+    branding.aiAgentEnabled && getGeminiConfig().configured;
+
   return (
     <ReportPrintClient
       branding={branding}
@@ -116,6 +120,7 @@ export default async function ReportPage(props: {
       degreeFilter={degreeFilter}
       generatedAt={new Date().toISOString()}
       generatedBy={session.name}
+      aiAvailable={aiAvailable}
     />
   );
 }

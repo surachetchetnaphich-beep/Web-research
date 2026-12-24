@@ -10,7 +10,7 @@ import type { AuthUser, DegreeLevel } from "@/types/thesis";
 export const dynamic = "force-dynamic";
 
 export default async function ChatPage(props: {
-  searchParams: Promise<{ peer?: string }>;
+  searchParams: Promise<{ peer?: string; prompt?: string }>;
 }) {
   const session = await getCurrentUser();
   if (!session) redirect("/login");
@@ -59,6 +59,7 @@ export default async function ChatPage(props: {
         <ChatClient
           user={user}
           initialPeerId={sp.peer || null}
+          initialAiPrompt={sp.prompt || null}
           initialRetentionDays={branding.chatRetentionDays ?? 30}
           initialAiEnabled={branding.aiAgentEnabled}
           initialAiDailyLimit={branding.aiAgentDailyLimit}

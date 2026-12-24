@@ -381,3 +381,70 @@ export async function runThesisAiAgent(params: {
     model,
   };
 }
+
+export async function runGeminiSingleGeneration(params: {
+  systemInstruction: string;
+  userPrompt: string;
+  responseMimeType?: "text/plain" | "application/json";
+  maxOutputTokens?: number;
+  temperature?: number;
+}): Promise<{ text: string; model: string }> {
+  const { apiKey, model } = getGeminiConfig();
+  if (!apiKey) {
+    throw new Error("GEMINI_NOT_CONFIGURED");
+  }
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent`;
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey,
+    },
+    body: JSON.stringify({
+      system_instruction: {
+        parts: [{ text: params.systemInstruction }],
+      },
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: params.userPrompt }],
+        },
+      ],
+      generationConfig: {
+        temperature: params.temperature ?? 0.3,
+        maxOutputTokens: params.maxOutputTokens ?? 1536,
+        ...(params.responseMimeType
+          ? { responseMimeType: params.responseMimeType }
+          : {}),
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => "");
+    console.error("Gemini single generation error:", res.status, errBody.slice(0, 500));
+    if (res.status === 429) throw new Error("GEMINI_RATE_LIMITED");
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      throw new Error("GEMINI_AUTH_ERROR");
+    }
+    throw new Error(`GEMINI_HTTP_${res.status}`);
+  }
+
+  const json = (await res.json()) as {
+    candidates?: Array<{
+      content?: { parts?: GeminiPart[] };
+    }>;
+  };
+  const parts = json.candidates?.[0]?.content?.parts || [];
+  const text = parts
+    .filter((p) => !p.thought && typeof p.text === "string")
+    .map((p) => p.text)
+    .join("")
+    .trim();
+
+  return { text, model };
+}

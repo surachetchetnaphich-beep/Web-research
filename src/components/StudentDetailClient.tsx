@@ -20,6 +20,7 @@ import {
   Reply,
   Send,
   SlidersHorizontal,
+  Sparkles,
   Star,
   Trash2,
   UserCheck,
@@ -51,6 +52,7 @@ import DraftLinksBar from "@/components/DraftLinksBar";
 import MentorBadge from "@/components/MentorBadge";
 import ProgressTrendChart from "@/components/ProgressTrendChart";
 import RevisionTasksPanel from "@/components/RevisionTasksPanel";
+import { buildAiChatPromptUrl } from "@/lib/ai-agent-shared";
 
 interface StudentDetailClientProps {
   user: AuthUser;
@@ -388,6 +390,25 @@ export default function StudentDetailClient({
             >
               <MessageSquarePlus className="h-4 w-4" />
               แชตกับอาจารย์
+            </Link>
+          )}
+          {(canComment || isOwnerStudent) && (
+            <Link
+              href={buildAiChatPromptUrl(
+                isOwnerStudent
+                  ? "ช่วยเตรียมประเด็นสรุปความคืบหน้า รายการ Revision Checklist ที่ค้าง และคำถามสำคัญสำหรับเข้าพบอาจารย์ครั้งถัดไปให้ฉันหน่อย"
+                  : `ช่วยสรุป Pre-meeting Brief ของนักศึกษา "${initialThesis.student.name}"${
+                      initialThesis.student.studentCode
+                        ? ` (รหัส ${initialThesis.student.studentCode})`
+                        : ""
+                    } โดยสรุปความคืบหน้าบทที่ 1–5 ประวัติลิงก์ Revise รายการ Revision Checklist ที่ค้างหรือรอตรวจ คอมเมนต์ล่าสุด และประเด็นที่ควรสอบถามในการพบครั้งถัดไป`
+              )}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-violet-800 hover:bg-violet-100 transition-colors"
+            >
+              <Sparkles className="h-4 w-4" />
+              {isOwnerStudent
+                ? "AI เตรียมพบอาจารย์"
+                : "AI สรุป Brief ก่อนเข้าพบ"}
             </Link>
           )}
           {(canComment || isOwnerStudent) && (

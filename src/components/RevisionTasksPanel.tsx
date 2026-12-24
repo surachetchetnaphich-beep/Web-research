@@ -8,10 +8,13 @@ import {
   Circle,
   ClipboardCheck,
   Clock,
+  Loader2,
   Plus,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import type { RevisionTaskItem, RevisionTaskStatus } from "@/types/thesis";
 import { CHAPTER_LABELS, formatThaiDate } from "@/lib/thesis-utils";
@@ -75,6 +78,21 @@ export default function RevisionTasksPanel({
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+
+  // AI Extract Checklist (Human-in-the-loop) state
+  const [showAiPanel, setShowAiPanel] = useState(false);
+  const [aiSourceText, setAiSourceText] = useState("");
+  const [extractingAi, setExtractingAi] = useState(false);
+  const [savingAiBatch, setSavingAiBatch] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<
+    Array<{
+      key: string;
+      selected: boolean;
+      title: string;
+      chapter: string;
+      note: string;
+    }>
+  >([]);
 
   const counts = useMemo(() => {
     const todo = tasks.filter((t) => t.status === "TODO").length;
@@ -161,6 +179,90 @@ export default function RevisionTasksPanel({
     }
   }
 
+  async function handleExtractFromAi() {
+    if (extractingAi) return;
+    setExtractingAi(true);
+    setError("");
+    setAiSuggestions([]);
+    try {
+      const res = await fetch("/api/ai/extract-tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          thesisId,
+          sourceText: aiSourceText.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "ไม่สามารถแตก Checklist ด้วย AI ได้");
+        return;
+      }
+      if (!Array.isArray(data.tasks) || data.tasks.length === 0) {
+        setError(
+          data.error || "ไม่พบรายการแก้ไขเพิ่มเติมจากข้อมูลล่าสุด"
+        );
+        return;
+      }
+      setAiSuggestions(
+        data.tasks.map(
+          (
+            t: { title: string; chapter: string; note?: string },
+            idx: number
+          ) => ({
+            key: `ai-${Date.now()}-${idx}`,
+            selected: true,
+            title: t.title,
+            chapter: t.chapter || "GENERAL",
+            note: t.note || "",
+          })
+        )
+      );
+    } catch {
+      setError("เกิดข้อผิดพลาดในการเชื่อมต่อระบบ AI");
+    } finally {
+      setExtractingAi(false);
+    }
+  }
+
+  async function handleConfirmAiSuggestions() {
+    const picked = aiSuggestions.filter(
+      (s) => s.selected && s.title.trim().length > 0
+    );
+    if (picked.length === 0 || savingAiBatch) return;
+    setSavingAiBatch(true);
+    setError("");
+    try {
+      const createdList: RevisionTaskItem[] = [];
+      for (const item of picked) {
+        const res = await fetch(`/api/theses/${thesisId}/tasks`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: item.title.trim(),
+            chapter: item.chapter,
+            note: item.note.trim(),
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.task) createdList.push(data.task as RevisionTaskItem);
+        }
+      }
+      if (createdList.length > 0) {
+        setTasks((prev) => [...createdList.reverse(), ...prev]);
+        setAiSuggestions([]);
+        setAiSourceText("");
+        setShowAiPanel(false);
+        router.refresh();
+      }
+    } catch {
+      setError("ไม่สามารถบันทึกรายการที่เลือกได้");
+    } finally {
+      setSavingAiBatch(false);
+    }
+  }
+
   async function handleDeleteTask(task: RevisionTaskItem) {
     if (!window.confirm(`ต้องการลบรายการ "${task.title}" ใช่หรือไม่?`)) return;
     setBusyId(task.id);
@@ -202,14 +304,29 @@ export default function RevisionTasksPanel({
         </div>
 
         {canAdd && (
-          <button
-            type="button"
-            onClick={() => setShowAddForm((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            เพิ่มรายการแก้ไข
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!compact && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAiPanel((prev) => !prev);
+                  setError("");
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-800 hover:bg-violet-100 transition-colors"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                AI แตกจากบันทึก/คอมเมนต์
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowAddForm((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              เพิ่มรายการแก้ไข
+            </button>
+          </div>
         )}
       </div>
 
@@ -226,6 +343,156 @@ export default function RevisionTasksPanel({
         <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
           {error}
         </p>
+      )}
+
+      {/* Human-in-the-loop AI Checklist Extractor Panel */}
+      {showAiPanel && canAdd && !compact && (
+        <div className="rounded-xl border border-violet-200 bg-violet-50/40 p-3.5 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold text-violet-950">
+                <Sparkles className="h-3.5 w-3.5 text-violet-600" />
+                ให้ AI ช่วยแตกประเด็นเป็นรายการ Checklist (ตรวจสอบและยืนยันก่อนบันทึก)
+              </p>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                เว้นว่างไว้เพื่อดึงจากบันทึกการพบอาจารย์และคอมเมนต์ล่าสุดอัตโนมัติ หรือวางข้อความคำแนะนำที่ต้องการแตกด้านล่าง
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAiPanel(false)}
+              className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <textarea
+            rows={2}
+            maxLength={4000}
+            value={aiSourceText}
+            onChange={(e) => setAiSourceText(e.target.value)}
+            placeholder="(ไม่บังคับ) วางบันทึกการประชุมหรือคำแนะนำของอาจารย์ หรือเว้นว่างเพื่อดึงข้อมูลล่าสุดจากระบบ..."
+            className="w-full rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-violet-500 focus:outline-none"
+          />
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={extractingAi}
+              onClick={handleExtractFromAi}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+            >
+              {extractingAi ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  กำลังวิเคราะห์ประเด็นแก้ไข...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {aiSourceText.trim()
+                    ? "แตก Checklist จากข้อความนี้"
+                    : "ดึงและแตกจากบันทึก/คอมเมนต์ล่าสุด"}
+                </>
+              )}
+            </button>
+          </div>
+
+          {aiSuggestions.length > 0 && (
+            <div className="rounded-xl border border-violet-200 bg-white p-3 space-y-2.5">
+              <p className="text-xs font-bold text-slate-800">
+                รายการที่ AI เสนอ ({aiSuggestions.filter((s) => s.selected).length}/
+                {aiSuggestions.length} ข้อ) — ติ๊กเลือกหรือแก้ไขข้อความก่อนกดยืนยัน:
+              </p>
+              <div className="space-y-2">
+                {aiSuggestions.map((item) => (
+                  <div
+                    key={item.key}
+                    className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-2"
+                  >
+                    <label className="inline-flex items-center gap-2 flex-1 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={item.selected}
+                        onChange={(e) =>
+                          setAiSuggestions((prev) =>
+                            prev.map((s) =>
+                              s.key === item.key
+                                ? { ...s, selected: e.target.checked }
+                                : s
+                            )
+                          )
+                        }
+                        className="h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500 shrink-0"
+                      />
+                      <input
+                        type="text"
+                        value={item.title}
+                        onChange={(e) =>
+                          setAiSuggestions((prev) =>
+                            prev.map((s) =>
+                              s.key === item.key
+                                ? { ...s, title: e.target.value }
+                                : s
+                            )
+                          )
+                        }
+                        className="flex-1 min-w-0 rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 focus:border-violet-500 focus:outline-none"
+                      />
+                    </label>
+                    <select
+                      value={item.chapter}
+                      onChange={(e) =>
+                        setAiSuggestions((prev) =>
+                          prev.map((s) =>
+                            s.key === item.key
+                              ? { ...s, chapter: e.target.value }
+                              : s
+                          )
+                        )
+                      }
+                      className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shrink-0"
+                    >
+                      <option value="GENERAL">ทั่วไป</option>
+                      {CHAPTER_LABELS.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {c.short}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setAiSuggestions([])}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  ล้างรายการเสนอ
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    savingAiBatch ||
+                    aiSuggestions.filter((s) => s.selected && s.title.trim())
+                      .length === 0
+                  }
+                  onClick={handleConfirmAiSuggestions}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {savingAiBatch
+                    ? "กำลังเพิ่มลง Checklist..."
+                    : `ยืนยันเพิ่ม ${
+                        aiSuggestions.filter((s) => s.selected).length
+                      } รายการลง Checklist`}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Quick Add Form */}

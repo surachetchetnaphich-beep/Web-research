@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -18,6 +19,7 @@ import {
   Plus,
   Search,
   Share2,
+  Sparkles,
   Tag,
   Trash2,
   Users,
@@ -41,6 +43,7 @@ import {
   getDegreeMeta,
 } from "@/lib/thesis-utils";
 import { getRoleBadgeColor, getRoleLabel } from "@/lib/auth-client";
+import { buildAiChatPromptUrl } from "@/lib/ai-agent-shared";
 import UserAvatar from "@/components/UserAvatar";
 
 interface ResearchLibraryClientProps {
@@ -396,14 +399,27 @@ export default function ResearchLibraryClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors shrink-0"
-        >
-          <Plus className="h-4 w-4" />
-          เพิ่มลิงก์เอกสารวิจัย
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href={buildAiChatPromptUrl(
+              isStudent
+                ? "ช่วยค้นหาเอกสารในห้องสมุดวิจัยส่วนตัวและห้องสมุดส่วนกลาง แล้วจับคู่แนะนำว่า Paper หรือแหล่งอ้างอิงไหนที่เหมาะกับหัวข้อวิทยานิพนธ์และบทที่ฉันกำลังทำอยู่ พร้อมเหตุผลว่าควรนำไปใช้ตรงส่วนไหน"
+                : "ช่วยสรุปและจัดกลุ่มเอกสารวิจัยที่มีอยู่ในห้องสมุดวิจัยส่วนกลางตอนนี้ พร้อมแนะนำว่าแต่ละกลุ่มเหมาะสำหรับนำไปแนะนำให้นักศึกษาใช้ในบทไหน"
+            )}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-violet-800 hover:bg-violet-100 transition-colors"
+          >
+            <Sparkles className="h-4 w-4" />
+            ให้ AI แนะนำ Paper จากห้องสมุด
+          </Link>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            เพิ่มลิงก์เอกสารวิจัย
+          </button>
+        </div>
       </div>
 
       {toast && (

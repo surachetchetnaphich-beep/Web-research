@@ -59,6 +59,7 @@ const CHAT_IDLE_PAUSE_MS = 4 * 60 * 1000; // Pause chat polling after 4 min idle
 interface ChatClientProps {
   user: AuthUser;
   initialPeerId?: string | null;
+  initialAiPrompt?: string | null;
   initialRetentionDays: number;
   initialAiEnabled?: boolean;
   initialAiDailyLimit?: number;
@@ -89,6 +90,7 @@ function getHostnameLabel(url: string): string {
 export default function ChatClient({
   user,
   initialPeerId,
+  initialAiPrompt,
   initialRetentionDays,
   initialAiEnabled = true,
   initialAiDailyLimit = 30,
@@ -134,6 +136,7 @@ export default function ChatClient({
   const [clearingAi, setClearingAi] = useState(false);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const aiAbortRef = useRef<AbortController | null>(null);
+  const autoPromptSentRef = useRef<boolean>(false);
 
   // Composer state
   const [text, setText] = useState("");
@@ -365,6 +368,32 @@ export default function ChatClient({
       aiAbortRef.current?.abort();
     };
   }, []);
+
+  // Auto-send contextual prompt when navigated via /chat?peer=ai-thesis-agent&prompt=...
+  useEffect(() => {
+    const trimmedPrompt = (initialAiPrompt || "").trim();
+    if (
+      !trimmedPrompt ||
+      autoPromptSentRef.current ||
+      selectedPeerId !== AI_CONTACT_ID ||
+      !aiLoadedOnce ||
+      !aiEnabled ||
+      !aiConfigured ||
+      sending
+    ) {
+      return;
+    }
+    autoPromptSentRef.current = true;
+    try {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.delete("prompt");
+      window.history.replaceState({}, "", nextUrl.toString());
+    } catch {
+      // ignore URL cleanup error
+    }
+    handleSendAi(trimmedPrompt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialAiPrompt, selectedPeerId, aiLoadedOnce, aiEnabled, aiConfigured, sending]);
 
   async function handleSendAi(promptOverride?: string) {
     const prompt = (promptOverride ?? text).trim();

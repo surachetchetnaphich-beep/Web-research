@@ -2,6 +2,14 @@ import type { UserRole } from "@/types/thesis";
 
 export const AI_CONTACT_ID = "ai-thesis-agent";
 
+export function buildAiChatPromptUrl(prompt: string): string {
+  const params = new URLSearchParams({
+    peer: AI_CONTACT_ID,
+    prompt,
+  });
+  return `/chat?${params.toString()}`;
+}
+
 export const AI_CONTACT_META = {
   id: AI_CONTACT_ID,
   name: "Thesis AI Assistant",
