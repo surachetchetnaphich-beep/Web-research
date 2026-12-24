@@ -42,6 +42,7 @@ model User {
   researchLibraryItems     ResearchLibraryItem[] @relation("UserResearchLibrary")
   createdRevisionTasks     RevisionTask[]        @relation("CreatedRevisionTasks")
   verifiedRevisionTasks    RevisionTask[]        @relation("VerifiedRevisionTasks")
+  aiUsageLogs              AiUsageLog[]          @relation("UserAiUsageLogs")
 }
 
 model ThesisProfile {
@@ -172,6 +173,7 @@ model SiteSettings {
   announcementBarConfig   String?  // JSON config for top Announcement Bar & editable research quotes
   aiAgentEnabled          Boolean  @default(true)
   aiAgentDailyLimit       Int      @default(30) // Max AI messages per user per day (0 = unlimited)
+  aiDailyTokenLimit       Int      @default(0) // Max total AI tokens across the whole system per day (0 = unlimited)
   aiAgentCustomPrompt     String   @default("") // Optional Admin supplementary instructions (max 1500 chars)
   updatedAt               DateTime @updatedAt
 }
@@ -315,4 +317,22 @@ model RevisionTask {
   verifiedBy User?         @relation("VerifiedRevisionTasks", fields: [verifiedById], references: [id], onDelete: SetNull)
 
   @@index([thesisId, status, createdAt])
+}
+
+model AiUsageLog {
+  id            String   @id @default(cuid())
+  userId        String
+  feature       String   @default("CHAT") // CHAT | EXTRACT_TASKS | REPORT_SUMMARY
+  promptTokens  Int      @default(0)
+  outputTokens  Int      @default(0)
+  thoughtTokens Int      @default(0)
+  totalTokens   Int      @default(0)
+  toolCalls     Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  user User @relation("UserAiUsageLogs", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([feature, createdAt])
 }

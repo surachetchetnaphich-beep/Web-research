@@ -58,6 +58,10 @@ async function fetchSiteSettingsFromDb(): Promise<SiteBranding> {
       typeof row.aiAgentDailyLimit === "number"
         ? Math.max(0, Math.min(500, Math.round(row.aiAgentDailyLimit)))
         : 30,
+    aiDailyTokenLimit:
+      typeof row.aiDailyTokenLimit === "number"
+        ? Math.max(0, Math.min(50_000_000, Math.round(row.aiDailyTokenLimit)))
+        : 0,
     aiAgentCustomPrompt:
       typeof row.aiAgentCustomPrompt === "string"
         ? row.aiAgentCustomPrompt.trim().slice(0, 1500)

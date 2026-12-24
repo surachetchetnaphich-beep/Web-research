@@ -226,6 +226,40 @@ export interface AdminInsights {
   totalLibraryItems: number;
   sharedLibraryItems: number;
   openRevisionTasks: number;
+  tokenMonitor?: AiTokenMonitorStats;
+}
+
+export interface AiTokenBucket {
+  requests: number;
+  promptTokens: number;
+  outputTokens: number;
+  thoughtTokens: number;
+  totalTokens: number;
+}
+
+export interface AiTokenMonitorStats {
+  today: AiTokenBucket;
+  last7Days: AiTokenBucket;
+  last30Days: AiTokenBucket;
+  dailySeries7d: Array<{
+    dateKey: string;
+    label: string;
+    requests: number;
+    totalTokens: number;
+  }>;
+  byFeature7d: Array<{
+    feature: "CHAT" | "EXTRACT_TASKS" | "REPORT_SUMMARY";
+    requests: number;
+    totalTokens: number;
+  }>;
+  topUsers7d: Array<{
+    userId: string;
+    name: string;
+    role: UserRole;
+    degreeLevel: DegreeLevel;
+    requests: number;
+    totalTokens: number;
+  }>;
 }
 
 export interface ManagedUser {
@@ -310,6 +344,7 @@ export interface SiteBranding {
   announcementBar: AnnouncementBarConfig;
   aiAgentEnabled: boolean;
   aiAgentDailyLimit: number;
+  aiDailyTokenLimit: number;
   aiAgentCustomPrompt: string;
 }
 

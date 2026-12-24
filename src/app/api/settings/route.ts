@@ -68,6 +68,14 @@ export async function PATCH(request: NextRequest) {
       rawAiLimit !== undefined && Number.isFinite(rawAiLimit)
         ? Math.max(0, Math.min(500, Math.round(rawAiLimit)))
         : undefined;
+    const rawAiTokenLimit =
+      body.aiDailyTokenLimit !== undefined
+        ? Number(body.aiDailyTokenLimit)
+        : undefined;
+    const aiDailyTokenLimit =
+      rawAiTokenLimit !== undefined && Number.isFinite(rawAiTokenLimit)
+        ? Math.max(0, Math.min(50_000_000, Math.round(rawAiTokenLimit)))
+        : undefined;
     const aiAgentCustomPrompt =
       typeof body.aiAgentCustomPrompt === "string"
         ? body.aiAgentCustomPrompt.trim().slice(0, 1500)
@@ -116,6 +124,7 @@ export async function PATCH(request: NextRequest) {
         mentorThresholdPercent: mentorThresholdPercent ?? 50,
         aiAgentEnabled: aiAgentEnabled ?? true,
         aiAgentDailyLimit: aiAgentDailyLimit ?? 30,
+        aiDailyTokenLimit: aiDailyTokenLimit ?? 0,
         aiAgentCustomPrompt: aiAgentCustomPrompt ?? "",
         ...(serializedAnnouncementBar !== undefined
           ? { announcementBarConfig: serializedAnnouncementBar }
@@ -137,6 +146,7 @@ export async function PATCH(request: NextRequest) {
           : {}),
         ...(aiAgentEnabled !== undefined ? { aiAgentEnabled } : {}),
         ...(aiAgentDailyLimit !== undefined ? { aiAgentDailyLimit } : {}),
+        ...(aiDailyTokenLimit !== undefined ? { aiDailyTokenLimit } : {}),
         ...(aiAgentCustomPrompt !== undefined ? { aiAgentCustomPrompt } : {}),
         ...(serializedAnnouncementBar !== undefined
           ? { announcementBarConfig: serializedAnnouncementBar }
@@ -158,6 +168,7 @@ export async function PATCH(request: NextRequest) {
         mentorThresholdPercent: updated.mentorThresholdPercent,
         aiAgentEnabled: updated.aiAgentEnabled,
         aiAgentDailyLimit: updated.aiAgentDailyLimit,
+        aiDailyTokenLimit: updated.aiDailyTokenLimit,
         aiAgentCustomPrompt: updated.aiAgentCustomPrompt,
         announcementBar: parseAnnouncementBarConfig(
           updated.announcementBarConfig

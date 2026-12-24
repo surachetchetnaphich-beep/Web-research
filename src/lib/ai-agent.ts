@@ -176,6 +176,100 @@ function buildGeminiFunctionDeclarations(actor: AgentActor) {
   });
 }
 
+export interface AiTokenUsage {
+  promptTokens: number;
+  outputTokens: number;
+  thoughtTokens: number;
+  totalTokens: number;
+  toolCalls: number;
+}
+
+export type AiUsageFeature = "CHAT" | "EXTRACT_TASKS" | "REPORT_SUMMARY";
+
+interface GeminiUsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  thoughtsTokenCount?: number;
+  totalTokenCount?: number;
+}
+
+function normalizeUsageChunk(meta?: GeminiUsageMetadata | null) {
+  const promptTokens = Math.max(0, Number(meta?.promptTokenCount) || 0);
+  const outputTokens = Math.max(0, Number(meta?.candidatesTokenCount) || 0);
+  const thoughtTokens = Math.max(0, Number(meta?.thoughtsTokenCount) || 0);
+  const reportedTotal = Math.max(0, Number(meta?.totalTokenCount) || 0);
+  const totalTokens =
+    reportedTotal > 0
+      ? reportedTotal
+      : promptTokens + outputTokens + thoughtTokens;
+  return { promptTokens, outputTokens, thoughtTokens, totalTokens };
+}
+
+let lastUsagePruneAt = 0;
+const USAGE_PRUNE_INTERVAL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const USAGE_RETENTION_DAYS = 90;
+
+export async function recordAiUsageLog(params: {
+  userId: string;
+  feature: AiUsageFeature;
+  usage: AiTokenUsage;
+}): Promise<void> {
+  try {
+    await prisma.aiUsageLog.create({
+      data: {
+        userId: params.userId,
+        feature: params.feature,
+        promptTokens: params.usage.promptTokens,
+        outputTokens: params.usage.outputTokens,
+        thoughtTokens: params.usage.thoughtTokens,
+        totalTokens: params.usage.totalTokens,
+        toolCalls: params.usage.toolCalls,
+      },
+    });
+
+    const now = Date.now();
+    if (now - lastUsagePruneAt >= USAGE_PRUNE_INTERVAL_MS) {
+      lastUsagePruneAt = now;
+      const cutoff = new Date(
+        now - USAGE_RETENTION_DAYS * 24 * 60 * 60 * 1000
+      );
+      prisma.aiUsageLog
+        .deleteMany({ where: { createdAt: { lt: cutoff } } })
+        .catch(() => {});
+    }
+  } catch (err) {
+    console.error("Record AI usage log error:", err);
+  }
+}
+
+export async function checkSystemDailyTokenLimit(
+  dailyTokenLimit: number
+): Promise<{
+  exceeded: boolean;
+  usedToday: number;
+  limit: number;
+}> {
+  if (!dailyTokenLimit || dailyTokenLimit <= 0) {
+    return { exceeded: false, usedToday: 0, limit: 0 };
+  }
+  try {
+    const startOfDay = getStartOfBangkokDay();
+    const agg = await prisma.aiUsageLog.aggregate({
+      where: { createdAt: { gte: startOfDay } },
+      _sum: { totalTokens: true },
+    });
+    const usedToday = agg._sum.totalTokens ?? 0;
+    return {
+      exceeded: usedToday >= dailyTokenLimit,
+      usedToday,
+      limit: dailyTokenLimit,
+    };
+  } catch (err) {
+    console.error("Check system daily token limit error:", err);
+    return { exceeded: false, usedToday: 0, limit: dailyTokenLimit };
+  }
+}
+
 export interface RunAgentCallbacks {
   onStatus?: (label: string) => void;
   onDelta?: (chunk: string) => void;
@@ -189,7 +283,7 @@ export async function runThesisAiAgent(params: {
   userMessage: string;
   callbacks?: RunAgentCallbacks;
   signal?: AbortSignal;
-}): Promise<{ text: string; model: string }> {
+}): Promise<{ text: string; model: string; usage: AiTokenUsage }> {
   const { apiKey, model } = getGeminiConfig();
   if (!apiKey) {
     throw new Error("GEMINI_NOT_CONFIGURED");
@@ -214,6 +308,13 @@ export async function runThesisAiAgent(params: {
   ];
 
   let accumulatedText = "";
+  const totalUsage: AiTokenUsage = {
+    promptTokens: 0,
+    outputTokens: 0,
+    thoughtTokens: 0,
+    totalTokens: 0,
+    toolCalls: 0,
+  };
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const isFinalAllowedRound = round === MAX_TOOL_ROUNDS;
@@ -270,6 +371,7 @@ export async function runThesisAiAgent(params: {
       name: string;
       args: Record<string, unknown>;
     }[] = [];
+    let latestUsageThisRound: GeminiUsageMetadata | null = null;
 
     const processEventChunk = (rawEvent: string) => {
       const dataLines = rawEvent
@@ -286,11 +388,16 @@ export async function runThesisAiAgent(params: {
         candidates?: Array<{
           content?: { parts?: GeminiPart[] };
         }>;
+        usageMetadata?: GeminiUsageMetadata;
       };
       try {
         parsed = JSON.parse(jsonStr);
       } catch {
         return;
+      }
+
+      if (parsed.usageMetadata) {
+        latestUsageThisRound = parsed.usageMetadata;
       }
 
       const parts = parsed.candidates?.[0]?.content?.parts;
@@ -336,6 +443,15 @@ export async function runThesisAiAgent(params: {
       processEventChunk(buffer);
     }
 
+    if (latestUsageThisRound) {
+      const roundUsage = normalizeUsageChunk(latestUsageThisRound);
+      totalUsage.promptTokens += roundUsage.promptTokens;
+      totalUsage.outputTokens += roundUsage.outputTokens;
+      totalUsage.thoughtTokens += roundUsage.thoughtTokens;
+      totalUsage.totalTokens += roundUsage.totalTokens;
+    }
+    totalUsage.toolCalls += functionCallsThisRound.length;
+
     // If no tool calls were requested, we're done!
     if (functionCallsThisRound.length === 0) {
       break;
@@ -379,6 +495,7 @@ export async function runThesisAiAgent(params: {
       finalText ||
       "ขออภัย ระบบไม่สามารถสร้างคำตอบได้ในขณะนี้ กรุณาลองถามใหม่อีกครั้งครับ",
     model,
+    usage: totalUsage,
   };
 }
 
@@ -388,7 +505,7 @@ export async function runGeminiSingleGeneration(params: {
   responseMimeType?: "text/plain" | "application/json";
   maxOutputTokens?: number;
   temperature?: number;
-}): Promise<{ text: string; model: string }> {
+}): Promise<{ text: string; model: string; usage: AiTokenUsage }> {
   const { apiKey, model } = getGeminiConfig();
   if (!apiKey) {
     throw new Error("GEMINI_NOT_CONFIGURED");
@@ -438,6 +555,7 @@ export async function runGeminiSingleGeneration(params: {
     candidates?: Array<{
       content?: { parts?: GeminiPart[] };
     }>;
+    usageMetadata?: GeminiUsageMetadata;
   };
   const parts = json.candidates?.[0]?.content?.parts || [];
   const text = parts
@@ -445,6 +563,14 @@ export async function runGeminiSingleGeneration(params: {
     .map((p) => p.text)
     .join("")
     .trim();
+  const normalized = normalizeUsageChunk(json.usageMetadata);
 
-  return { text, model };
+  return {
+    text,
+    model,
+    usage: {
+      ...normalized,
+      toolCalls: 0,
+    },
+  };
 }

@@ -15,12 +15,15 @@ import Navbar from "@/components/Navbar";
 import AdvisorPanelClient from "@/components/AdvisorPanelClient";
 import type {
   AdminInsights,
+  AiTokenBucket,
+  AiTokenMonitorStats,
   AuthUser,
   DegreeLevel,
   FacultyBrief,
   ManagedUser,
   MeetingType,
   ThesisItem,
+  UserRole,
 } from "@/types/thesis";
 
 export const dynamic = "force-dynamic";
@@ -160,7 +163,10 @@ export default async function AdvisorPage(props: {
         ? (async () => {
             const startOfToday = getStartOfBangkokDay();
             const sevenDaysAgo = new Date(
-              Date.now() - 7 * 24 * 60 * 60 * 1000
+              startOfToday.getTime() - 6 * 24 * 60 * 60 * 1000
+            );
+            const thirtyDaysAgo = new Date(
+              startOfToday.getTime() - 29 * 24 * 60 * 60 * 1000
             );
             const [
               aiMessagesToday,
@@ -170,6 +176,7 @@ export default async function AdvisorPage(props: {
               totalLibraryItems,
               sharedLibraryItems,
               openRevisionTasks,
+              usageLogs30d,
             ] = await Promise.all([
               prisma.aiChatMessage.count({
                 where: { role: "USER", createdAt: { gte: startOfToday } },
@@ -188,7 +195,156 @@ export default async function AdvisorPage(props: {
               prisma.revisionTask.count({
                 where: { status: { in: ["TODO", "STUDENT_DONE"] } },
               }),
+              prisma.aiUsageLog.findMany({
+                where: { createdAt: { gte: thirtyDaysAgo } },
+                select: {
+                  userId: true,
+                  feature: true,
+                  promptTokens: true,
+                  outputTokens: true,
+                  thoughtTokens: true,
+                  totalTokens: true,
+                  createdAt: true,
+                  user: {
+                    select: {
+                      name: true,
+                      role: true,
+                      degreeLevel: true,
+                    },
+                  },
+                },
+              }),
             ]);
+
+            const emptyBucket = (): AiTokenBucket => ({
+              requests: 0,
+              promptTokens: 0,
+              outputTokens: 0,
+              thoughtTokens: 0,
+              totalTokens: 0,
+            });
+            const addToBucket = (
+              bucket: AiTokenBucket,
+              row: {
+                promptTokens: number;
+                outputTokens: number;
+                thoughtTokens: number;
+                totalTokens: number;
+              }
+            ) => {
+              bucket.requests += 1;
+              bucket.promptTokens += row.promptTokens;
+              bucket.outputTokens += row.outputTokens;
+              bucket.thoughtTokens += row.thoughtTokens;
+              bucket.totalTokens += row.totalTokens;
+            };
+
+            const todayBucket = emptyBucket();
+            const last7Bucket = emptyBucket();
+            const last30Bucket = emptyBucket();
+
+            const bkkKey = (d: Date) =>
+              new Intl.DateTimeFormat("en-CA", {
+                timeZone: "Asia/Bangkok",
+              }).format(d);
+            const bkkShortLabel = (d: Date) =>
+              new Intl.DateTimeFormat("th-TH", {
+                timeZone: "Asia/Bangkok",
+                day: "numeric",
+                month: "short",
+              }).format(d);
+
+            const dailyMap = new Map<
+              string,
+              { dateKey: string; label: string; requests: number; totalTokens: number }
+            >();
+            for (let i = 6; i >= 0; i--) {
+              const dayDate = new Date(
+                startOfToday.getTime() - i * 24 * 60 * 60 * 1000
+              );
+              const key = bkkKey(dayDate);
+              dailyMap.set(key, {
+                dateKey: key,
+                label: bkkShortLabel(dayDate),
+                requests: 0,
+                totalTokens: 0,
+              });
+            }
+
+            const featureMap = new Map<
+              "CHAT" | "EXTRACT_TASKS" | "REPORT_SUMMARY",
+              { requests: number; totalTokens: number }
+            >([
+              ["CHAT", { requests: 0, totalTokens: 0 }],
+              ["EXTRACT_TASKS", { requests: 0, totalTokens: 0 }],
+              ["REPORT_SUMMARY", { requests: 0, totalTokens: 0 }],
+            ]);
+
+            const userUsageMap = new Map<
+              string,
+              {
+                userId: string;
+                name: string;
+                role: UserRole;
+                degreeLevel: DegreeLevel;
+                requests: number;
+                totalTokens: number;
+              }
+            >();
+
+            for (const row of usageLogs30d) {
+              addToBucket(last30Bucket, row);
+              if (row.createdAt >= sevenDaysAgo) {
+                addToBucket(last7Bucket, row);
+                const dEntry = dailyMap.get(bkkKey(row.createdAt));
+                if (dEntry) {
+                  dEntry.requests += 1;
+                  dEntry.totalTokens += row.totalTokens;
+                }
+                const fKey =
+                  row.feature === "EXTRACT_TASKS" ||
+                  row.feature === "REPORT_SUMMARY"
+                    ? row.feature
+                    : "CHAT";
+                const fEntry = featureMap.get(fKey)!;
+                fEntry.requests += 1;
+                fEntry.totalTokens += row.totalTokens;
+
+                const uEntry = userUsageMap.get(row.userId) || {
+                  userId: row.userId,
+                  name: row.user.name,
+                  role: row.user.role as UserRole,
+                  degreeLevel: (row.user.degreeLevel === "DOCTORAL"
+                    ? "DOCTORAL"
+                    : "MASTER") as DegreeLevel,
+                  requests: 0,
+                  totalTokens: 0,
+                };
+                uEntry.requests += 1;
+                uEntry.totalTokens += row.totalTokens;
+                userUsageMap.set(row.userId, uEntry);
+              }
+              if (row.createdAt >= startOfToday) {
+                addToBucket(todayBucket, row);
+              }
+            }
+
+            const tokenMonitor: AiTokenMonitorStats = {
+              today: todayBucket,
+              last7Days: last7Bucket,
+              last30Days: last30Bucket,
+              dailySeries7d: Array.from(dailyMap.values()),
+              byFeature7d: (
+                ["CHAT", "EXTRACT_TASKS", "REPORT_SUMMARY"] as const
+              ).map((feature) => ({
+                feature,
+                ...(featureMap.get(feature) || { requests: 0, totalTokens: 0 }),
+              })),
+              topUsers7d: Array.from(userUsageMap.values())
+                .sort((a, b) => b.totalTokens - a.totalTokens)
+                .slice(0, 5),
+            };
+
             return {
               aiMessagesToday,
               aiMessages7Days,
@@ -197,6 +353,7 @@ export default async function AdvisorPage(props: {
               totalLibraryItems,
               sharedLibraryItems,
               openRevisionTasks,
+              tokenMonitor,
             };
           })()
         : Promise.resolve(null),

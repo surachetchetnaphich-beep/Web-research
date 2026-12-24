@@ -63,6 +63,7 @@ import BrandingSettingsPanel from "@/components/BrandingSettingsPanel";
 import MilestoneConfigModal from "@/components/MilestoneConfigModal";
 import AdvisorMultiSelect from "@/components/AdvisorMultiSelect";
 import AdminInsightsCards from "@/components/AdminInsightsCards";
+import AdminTokenMonitorPanel from "@/components/AdminTokenMonitorPanel";
 
 interface AdvisorPanelClientProps {
   currentUser: AuthUser;
@@ -1874,6 +1875,14 @@ export default function AdvisorPanelClient({
           {adminInsights && (
             <AdminInsightsCards
               insights={adminInsights}
+              branding={initialBranding}
+              onOpenAiSettings={() => setActiveTab("branding")}
+            />
+          )}
+
+          {adminInsights?.tokenMonitor && (
+            <AdminTokenMonitorPanel
+              monitor={adminInsights.tokenMonitor}
               branding={initialBranding}
               onOpenAiSettings={() => setActiveTab("branding")}
             />

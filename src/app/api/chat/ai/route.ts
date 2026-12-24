@@ -6,8 +6,10 @@ import { pruneExpiredChatMessages } from "@/lib/chat-cleanup";
 import { checkAiBurstRateLimit } from "@/lib/rate-limit";
 import { touchUserPresence } from "@/lib/presence";
 import {
+  checkSystemDailyTokenLimit,
   getGeminiConfig,
   getUserAiQuotaStatus,
+  recordAiUsageLog,
   runThesisAiAgent,
 } from "@/lib/ai-agent";
 import { AI_CONTACT_ID } from "@/lib/ai-agent-shared";
@@ -121,6 +123,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const sysCap = await checkSystemDailyTokenLimit(settings.aiDailyTokenLimit);
+  if (sysCap.exceeded) {
+    return NextResponse.json(
+      {
+        error:
+          "ขณะนี้โควต้าการใช้งาน AI รายวันของระบบครบตามกำหนดแล้ว สามารถกลับมาใช้งานใหม่ได้ในวันพรุ่งนี้ (เวลา 00:00 น.)",
+      },
+      { status: 429 }
+    );
+  }
+
   let content = "";
   try {
     const body = await request.json();
@@ -225,14 +238,21 @@ export async function POST(request: NextRequest) {
           },
         });
 
-        const savedAiMsg = await prisma.aiChatMessage.create({
-          data: {
+        const [savedAiMsg] = await Promise.all([
+          prisma.aiChatMessage.create({
+            data: {
+              userId: dbUser.id,
+              role: "ASSISTANT",
+              content: result.text,
+              model: result.model,
+            },
+          }),
+          recordAiUsageLog({
             userId: dbUser.id,
-            role: "ASSISTANT",
-            content: result.text,
-            model: result.model,
-          },
-        });
+            feature: "CHAT",
+            usage: result.usage,
+          }),
+        ]);
 
         const updatedQuota = await getUserAiQuotaStatus(
           dbUser.id,

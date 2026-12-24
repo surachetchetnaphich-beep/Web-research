@@ -3,7 +3,12 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/settings";
 import { checkAiBurstRateLimit } from "@/lib/rate-limit";
-import { getGeminiConfig, runGeminiSingleGeneration } from "@/lib/ai-agent";
+import {
+  checkSystemDailyTokenLimit,
+  getGeminiConfig,
+  recordAiUsageLog,
+  runGeminiSingleGeneration,
+} from "@/lib/ai-agent";
 import {
   calculateAverageProgress,
   extractMilestoneState,
@@ -45,6 +50,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error: `ใช้งานถี่เกินไป กรุณารอประมาณ ${burst.retryAfterSeconds} วินาทีแล้วลองใหม่`,
+      },
+      { status: 429 }
+    );
+  }
+
+  const sysCap = await checkSystemDailyTokenLimit(settings.aiDailyTokenLimit);
+  if (sysCap.exceeded) {
+    return NextResponse.json(
+      {
+        error:
+          "ขณะนี้โควต้าการใช้งาน AI รายวันของระบบครบตามกำหนดแล้ว สามารถกลับมาใช้งานใหม่ได้ในวันพรุ่งนี้",
       },
       { status: 429 }
     );
@@ -193,6 +209,12 @@ export async function POST(request: NextRequest) {
       responseMimeType: "text/plain",
       temperature: 0.3,
       maxOutputTokens: 1200,
+    });
+
+    await recordAiUsageLog({
+      userId: session.id,
+      feature: "REPORT_SUMMARY",
+      usage: result.usage,
     });
 
     return NextResponse.json({

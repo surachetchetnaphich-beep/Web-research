@@ -71,6 +71,9 @@ export default function BrandingSettingsPanel({
   const [aiAgentDailyLimit, setAiAgentDailyLimit] = useState<number>(
     initialBranding.aiAgentDailyLimit ?? 30
   );
+  const [aiDailyTokenLimit, setAiDailyTokenLimit] = useState<number>(
+    initialBranding.aiDailyTokenLimit ?? 0
+  );
   const [aiAgentCustomPrompt, setAiAgentCustomPrompt] = useState<string>(
     initialBranding.aiAgentCustomPrompt ?? ""
   );
@@ -168,6 +171,7 @@ export default function BrandingSettingsPanel({
           mentorThresholdPercent,
           aiAgentEnabled,
           aiAgentDailyLimit,
+          aiDailyTokenLimit,
           aiAgentCustomPrompt,
           announcementBar,
         }),
@@ -456,6 +460,63 @@ export default function BrandingSettingsPanel({
                 <span className="text-xs font-semibold text-slate-500">
                   ครั้ง/วัน
                 </span>
+              </div>
+            </div>
+
+            {/* Global Daily System Token Cap */}
+            <div className="pt-3 border-t border-slate-100 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-slate-800">
+                    เพดาน Token สูงสุดต่อวันของทั้งระบบ (Daily System Token Cap)
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    เมื่อใช้งานรวมทั้งระบบถึงเพดานที่ตั้งไว้ ระบบจะหยุดรับคำถาม AI อัตโนมัติจนกว่าจะขึ้นวันใหม่ (ใส่ 0 = ไม่จำกัด)
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <input
+                    type="number"
+                    min={0}
+                    max={50000000}
+                    step={50000}
+                    value={aiDailyTokenLimit}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      if (!Number.isNaN(n)) {
+                        setAiDailyTokenLimit(
+                          Math.max(0, Math.min(50_000_000, Math.round(n)))
+                        );
+                      }
+                    }}
+                    className="w-28 rounded-lg border border-slate-300 px-2.5 py-1.5 text-right text-xs font-bold tabular-nums focus:border-sky-500 focus:outline-none"
+                  />
+                  <span className="text-xs font-semibold text-slate-500">
+                    tokens/วัน
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { label: "ไม่จำกัด", val: 0 },
+                  { label: "200K", val: 200_000 },
+                  { label: "500K (แนะนำ)", val: 500_000 },
+                  { label: "1M", val: 1_000_000 },
+                  { label: "2M", val: 2_000_000 },
+                ].map((opt) => (
+                  <button
+                    key={opt.val}
+                    type="button"
+                    onClick={() => setAiDailyTokenLimit(opt.val)}
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                      aiDailyTokenLimit === opt.val
+                        ? "border-sky-500 bg-sky-600 text-white"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-300 hover:bg-sky-50"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
 

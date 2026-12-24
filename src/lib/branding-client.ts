@@ -20,6 +20,7 @@ export const DEFAULT_BRANDING: SiteBranding = {
   announcementBar: DEFAULT_ANNOUNCEMENT_BAR,
   aiAgentEnabled: true,
   aiAgentDailyLimit: 30,
+  aiDailyTokenLimit: 0,
   aiAgentCustomPrompt: "",
 };
 
